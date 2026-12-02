@@ -9,10 +9,14 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.3.0';
+  static const String currentVersion = '2.3.1';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.3.1', changes: <String>[
+      '修复 Android 8+ 启动图标：自适应图标底色资源仍是旧米白，白色消息卡几乎融进背景，只剩绿色文件图标和三个点；现在改为品牌绿 #0FA85C，与 1024 源图和桌面图标一致',
+      '新增图标底色一致性门禁，锁住 pubspec 的 adaptive_icon_background 与 Android colors.xml，避免下次换图标只换前景、不换底色',
+    ]),
     WispReleaseEntry(version: '2.3.0', changes: <String>[
       '主壳按 Apple HIG 重做：导航轨 72 / 底栏 56、纯宽度断点 1200 与 900，窗口变窄先收列再收栏，不再把聊天盖成全屏',
       '会话页重写：左栏 320、行高 56（紧凑 44）、保留 / 未保留 / 已归档三组，行尾 ⋯ 常显；<900 在壳内换页，底栏不消失',

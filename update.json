@@ -1,11 +1,11 @@
 {
-  "version": "2.3.0",
-  "notes": "主壳按 Apple HIG 合同重做：导航轨 72 / 底栏 56、断点 1200/900；会话页 320 列与三组列表、聊天页几何收口、联系人页去字母索引、设置页 210 分类栏与密度；资料栏统一入口，窄窗不再盖掉底栏。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-windows-x64-2.3.0-setup.exe",
+  "version": "2.3.1",
+  "notes": "修复 Android 8+ 启动图标：自适应图标底色资源仍是旧米白，白色消息卡几乎融进背景，只剩绿色文件图标和三个点；现在改为品牌绿 #0FA85C，与 1024 源图和桌面图标一致。新增图标底色一致性门禁，避免下次换图标只换前景、不换底色。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.3.1/wisp-windows-x64-2.3.1-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-windows-x64-2.3.0-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-macos-2.3.0.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-linux-x64-2.3.0.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-android-2.3.0.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.3.1/wisp-windows-x64-2.3.1-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.3.1/wisp-macos-2.3.1.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.3.1/wisp-linux-x64-2.3.1.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.3.1/wisp-android-2.3.1.apk"
   }
 }
