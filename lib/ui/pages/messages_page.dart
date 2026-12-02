@@ -6,15 +6,33 @@ import '../../core/utils/format.dart';
 import '../../models/contact.dart';
 import '../../models/device.dart';
 import '../../models/message.dart';
+import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
 import '../widgets/contact_inspector.dart';
 import '../widgets/device_sheets.dart';
 import '../widgets/device_tile.dart';
+import '../widgets/drop_target.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/gradient_button.dart';
+import '../widgets/transfer_banner.dart';
 import '../widgets/wisp_card.dart';
 import 'chat_page.dart';
+
+/// 会话是否命中搜索词：别名、会话内任意消息正文、任意附件名都算。
+///
+/// [query] 必须已经 `trim().toLowerCase()`。
+bool _matchesQuery(Conversation conversation, String query) {
+  if (query.isEmpty) return true;
+  if (conversation.peerAlias.toLowerCase().contains(query)) return true;
+  for (final ChatMessage message in conversation.messages) {
+    if (message.text.toLowerCase().contains(query)) return true;
+    for (final ChatAttachment attachment in message.attachments) {
+      if (attachment.name.toLowerCase().contains(query)) return true;
+    }
+  }
+  return false;
+}
 
 /// 消息页：会话列表。
 ///
@@ -122,12 +140,19 @@ class _MessagesPageState extends State<MessagesPage> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: StaggeredItem(
                     index: index,
-                    child: _ConversationTile(
-                      conversation: conversation,
-                      kind: device?.kind ?? DeviceKind.unknown,
-                      online: device != null,
-                      onTap: () => _openChat(context, state, conversation),
-                      onLongPress: () => _confirmDelete(context, state, conversation),
+                    child: WispDropTarget(
+                      peerKey: conversation.peerKey,
+                      child: _ConversationTile(
+                        conversation: conversation,
+                        kind: device?.kind ?? DeviceKind.unknown,
+                        online: device != null,
+                        live: state.liveSessionFor(conversation.peerKey),
+                        onTap: () => _openChat(context, state, conversation),
+                        onLongPress: () =>
+                            _confirmDelete(context, state, conversation),
+                        onSecondaryTapDown: (TapDownDetails d) =>
+                            _rowMenu(context, state, conversation, d.globalPosition),
+                      ),
                     ),
                   ),
                 );
@@ -143,24 +168,28 @@ class _MessagesPageState extends State<MessagesPage> {
   /// 列表会一起消失，就不是聊天软件的操作逻辑了。
   Widget _splitView(BuildContext context, AppState state) {
     final String query = _query.trim().toLowerCase();
+    // 搜索框写着"联系人、文件或内容"，就得真的都搜：别名、会话里任意一条
+    // 消息的正文、任意附件名。早期只匹配别名和最后一条预览，用户搜三天前
+    // 说过的词永远搜不到。
     final List<Conversation> all = state.conversations
-        .where((Conversation c) =>
-            query.isEmpty ||
-            c.peerAlias.toLowerCase().contains(query) ||
-            c.preview.toLowerCase().contains(query))
+        .where((Conversation c) => _matchesQuery(c, query))
         .toList();
 
     final List<Conversation> kept = <Conversation>[];
     final List<Conversation> recent = <Conversation>[];
     final List<Conversation> temporary = <Conversation>[];
+    final List<Conversation> archived = <Conversation>[];
     for (final Conversation conversation in all) {
       final Contact? contact = state.contactOf(conversation.peerKey);
-      if (contact != null && (contact.pinned || contact.isKept)) {
-        kept.add(conversation);
-      } else if (contact == null ||
-          contact.isArchived ||
-          conversation.messages.length <= 1) {
+      // 分组只回答一个问题：这台设备有没有"身份"。
+      // 以前还混进了"消息条数 ≤1 就临时"和"归档就临时"，于是刚发第一条的
+      // 熟人、被归档的联系人都掉进临时组，看起来像从来没聊过。
+      if (contact == null) {
         temporary.add(conversation);
+      } else if (contact.isArchived) {
+        archived.add(conversation);
+      } else if (contact.pinned || contact.isKept) {
+        kept.add(conversation);
       } else {
         recent.add(conversation);
       }
@@ -265,6 +294,10 @@ class _MessagesPageState extends State<MessagesPage> {
                               _section(context, '临时会话', '不占联系人位'),
                               ...temporary.map((Conversation c) => _row(context, state, c, faint: true)),
                             ],
+                            if (archived.isNotEmpty) ...<Widget>[
+                              _section(context, '已归档', '${archived.length}'),
+                              ...archived.map((Conversation c) => _row(context, state, c, faint: true)),
+                            ],
                           ],
                         ),
                 ),
@@ -333,12 +366,18 @@ class _MessagesPageState extends State<MessagesPage> {
       ),
       child: Opacity(
         opacity: faint ? 0.82 : 1,
-        child: _ConversationTile(
-          conversation: conversation,
-          kind: device?.kind ?? DeviceKind.unknown,
-          online: device != null,
-          onTap: () => _openChat(context, state, conversation),
-          onLongPress: () => _confirmDelete(context, state, conversation),
+        child: WispDropTarget(
+          peerKey: conversation.peerKey,
+          child: _ConversationTile(
+            conversation: conversation,
+            kind: device?.kind ?? DeviceKind.unknown,
+            online: device != null,
+            live: state.liveSessionFor(conversation.peerKey),
+            onTap: () => _openChat(context, state, conversation),
+            onLongPress: () => _confirmDelete(context, state, conversation),
+            onSecondaryTapDown: (TapDownDetails d) =>
+                _rowMenu(context, state, conversation, d.globalPosition),
+          ),
         ),
       ),
     );
@@ -420,6 +459,35 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
+  /// 桌面右键菜单。以前会话行的次级动作只有长按，鼠标用户根本发现不了；
+  /// 右键是桌面聊天软件的通用约定，菜单里放"打开 / 删除"两件事。
+  Future<void> _rowMenu(
+    BuildContext context,
+    AppState state,
+    Conversation conversation,
+    Offset globalPosition,
+  ) async {
+    final RenderBox overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final String? action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        globalPosition & const Size(1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: const <PopupMenuEntry<String>>[
+        PopupMenuItem<String>(value: 'open', child: Text('打开会话')),
+        PopupMenuItem<String>(value: 'delete', child: Text('删除会话')),
+      ],
+    );
+    if (action == null || !context.mounted) return;
+    if (action == 'open') {
+      _openChat(context, state, conversation);
+    } else {
+      _confirmDelete(context, state, conversation);
+    }
+  }
+
   void _confirmDelete(BuildContext context, AppState state, Conversation conversation) {
     showDialog<void>(
       context: context,
@@ -451,22 +519,33 @@ class _ConversationTile extends StatelessWidget {
     required this.conversation,
     required this.kind,
     required this.online,
+    this.live,
     required this.onTap,
     required this.onLongPress,
+    this.onSecondaryTapDown,
   });
 
   final Conversation conversation;
   final DeviceKind kind;
   final bool online;
+
+  /// 这台对端身上正在跑的传输；非空时副标题换成进度。
+  final TransferSession? live;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+
+  /// 桌面右键：拿到落点，菜单就开在指针处。
+  final ValueChanged<TapDownDetails>? onSecondaryTapDown;
 
   @override
   Widget build(BuildContext context) {
     final ChatMessage? last = conversation.last;
     final bool failed = last?.failed ?? false;
+    // 字段不能做类型提升，先取到本地变量。
+    final TransferSession? liveSession = live;
     return GestureDetector(
       onLongPress: onLongPress,
+      onSecondaryTapDown: onSecondaryTapDown,
       child: WispCard(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         radius: 20,
@@ -506,13 +585,19 @@ class _ConversationTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    conversation.preview,
+                    liveSession == null
+                        ? conversation.preview
+                        : (transferProgressLine(liveSession) ?? conversation.preview),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: failed
-                              ? WispColors.danger
-                              : WispColors.secondaryText(context),
+                          color: liveSession != null
+                              ? (liveSession.direction == TransferDirection.outgoing
+                                  ? WispColors.teal
+                                  : WispColors.success)
+                              : (failed
+                                  ? WispColors.danger
+                                  : WispColors.secondaryText(context)),
                         ),
                   ),
                 ],

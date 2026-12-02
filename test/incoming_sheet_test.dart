@@ -23,6 +23,29 @@ IncomingRequest _fakeRequest() {
   );
 }
 
+/// 伪造一条"文字消息"的接收请求（陌生人对端的第一条消息）。
+IncomingRequest _fakeMessageRequest(String text) {
+  return IncomingRequest(
+    sender: WispDevice(
+      alias: 'Peer',
+      ip: '127.0.0.1',
+      fingerprint: 'fake',
+      port: 53317,
+      https: false,
+    ),
+    files: <TransferFile>[
+      TransferFile(
+        id: 'm1',
+        name: 'm1.txt',
+        size: text.length,
+        mime: 'text/plain',
+        preview: text,
+      ),
+    ],
+    text: text,
+  );
+}
+
 /// 只为了在测试里手动触发一次状态通知。
 ///
 /// `notifyListeners` 是 `@protected`，子类里调用是正当用法；用它来模拟
@@ -86,6 +109,31 @@ void main() {
     // 用户看到的"主窗口变黑"很可能就是它。
     expect(find.byType(HomeShell), findsOneWidget,
         reason: '首页路由被误弹出，应用变成空白页');
+  });
+
+  testWidgets('文字消息的弹层要展示正文，不是文件清单', (WidgetTester tester) async {
+    final AppState state = AppState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: HomeShell()),
+      ),
+    );
+    await tester.pump();
+
+    state.handleIncomingRequest(_fakeMessageRequest('今晚八点老地方'));
+    await _pumpSheet(tester);
+
+    expect(find.text('有人给你发消息'), findsOneWidget);
+    expect(find.text('一条文字消息'), findsOneWidget);
+    expect(find.text('今晚八点老地方'), findsOneWidget, reason: '要先看清内容再决定收不收');
+    expect(find.text('m1.txt'), findsNothing, reason: '消息不该显示成文件');
+    expect(find.text('接收'), findsOneWidget);
+
+    state.acceptIncoming();
+    await _pumpSheet(tester);
+    expect(state.incoming, isNull);
+    expect(find.byType(HomeShell), findsOneWidget);
   });
 
   // 用户报的"通过桌面通知/悬浮球接收文件后，再打开主窗口 100% 黑屏"。

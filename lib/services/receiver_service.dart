@@ -12,17 +12,24 @@ import '../core/file_names.dart';
 import '../models/device.dart';
 import '../models/message.dart';
 import '../models/transfer.dart';
+import 'android_platform.dart';
 import 'discovery_service.dart';
 import 'settings_service.dart';
 import 'tls_service.dart';
 
 /// 对方发来的传输请求，等待用户点"接收"。
+///
+/// [text] 非空表示这是一条文字消息（官方协议的 text/plain + preview），
+/// 同样要过用户确认，只是确认弹层展示的是正文而不是文件清单。
 class IncomingRequest {
-  IncomingRequest({required this.sender, required this.files});
+  IncomingRequest({required this.sender, required this.files, this.text});
 
   final WispDevice sender;
   final List<TransferFile> files;
+  final String? text;
   final Completer<ReceiveDecision> _completer = Completer<ReceiveDecision>();
+
+  bool get isMessage => text != null;
 
   Future<ReceiveDecision> get decision => _completer.future;
   bool get isResolved => _completer.isCompleted;
@@ -65,22 +72,43 @@ class ReceiverService {
     required this.onIncoming,
     required this.onProgress,
     required this.onFinished,
+    this.onStarted,
     required this.onLog,
     required this.onMessage,
     this.onRegistered,
+    this.isKnownPeer,
+    this.neverStartedAfter = const Duration(seconds: 30),
   });
 
   final WispSettings settings;
+
+  /// 会话建立后多久还没收到第一个字节，就认定对方已经走了。
+  ///
+  /// 这个判定必须有：对方点了发送、等了一会没人接收就撤了（或手机被系统杀掉、
+  /// 换了网络），我们把 200 写回去时**不会报错**——数据进了内核缓冲，RST 之后
+  /// 也只是丢掉。所以"写回应答失败"这条路抓不到这种情况，只能靠时间。
+  /// 局域网里正常的传输在 1 秒内就会开始，30 秒已经足够宽松。
+  final Duration neverStartedAfter;
   final Future<ReceiveDecision> Function(IncomingRequest request) onIncoming;
+
+  /// 一次接收会话刚建立（还没收到第一个字节）。界面靠它提前挂上进度，
+  /// 否则小文件"还没看见进度就传完了"，大文件则是前几秒界面毫无反应。
+  final void Function(TransferSession session)? onStarted;
   final void Function(TransferSession session) onProgress;
   final void Function(TransferSession session) onFinished;
   final void Function(String message) onLog;
 
   /// 收到一条文字/剪贴板消息（官方 LocalSend 的 prepare-upload + preview）。
   ///
-  /// 与文件接收完全分离：不经过 [onIncoming] 的"接受/拒绝"确认，
-  /// 也不产生 [TransferSession]、不写盘。消息像 IM 一样直接落到会话里。
+  /// 不写盘、不产生 [TransferSession]，但"要不要接"和文件一样要过接收策略：
+  /// 陌生人第一条消息会走 [onIncoming] 询问，用户点接收后才落到会话里。
   final void Function(IncomingMessage message) onMessage;
+
+  /// 判断"这台设备之前已经和本机建立过会话"。
+  ///
+  /// 文字消息用得着：已经聊过的对端说明用户此前接受过它，再逐条弹窗会让
+  /// 聊天没法用；陌生对端则必须先问一次。文件接收不看这个回调，仍按策略走。
+  final bool Function(WispDevice sender)? isKnownPeer;
 
   /// 对方主动来握手（单播 HTTP register）时回调。
   ///
@@ -102,6 +130,9 @@ class ReceiverService {
 
   bool _secure = false;
 
+  /// 僵死会话清理器（见 [_sweepStaleSessions]）。
+  Timer? _sweeper;
+
   Future<void> start() async {
     if (_server != null) return;
     final SecurityContext? context = settings.encryption ? await WispTls.context() : null;
@@ -115,6 +146,13 @@ class ReceiverService {
       }
       _server!.idleTimeout = const Duration(seconds: 30);
       unawaited(_listen());
+      // 会话不会自己消失：只是 prepare 过、对端断网/被杀/切了 WiFi 的那种，
+      // 既不上传也不取消，会一直挂在 _sessions 里（还有它的 token）。
+      // 每分钟扫一次，连续三次没有任何进展就判死，避免"越用越怪"。
+      _sweeper ??= Timer.periodic(
+        const Duration(seconds: 60),
+        (Timer _) => _sweepStaleSessions(),
+      );
     } on SocketException catch (e) {
       onLog('接收服务启动失败：${e.osError?.message ?? e.message}');
     }
@@ -126,9 +164,64 @@ class ReceiverService {
     final HttpServer? server = _server;
     _server = null;
     _secure = false;
+    _sweeper?.cancel();
+    _sweeper = null;
     _sessions.clear();
     _tokenIndex.clear();
     await server?.close(force: true);
+  }
+
+  /// 给测试用：正常路径上由 1 分钟一次的定时器驱动，测试里直接连打三次。
+  void debugSweepStaleSessions() => _sweepStaleSessions();
+
+  /// 清掉"准备了但再也没动静"的会话。
+  ///
+  /// 判死条件分两类：
+  /// 1. 确认接收后 [neverStartedAfter] 内一个字节都没来——对方在拿到 200 之后
+  ///    就走了，界面会停一条永动的"接收中"；
+  /// 2. 连续 3 次扫描（约 3 分钟）doneBytes 都没变，且当前没有正在进行的上传
+  ///    （有上传的会话交给它自己的错误路径收尾，这里硬删会和 raf 写入抢文件）。
+  void _sweepStaleSessions() {
+    const int staleSweeps = 3;
+    final int total = _sessions.length;
+    final Map<String, String> dead = <String, String>{};
+    final DateTime now = DateTime.now();
+    for (final MapEntry<String, _ReceiveSession> entry in _sessions.entries) {
+      final _ReceiveSession session = entry.value;
+      if (session.inFlight > 0) continue;
+      if (session.session.status.isFinished) {
+        dead[entry.key] = session.session.error ?? '传输已结束';
+        continue;
+      }
+      if (!session.touched &&
+          now.difference(session.createdAt) >= neverStartedAfter) {
+        dead[entry.key] = '对方确认后一直没有开始传输（可能中途退出、锁屏被回收或'
+            '换了网络）。让对方重新发一次';
+        continue;
+      }
+      if (session.session.doneBytes != session.lastSeenBytes) {
+        session.lastSeenBytes = session.session.doneBytes;
+        session.idleSweeps = 0;
+        continue;
+      }
+      session.idleSweeps++;
+      if (session.idleSweeps >= staleSweeps) {
+        dead[entry.key] = '对方在 $staleSweeps 分钟里没有任何进展'
+            '（可能断网、切了 WiFi，或者应用被系统杀掉了）';
+      }
+    }
+    for (final MapEntry<String, String> gone in dead.entries) {
+      final String id = gone.key;
+      final _ReceiveSession? session = _sessions[id];
+      if (session == null) continue;
+      session.session.status = TransferStatus.failed;
+      session.session.error = gone.value;
+      if (session.markFinished()) onFinished(session.session);
+      _dropSession(id);
+    }
+    if (dead.isNotEmpty) {
+      onLog('清理了 ${dead.length} 个僵死会话（清理前共 $total 个）');
+    }
   }
 
   /// 证书来自 assets/certs（见 [WispTls]）；缺失时退回 HTTP。
@@ -257,12 +350,30 @@ class ReceiverService {
     }
 
     // 官方 LocalSend 的文字/剪贴板消息：prepare-upload 里恰好一个 text/plain
-    // 文件、正文内联在 preview。刻意放在证书/用户名校验之后、PIN 校验之前：
-    // 消息不写盘、不询问、不建会话，PIN 的语义是"往磁盘写文件"，对消息不适用；
-    // 但证书指纹与用户名范围仍照常生效。接收端一个文件都不接、回 204。
+    // 文件、正文内联在 preview。
+    //
+    // 它和文件一样要过接收策略——早期版本把这段放在 PIN/询问之前直接落到会话，
+    // 结果是同网段同用户名的任何设备都能不经同意往你列表里塞消息并弹通知，
+    // 而设置页"接收前需要输入 PIN"只对文件成立。
+    // 两条差异保留：
+    // * 不校验 PIN：PIN 的语义是"往磁盘写文件"，消息不写盘；
+    // * 已经聊过的对端不再逐条询问（[isKnownPeer]）：那条会话本身就是用户
+    //   之前点过"接收"的结果，每句都弹层会没法聊天。
     final bool isTextMessage = files.length == 1 &&
         files.first.mime == WispProtocol.textFileType &&
         files.first.preview != null;
+
+    // 免确认白名单按 fingerprint（对端自报值，是"免打扰"不是身份认证）判定，
+    // 且文件数/字节数必须在护栏内；超限回落询问，防被灌盘。PIN / 用户名范围 /
+    // 证书校验都在上面独立执行，自动接收不会绕过它们。
+    final int totalBytes =
+        files.fold<int>(0, (int sum, TransferFile f) => sum + f.size);
+    final bool autoAccept = settings.shouldAutoAccept(
+      fingerprint: sender.fingerprint,
+      fileCount: files.length,
+      totalBytes: totalBytes,
+    );
+
     if (isTextMessage) {
       final String text = files.first.preview!;
       if (text.trim().isEmpty) {
@@ -271,6 +382,21 @@ class ReceiverService {
       }
       if (text.length > WispProtocol.maxMessageChars) {
         await _json(request, 413, <String, dynamic>{'message': 'message too large'});
+        return;
+      }
+      final bool knownPeer = isKnownPeer?.call(sender) ?? false;
+      final ReceiveDecision decision = autoAccept || knownPeer
+          ? const ReceiveDecision.accept()
+          : await onIncoming(
+              IncomingRequest(sender: sender, files: files, text: text),
+            );
+      if (decision.rejected) {
+        onLog('拒绝 $remoteIp 的文字消息：用户选择不接收');
+        await _json(request, 403, <String, dynamic>{'message': 'rejected'});
+        return;
+      }
+      if (decision.pinRequired) {
+        await _json(request, 401, <String, dynamic>{'message': 'pin required'});
         return;
       }
       // 官方消息报文没有时间字段，以收到时间为准。
@@ -294,14 +420,6 @@ class ReceiverService {
     }
 
     final IncomingRequest incoming = IncomingRequest(sender: sender, files: files);
-    // 免确认白名单按 fingerprint（对端自报值，是"免打扰"不是身份认证）判定，
-    // 且文件数/字节数必须在护栏内；超限回落询问，防被灌盘。PIN / 用户名范围 /
-    // 证书校验都在上面独立执行，自动接收不会绕过它们。
-    final bool autoAccept = settings.shouldAutoAccept(
-      fingerprint: sender.fingerprint,
-      fileCount: files.length,
-      totalBytes: files.fold<int>(0, (int s, TransferFile f) => s + f.size),
-    );
     final ReceiveDecision decision = autoAccept
         ? ReceiveDecision.accept(fileIds: files.map((TransferFile f) => f.id).toSet())
         : await onIncoming(incoming);
@@ -349,6 +467,7 @@ class ReceiverService {
     final Directory dir = await _resolveDirectory();
     session.saveDir = dir.path;
     _sessions[sessionId] = _ReceiveSession(session: session, directory: dir);
+    onStarted?.call(session);
     onProgress(session);
 
     await _json(request, 200, <String, dynamic>{'sessionId': sessionId, 'files': tokens});
@@ -383,35 +502,116 @@ class ReceiverService {
       return;
     }
 
-    final File target = await session.reserve(file.name);
-    final IOSink sink = target.openWrite();
+    session.inFlight++;
+    session.touched = true;
+    final File target = await _reserveFile(session.directory, file.name);
+    // 写盘用 RandomAccessFile 的异步接口，而不是 IOSink：
+    // IOSink.add 实际是在主 isolate 里同步写，1MB 要几百毫秒（模拟器共享存储
+    // 只有 3.1MB/s），这期间 socket 上的数据没人读，吞吐就被压到 0.4MB/s。
+    // writeFrom 走 dart:io 的 IO 线程池，await 期间事件循环照常收包。
+    RandomAccessFile? raf = await target.open(mode: FileMode.write);
     final _DigestSink digestSink = _DigestSink();
     final ByteConversionSink hasher = sha256.startChunkedConversion(digestSink);
 
+    // 攒批写盘：HTTP 上传的块在 TLS 下平均只有 3KB 左右，一块一写等于把
+    // 100MB 拆成三万多系统调用。攒到 1MB 写一次，写次数降两个数量级。
+    const int writeBatchBytes = 1 << 20;
+    final BytesBuilder pending = BytesBuilder(copy: true);
+    // 进度回调同样不该按块触发：一秒钟上千次 notifyListeners 会把界面和事件
+    // 循环一起拖垮，这里限到 10Hz，够看又不抖。
+    const Duration progressInterval = Duration(milliseconds: 100);
+    Stopwatch? progressClock;
+
     try {
       await for (final List<int> chunk in request) {
-        sink.add(chunk);
+        pending.add(chunk);
+        if (pending.length >= writeBatchBytes) {
+          await raf.writeFrom(pending.takeBytes());
+        }
         hasher.add(chunk);
         file.sent += chunk.length;
         session.session.sample();
-        onProgress(session.session);
+        progressClock ??= Stopwatch()..start();
+        if (progressClock.elapsed >= progressInterval) {
+          progressClock.reset();
+          onProgress(session.session);
+        }
       }
-      await sink.flush();
-      await sink.close();
+      if (pending.isNotEmpty) await raf.writeFrom(pending.takeBytes());
+      await raf.flush();
+      await raf.close();
+      raf = null;
       hasher.close();
+      onProgress(session.session);
 
       final String? expected = file.sha256;
       final String? actual = digestSink.value?.toString();
+      // 失败收尾必须把会话也落定：否则这条会话永远挂在"进行中"，
+      // 界面停在一个不会动的进度条上，看起来就像应用卡死了。
+      Future<void> abortSession(String reason, int status, String message) async {
+        try {
+          if (await target.exists()) await target.delete();
+        } catch (_) {
+          // 删不掉就留着，至少状态是失败的，不会进历史。
+        }
+        session.session.status = TransferStatus.failed;
+        session.session.error = reason;
+        if (session.markFinished()) onFinished(session.session);
+        _dropSession(sessionId);
+        await _json(request, status, <String, dynamic>{'message': message});
+      }
+
+      // 长度先对一遍：对端半路断开时，HTTP 流会正常结束，不看长度就会把
+      // 半个文件当成功留在下载目录里——老客户端（不带 sha256）尤其会中招。
+      if (file.sent < file.size) {
+        await abortSession(
+          '对方只发出了 ${file.sent} / ${file.size} 字节就断开了',
+          400,
+          'incomplete upload',
+        );
+        return;
+      }
       if (expected != null && expected.isNotEmpty && actual != expected) {
-        if (await target.exists()) await target.delete();
-        await _json(request, 422, <String, dynamic>{'message': 'checksum mismatch'});
+        await abortSession('文件校验不通过（收到的内容与对方声明的不一致）', 422,
+            'checksum mismatch');
         return;
       }
 
       // 校验通过才记：这个 fileId 的真实落盘路径（safeFileName 改名 / 重名
       // 加后缀后的路径）。放在 onFinished 之前，保证生成历史记录时已填好；
       // 失败或校验不符时绝不记录。
-      session.session.savedPaths[fileId] = target.path;
+      //
+      // Android 上这里还要再走一步：把文件从 `Android/data/<包名>/...` 发布到
+      // 系统「下载」目录。私有目录对文件管理器、相册、第三方 App 全部不可见，
+      // 用户传完却哪儿都找不到文件——先写私有目录是为了写得可靠（分块、算
+      // 哈希、验长度），发布只是为了让它"看得见"。
+      String savedPath = target.path;
+      if (Platform.isAndroid) {
+        final String fileName = target.uri.pathSegments.isEmpty
+            ? target.path.split(Platform.pathSeparator).last
+            : target.uri.pathSegments.last;
+        final String? published = await WispAndroid.publishFile(
+          target.path,
+          name: fileName,
+          mime: file.mime,
+        );
+        if (published != null && published.isNotEmpty) {
+          savedPath = published;
+          // 历史记录里的"所在文件夹"也要跟着换成公共目录，否则用户点
+          // 「打开所在文件夹」还是会被带到那个看不见的私有目录。
+          final int cut = published.lastIndexOf(Platform.pathSeparator);
+          if (cut > 0) session.session.saveDir = published.substring(0, cut);
+          // 私有目录那份只保证写盘可靠，发布成功后不该再占用户空间。
+          try {
+            await target.delete();
+          } catch (_) {
+            // 删不掉也不影响用户：公共目录里那份才是他要的。
+          }
+        } else {
+          onLog('没能放进系统「下载」目录，文件仍留在应用私有目录：${target.path}');
+        }
+      }
+      session.session.savedPaths[fileId] = savedPath;
 
       session.session.status = session.session.progress >= 1
           ? TransferStatus.completed
@@ -425,9 +625,9 @@ class ReceiverService {
       }
     } catch (e) {
       try {
-        await sink.close();
+        await raf?.close();
       } catch (_) {
-        // sink 已经坏了，忽略。
+        // 文件句柄已经坏了，忽略。
       }
       // 半截文件没有任何用处，留在下载目录里只会越堆越多——直接删掉。
       try {
@@ -436,11 +636,84 @@ class ReceiverService {
         // 文件被占用之类，删不掉就算了。
       }
       session.session.status = TransferStatus.failed;
-      session.session.error = '$e';
+      // 对端中途断掉（切网、被杀、锁屏）走的是 SocketException/HttpException，
+      // 原文对用户毫无意义，界面上要写清"是对方断了"而不是"写盘失败"。
+      session.session.error = (e is SocketException || e is HttpException)
+          ? '对方中途断开了连接（可能切了网络、应用被切到后台或已被关闭）'
+          : '保存文件失败：$e';
       if (session.markFinished()) onFinished(session.session);
       _dropSession(sessionId);
       await _json(request, 500, <String, dynamic>{'message': 'write failed'});
+    } finally {
+      // 上传请求结束（成功/失败/早退）都要放手，清理器才敢判死这个会话。
+      session.inFlight--;
+      _releaseReserved(target);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 落盘文件名的分配（跨会话）
+  // ---------------------------------------------------------------------------
+
+  /// 每个保存目录里"已经被这次进程占住"的文件名。
+  ///
+  /// 光看 `File.exists()` 不够：两台设备同时发 IMG_0001.jpg 时，两侧都还没
+  /// 落地、都查到不存在，于是拿到同一个名字，互相覆盖——最后至少一方校验
+  /// 不过，目录里还留着半截文件。这里把"查重 + 占位"串行化。
+  final Map<String, Set<String>> _reserved = <String, Set<String>>{};
+  Future<void> _reserveLock = Future<void>.value();
+
+  Future<T> _serialized<T>(Future<T> Function() body) {
+    final Future<T> result = _reserveLock.then((_) => body());
+    // 锁链本身不能因为某次分配失败而断掉。
+    _reserveLock = result.then((_) {}, onError: (Object _) {});
+    return result;
+  }
+
+  /// 同名文件不覆盖，追加 (1)(2) 后缀。
+  ///
+  /// [name] 来自对端报文，**不可信**：先过 [safeFileName] 收成纯文件名，
+  /// 再由 [_child] 兜底断言落点仍在会话目录内。
+  Future<File> _reserveFile(Directory dir, String name) {
+    return _serialized(() async {
+      final String root = dir.absolute.path;
+      final Set<String> used =
+          _reserved.putIfAbsent(root, () => <String>{});
+      final String safe = safeFileName(name);
+      String candidate = safe;
+      int index = 1;
+      File target = _child(dir, candidate);
+      while (used.contains(candidate) || await target.exists()) {
+        final int dot = safe.lastIndexOf('.');
+        candidate = dot <= 0
+            ? '$safe ($index)'
+            : '${safe.substring(0, dot)} ($index)${safe.substring(dot)}';
+        index++;
+        target = _child(dir, candidate);
+      }
+      used.add(candidate);
+      return target;
+    });
+  }
+
+  /// 这次上传结束了：名字要么已经落成文件（exists 会挡住同名），要么被删掉。
+  /// 不释放的话这张表会随进程寿命一路变长。
+  void _releaseReserved(File target) {
+    final String root = target.parent.absolute.path;
+    final Set<String>? used = _reserved[root];
+    if (used == null) return;
+    used.remove(target.uri.pathSegments.last);
+    if (used.isEmpty) _reserved.remove(root);
+  }
+
+  /// 把文件名拼进会话目录，并断言没有逃出去。
+  File _child(Directory dir, String name) {
+    final String root = dir.absolute.path;
+    final File file = File('$root${Platform.pathSeparator}$name');
+    if (!file.absolute.path.startsWith('$root${Platform.pathSeparator}')) {
+      throw StateError('拒绝写入会话目录之外的路径：$name');
+    }
+    return file;
   }
 
   Future<void> _handleCancel(HttpRequest request) async {
@@ -534,6 +807,8 @@ class ReceiverService {
   }
 
   Future<void> dispose() async {
+    _sweeper?.cancel();
+    _sweeper = null;
     for (final _ReceiveSession session in _sessions.values) {
       session.session.cancel();
     }
@@ -549,8 +824,21 @@ class _ReceiveSession {
 
   final TransferSession session;
   final Directory directory;
-  final Set<String> _used = <String>{};
   bool _finished = false;
+
+  /// 正在进行的上传数：>0 时清理器不许碰这个会话。
+  int inFlight = 0;
+
+  /// 清理器上次看到的字节数，用来判断"还有没有进展"。
+  int lastSeenBytes = 0;
+  int idleSweeps = 0;
+
+  /// 会话建立时刻：确认接收后迟迟不来第一个字节，就靠它判"对方已经走了"。
+  final DateTime createdAt = DateTime.now();
+
+  /// 是否真的收到过上传请求。没有它就只能用"3 分钟没进展"兜底，
+  /// 而那种情况用户会先看到一条永动的"接收中"。
+  bool touched = false;
 
   /// 完成回调只允许发一次，返回这次是否轮到它。
   ///
@@ -561,40 +849,6 @@ class _ReceiveSession {
     if (_finished) return false;
     _finished = true;
     return true;
-  }
-
-  /// 同名文件不覆盖，追加 (1)(2) 后缀。
-  ///
-  /// [name] 来自对端报文，**不可信**：先过 [safeFileName] 收成纯文件名，
-  /// 再由 [_child] 兜底断言落点仍在会话目录内。
-  Future<File> reserve(String name) async {
-    final String safe = safeFileName(name);
-    String candidate = safe;
-    int index = 1;
-    File target = _child(candidate);
-    while (_used.contains(candidate) || await target.exists()) {
-      final int dot = safe.lastIndexOf('.');
-      candidate = dot <= 0
-          ? '$safe ($index)'
-          : '${safe.substring(0, dot)} ($index)${safe.substring(dot)}';
-      index++;
-      target = _child(candidate);
-    }
-    _used.add(candidate);
-    return target;
-  }
-
-  /// 把文件名拼进会话目录，并断言没有逃出去。
-  ///
-  /// [safeFileName] 已经剥掉了分隔符，这里是第二道闸——将来有人改了净化
-  /// 规则、或者从别处传了未经净化的名字进来，也写不到目录外面去。
-  File _child(String name) {
-    final String root = directory.absolute.path;
-    final File file = File('$root${Platform.pathSeparator}$name');
-    if (!file.absolute.path.startsWith('$root${Platform.pathSeparator}')) {
-      throw StateError('拒绝写入会话目录之外的路径：$name');
-    }
-    return file;
   }
 }
 

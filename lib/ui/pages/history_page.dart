@@ -16,22 +16,54 @@ import '../widgets/workspace.dart';
 ///
 /// 重做后与其它工作台页同构：宽窗口左栏概览、右栏分组清单；
 /// 窄窗口单栏。与「消息」页的区别仍然一眼可辨——这里记的是文件，不是话。
-class HistoryPage extends StatelessWidget {
+///
+/// 概览里的「全部 / 发送 / 接收」是**筛选器**，不是三个装饰数字：点一下右栏
+/// 只留那一类记录，再点一次回到全部。早期版本把它们画成了带选中态的统计块，
+/// 用户点了没反应——长得像 Tab 就必须能切。
+class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
+
+  @override
+  State<HistoryPage> createState() => _HistoryPageState();
+}
+
+enum _HistoryFilter { all, outgoing, incoming }
+
+class _HistoryPageState extends State<HistoryPage> {
+  _HistoryFilter _filter = _HistoryFilter.all;
 
   @override
   Widget build(BuildContext context) {
     final AppState state = context.watch<AppState>();
     final List<TransferRecord> records = state.history;
-    if (isWideLayout(context)) {
-      return _wide(context, state, records);
+    final List<TransferRecord> visible = switch (_filter) {
+      _HistoryFilter.all => records,
+      _HistoryFilter.outgoing => records
+          .where((TransferRecord r) => r.direction == TransferDirection.outgoing)
+          .toList(),
+      _HistoryFilter.incoming => records
+          .where((TransferRecord r) => r.direction == TransferDirection.incoming)
+          .toList(),
+    };
+    // 清空或被别处删到空时，筛选态要跟着回到「全部」，否则会卡在一个空的
+    // 分类里，看起来像"记录全没了"。
+    if (records.isEmpty && _filter != _HistoryFilter.all) {
+      _filter = _HistoryFilter.all;
     }
-    return _narrow(context, state, records);
+    if (isWideLayout(context)) {
+      return _wide(context, state, records, visible);
+    }
+    return _narrow(context, state, records, visible);
   }
 
   // ---------------------------------------------------------------- 宽窗口
 
-  Widget _wide(BuildContext context, AppState state, List<TransferRecord> records) {
+  Widget _wide(
+    BuildContext context,
+    AppState state,
+    List<TransferRecord> records,
+    List<TransferRecord> visible,
+  ) {
     final int outgoing =
         records.where((TransferRecord r) => r.direction == TransferDirection.outgoing).length;
     final int incoming = records.length - outgoing;
@@ -65,18 +97,7 @@ class HistoryPage extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   children: <Widget>[
-                    WispCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                      child: Row(
-                        children: <Widget>[
-                          _stat(context, '全部', '${records.length}', WispColors.accent(context)),
-                          _divider(context),
-                          _stat(context, '发送', '$outgoing', WispColors.teal),
-                          _divider(context),
-                          _stat(context, '接收', '$incoming', WispColors.success),
-                        ],
-                      ),
-                    ),
+                    _statsCard(context, records, outgoing, incoming),
                     const SizedBox(height: 14),
                     Text(
                       '记录只存在本机，随时可以清空。\n点任意一条可以「再次发送」或打开所在目录。',
@@ -94,7 +115,13 @@ class HistoryPage extends StatelessWidget {
             children: <Widget>[
               WispPanelHeader(
                 title: '传输记录',
-                subtitle: records.isEmpty ? '传输完成后会留在这里' : '按天分组',
+                subtitle: records.isEmpty
+                    ? '传输完成后会留在这里'
+                    : switch (_filter) {
+                        _HistoryFilter.all => '按天分组',
+                        _HistoryFilter.outgoing => '只看我发出去的',
+                        _HistoryFilter.incoming => '只看我收到的',
+                      },
               ),
               Expanded(
                 child: records.isEmpty
@@ -103,12 +130,42 @@ class HistoryPage extends StatelessWidget {
                         title: '传输完成后会留在这里',
                         subtitle: '记录只存在本机，随时可以清空。',
                       )
-                    : _list(context, state, records),
+                    : visible.isEmpty
+                        ? EmptyState(
+                            icon: Icons.filter_alt_off_rounded,
+                            title: _filter == _HistoryFilter.outgoing
+                                ? '还没有发送记录'
+                                : '还没有接收记录',
+                            subtitle: '点上面的「全部」看所有传输。',
+                          )
+                        : _list(context, state, visible),
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  /// 概览三块：既是统计，也是筛选入口（选中块有底色，再点一次回到全部）。
+  Widget _statsCard(
+    BuildContext context,
+    List<TransferRecord> records,
+    int outgoing,
+    int incoming,
+  ) {
+    return WispCard(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: Row(
+        children: <Widget>[
+          _stat(context, '全部', '${records.length}', WispColors.accent(context),
+              _HistoryFilter.all),
+          _divider(context),
+          _stat(context, '发送', '$outgoing', WispColors.teal, _HistoryFilter.outgoing),
+          _divider(context),
+          _stat(context, '接收', '$incoming', WispColors.success, _HistoryFilter.incoming),
+        ],
+      ),
     );
   }
 
@@ -118,27 +175,70 @@ class HistoryPage extends StatelessWidget {
         color: WispColors.line(context),
       );
 
-  Widget _stat(BuildContext context, String label, String value, Color tint) {
+  Widget _stat(
+    BuildContext context,
+    String label,
+    String value,
+    Color tint,
+    _HistoryFilter filter,
+  ) {
+    final bool selected = _filter == filter;
     return Expanded(
-      child: Column(
-        children: <Widget>[
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: tint,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: '只看$label',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            setState(() {
+              _filter = selected ? _HistoryFilter.all : filter;
+            });
+          },
+          child: AnimatedContainer(
+            duration: WispMotion.fast,
+            curve: WispMotion.enter,
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: selected ? tint.withValues(alpha: 0.10) : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              children: <Widget>[
+                Text(
+                  value,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: tint,
+                      ),
                 ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: selected ? null : WispColors.secondaryText(context),
+                        fontWeight: selected ? FontWeight.w600 : null,
+                      ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 3),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ],
+        ),
       ),
     );
   }
 
   // ---------------------------------------------------------------- 窄窗口
 
-  Widget _narrow(BuildContext context, AppState state, List<TransferRecord> records) {
+  Widget _narrow(
+    BuildContext context,
+    AppState state,
+    List<TransferRecord> records,
+    List<TransferRecord> visible,
+  ) {
+    final int outgoing =
+        records.where((TransferRecord r) => r.direction == TransferDirection.outgoing).length;
+    final int incoming = records.length - outgoing;
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: <Widget>[
@@ -168,8 +268,33 @@ class HistoryPage extends StatelessWidget {
               subtitle: '记录只存在本机，随时可以清空。',
             ),
           )
-        else
-          SliverToBoxAdapter(child: _list(context, state, records, shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 4, 20, 24))),
+        else ...<Widget>[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: _statsCard(context, records, outgoing, incoming),
+            ),
+          ),
+          if (visible.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(
+                icon: Icons.filter_alt_off_rounded,
+                title: _filter == _HistoryFilter.outgoing ? '还没有发送记录' : '还没有接收记录',
+                subtitle: '点上面的「全部」看所有传输。',
+              ),
+            )
+          else
+            SliverToBoxAdapter(
+              child: _list(
+                context,
+                state,
+                visible,
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -365,6 +490,8 @@ class _HistoryTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       radius: 20,
       onTap: onActions,
+      // 右键 = 同一张操作面板；桌面用户不会去长按。
+      onSecondaryTap: onActions,
       child: Row(
         children: <Widget>[
           Container(

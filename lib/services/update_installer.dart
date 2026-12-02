@@ -16,14 +16,61 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'android_platform.dart';
+import '../core/release_notes.dart';
 import 'desktop_service.dart';
 import 'update_service.dart';
+
+/// 一个"已经下好、还没装成"的安装包。
+///
+/// 为什么要有它：更新原来只有"下载完弹一次安装"这一条路，用户那一次点了
+/// 取消、或者安装页被系统打断，包就再也找不回来了——应用里没有任何入口，
+/// 用户只能自己翻下载目录碰运气。所以下载完就把包的位置记下来，入口常驻。
+class WispPendingApk {
+  const WispPendingApk({
+    required this.path,
+    required this.version,
+    required this.size,
+    this.sha256 = '',
+    this.downloadedAtMs = 0,
+  });
+
+  final String path;
+  final String version;
+  final int size;
+  final String sha256;
+  final int downloadedAtMs;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'path': path,
+        'version': version,
+        'size': size,
+        'sha256': sha256,
+        'at': downloadedAtMs,
+      };
+
+  static WispPendingApk? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final Object? path = raw['path'];
+    final Object? version = raw['version'];
+    if (path is! String || version is! String) return null;
+    if (path.isEmpty || version.isEmpty) return null;
+    return WispPendingApk(
+      path: path,
+      version: version,
+      size: raw['size'] is int ? raw['size'] as int : 0,
+      sha256: raw['sha256'] is String ? raw['sha256'] as String : '',
+      downloadedAtMs: raw['at'] is int ? raw['at'] as int : 0,
+    );
+  }
+}
 
 /// 一次安装尝试的结果。`ok` 只表示"我们这边能做的都做成了"——
 /// Windows 的 UAC 确认仍需要用户接一下（之后全自动）。
@@ -184,6 +231,12 @@ class WispUpdateInstaller {
     }
   }
 
+  /// 最近一次成功复制到公共「下载」目录的路径。
+  ///
+  /// 只在 Android 上有值，用来把"文件到底在哪"说准：分区存储下应用私有目录
+  /// （`Android/data/<包名>/`）对文件管理器不可见，不能拿它冒充"系统下载目录"。
+  static String? lastPublishedPublicPath;
+
   /// Android：把校验过的包再复制一份到**系统下载目录**（用户能在「下载」
   /// 里看到、也能手动点开装），但返回给调用方的**永远是本地绝对路径**。
   ///
@@ -193,17 +246,32 @@ class WispUpdateInstaller {
   /// 现在原生只认真实文件，自己复制进 cache 并 fsync，再用系统解析器验一遍。
   static Future<String> _publishAndroid(String path) async {
     if (!Platform.isAndroid) return path;
-    // 只是让用户在系统「下载」里也能看到；失败不影响安装，本地这份才是
-    // 安装用的。
-    await WispAndroid.saveToDownloads(path);
+    final String name = File(path).uri.pathSegments.isEmpty
+        ? path.split(Platform.pathSeparator).last
+        : File(path).uri.pathSegments.last;
+    // 安装包放下载目录顶层（不加子目录）：用户和安装器都习惯在这里找 apk。
+    final String? published =
+        await WispAndroid.publishFile(path, name: name, subdir: '');
+    lastPublishedPublicPath =
+        (published != null && published.isNotEmpty) ? published : null;
+    // 本地这份才是安装用的句柄，无论发布成功与否都原样返回。
     return path;
   }
 
   /// 给用户看的结果文案里怎么称呼这个包：content URI 不该暴露成
   /// `content://media/.../1234`，Android 上的内部路径也不该——说清楚
   /// "在下载目录里"就够了。
+  ///
+  /// 但"说清楚"的前提是真的在：发布失败时私有目录里的那份任何文件管理器
+  /// 都看不到，必须直说，否则用户会去「下载」里白找一圈。
   static String describeArtifact(String path) {
-    if (Platform.isAndroid) return '系统下载目录（Download）';
+    if (Platform.isAndroid) {
+      final String? published = lastPublishedPublicPath;
+      if (published != null && published.isNotEmpty) {
+        return '系统「下载」（${File(published).uri.pathSegments.last}）';
+      }
+      return '应用私有目录（系统「下载」里看不到，安装请点下面的按钮）';
+    }
     if (path.startsWith('content://')) return '系统下载目录（Download）';
     return path;
   }
@@ -218,6 +286,99 @@ class WispUpdateInstaller {
 
   /// 「一键更新」用的临时落盘目录：装完即弃，不该占用户空间。
   static Directory downloadDir() => Directory.systemTemp;
+
+  /// 「一键更新」把包放在这里，而不是系统临时目录。
+  ///
+  /// 系统临时目录随时可能被清理，而"没装成、过两天再装"正是待安装包要
+  /// 撑住的场景。放在应用支持目录下，重启、清缓存都还在。
+  static Future<Directory> updateCacheDir() async {
+    try {
+      final Directory base = await getApplicationSupportDirectory();
+      final Directory dir =
+          Directory('${base.path}${Platform.pathSeparator}updates');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      return dir;
+    } catch (_) {
+      return Directory.systemTemp;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 待安装包：记在本地，重启也在，每次都能接着装
+  // ---------------------------------------------------------------------------
+
+  static const String _pendingKey = 'wisp.update.pendingApk.v1';
+
+  /// 记下"这个包下好了、还没装"。[sha256] 能给就给，用来在安装前
+  /// 复核文件没被动过/没下坏。
+  static Future<void> rememberPendingApk(WispPendingApk apk) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pendingKey, jsonEncode(apk.toJson()));
+    } catch (_) {
+      // 记不住不影响这次安装，只是下次少了入口，不打断用户。
+    }
+  }
+
+  /// 读回待安装包，并顺便验证它**还在**。
+  ///
+  /// 文件被用户删了、被系统清理了、或者大小对不上（下了一半就断了），
+  /// 一律当作没有：宁可让用户重新下一次，也不能给一个点了报错的死按钮。
+  static Future<WispPendingApk?> pendingApk() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? raw = prefs.getString(_pendingKey);
+      if (raw == null || raw.isEmpty) return null;
+      final Object? decoded = jsonDecode(raw);
+      final WispPendingApk? apk = WispPendingApk.fromJson(decoded);
+      if (apk == null) {
+        await clearPendingApk();
+        return null;
+      }
+      final File file = File(apk.path);
+      if (!await file.exists()) {
+        await clearPendingApk();
+        return null;
+      }
+      if (apk.size > 0 && await file.length() != apk.size) {
+        await clearPendingApk();
+        return null;
+      }
+      return apk;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> clearPendingApk() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_pendingKey);
+    } catch (_) {
+      // 清不掉最多是下次多问一遍，不值得抛给用户。
+    }
+  }
+
+  /// 启动时收尾：记录里的包如果已经不比当前版本新，就当作"装过了"，清掉。
+  ///
+  /// 需要这一步是因为安装成功那条路**不一定会走到清理代码**：Windows 的
+  /// 静默安装器会直接 `taskkill` 掉我们（`wisp.iss` 的 CurStepChanged），
+  /// 进程连 `clearPendingApk()` 都来不及执行；Android 装完要等用户下一次
+  /// 启动才换版本号。于是 prefs 里会留一条指向旧安装包的脏记录，虽然界面上
+  /// 因为"版本不比当前新"被隐藏，但下次同版本重装时可能命中它。
+  ///
+  /// 判断用 [WispUpdateService.isNewer]：只有"记录的版本比当前版本新"才留。
+  static Future<void> pruneInstalledPendingApk() async {
+    try {
+      final WispPendingApk? apk = await pendingApk();
+      if (apk == null) return;
+      if (!WispUpdateService.isNewer(apk.version, WispReleaseNotes.currentVersion)) {
+        await clearPendingApk();
+      }
+    } catch (_) {
+      // 收尾失败不影响使用，下次启动再试。
+    }
+  }
 
   /// 「仅下载」用的落盘目录：**用户的默认下载目录**。
   ///

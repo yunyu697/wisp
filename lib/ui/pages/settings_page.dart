@@ -11,6 +11,7 @@ import '../../models/device.dart';
 import '../../models/network.dart';
 import '../../services/desktop_service.dart';
 import '../../services/settings_service.dart';
+import '../../services/update_installer.dart';
 import '../../services/update_service.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
@@ -130,7 +131,7 @@ class SettingsPage extends StatelessWidget {
                   _SettingRow(
                     icon: Icons.pin_outlined,
                     title: 'PIN 保护',
-                    subtitle: state.settings.pinEnabled ? '接收前需要输入 PIN' : '任何人可直接发给你',
+                    subtitle: state.settings.pinEnabled ? '接收文件前需要输入 PIN' : '文件可直接发给你',
                     trailing: Switch(
                       value: state.settings.pinEnabled,
                       onChanged: (bool v) async {
@@ -343,6 +344,9 @@ class SettingsPage extends StatelessWidget {
                       );
                     },
                   ),
+                  // 下好但没装成的包，入口一直留在这里：上次点了取消、
+                  // 安装页被打断、装完重启失败，都能从这里接着装，不用重下。
+                  const _PendingUpdateRow(),
                   const _SettingRow(
                     icon: Icons.hub_outlined,
                     title: '协议',
@@ -1228,7 +1232,7 @@ class SettingsPage extends StatelessWidget {
                 Text(
                   '稳定标识由对端自报，接收端没有证书验证，因此白名单是'
                   '「免打扰」，不是身份认证。请勿在不可信的局域网里使用'
-                  '「全部自动接收」；开启 PIN 保护时，PIN 校验依然生效。',
+                  '「全部自动接收」；开启 PIN 保护时，接收文件仍要通过 PIN 校验。',
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall
@@ -1282,8 +1286,8 @@ class SettingsPage extends StatelessWidget {
             icon: Icons.lock_outline_rounded,
             title: 'PIN 保护',
             subtitle: state.settings.pinEnabled
-                ? '当前已开启；自动接收也要通过 PIN 校验'
-                : '当前未开启；开启后自动接收也要通过 PIN 校验',
+                ? '当前已开启；接收文件也要通过 PIN 校验'
+                : '当前未开启；开启后接收文件也要通过 PIN 校验',
             trailing: Text(
               state.settings.pinEnabled ? '已开启' : '未开启',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -1888,6 +1892,84 @@ class _ReleaseEntryTile extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// 已经下好、还没装成的更新包：入口常驻，卸载前一直在。
+///
+/// 之前更新只有一个瞬间：下载完成弹出安装，用户点取消或安装被系统打断，
+/// 这个包在应用里就彻底没有入口了。现在只要包还在磁盘上，这里就能看见、
+/// 点了就装（不必重新下载）。文件被删/大小不符时自动隐藏，不给死按钮。
+class _PendingUpdateRow extends StatefulWidget {
+  const _PendingUpdateRow();
+
+  @override
+  State<_PendingUpdateRow> createState() => _PendingUpdateRowState();
+}
+
+class _PendingUpdateRowState extends State<_PendingUpdateRow> {
+  WispPendingApk? _apk;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final WispPendingApk? apk = await WispUpdateInstaller.pendingApk();
+    if (!mounted) return;
+    setState(() => _apk = apk);
+  }
+
+  Future<void> _install(WispPendingApk apk) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    UpdateInstallOutcome outcome;
+    try {
+      outcome = await WispUpdateInstaller.install(apk.path);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast('安装失败：$e');
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _toast(outcome.message);
+    // 同更新弹层：Android 只是把安装页拉起来，装没装成的判定留给下次启动，
+    // 所以这里不清记录——用户没装成还能再点。
+    if (outcome.ok && !WispUpdateInstaller.supportsAutoInstall) {
+      await _load();
+    } else if (outcome.ok) {
+      await WispUpdateInstaller.clearPendingApk();
+      if (mounted) setState(() => _apk = null);
+    }
+  }
+
+  void _toast(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final WispPendingApk? apk = _apk;
+    // 包比当前版本旧（比如用户手动装了新版）就没必要再提示。
+    if (apk == null ||
+        apk.version.isEmpty ||
+        !WispUpdateService.isNewer(apk.version, WispReleaseNotes.currentVersion)) {
+      return const SizedBox.shrink();
+    }
+    return _SettingRow(
+      icon: Icons.system_update_alt_rounded,
+      title: _busy ? '正在安装…' : '安装已下载的更新',
+      value: 'v${apk.version}',
+      subtitle: '上次没装完，点这里继续（不用重新下载）',
+      onTap: _busy ? null : () => _install(apk),
     );
   }
 }

@@ -11,6 +11,7 @@ import '../../models/device.dart';
 import '../../state/app_state.dart';
 import '../widgets/device_sheets.dart';
 import '../widgets/device_tile.dart' show DeviceAvatar;
+import '../widgets/drop_target.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/workspace.dart';
 
@@ -29,6 +30,21 @@ class ContactsPage extends StatefulWidget {
 class _ContactsPageState extends State<ContactsPage> {
   final ScrollController _scroll = ScrollController();
   bool _archivedExpanded = false;
+  bool _scanning = false;
+
+  /// 手动触发一次网段扫描。空态里本来就有这个按钮，但一有了联系人就再也
+  /// 找不到刷新发现的入口——设备换了 IP、路由器刚放行，用户只能干等周期扫描。
+  Future<void> _scanNow(AppState state) async {
+    if (_scanning) return;
+    setState(() => _scanning = true);
+    try {
+      await state.rescan();
+      // 扫描包发出去后要留一点时间给回包，否则按钮瞬间复原，用户以为没点。
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
 
   // 所有行高固定，字母跳转才能算出确定偏移。
   static const double _headerHeight = 76;
@@ -114,6 +130,20 @@ class _ContactsPageState extends State<ContactsPage> {
                       : '${nearby.length} 台附近设备 · ${all.length} 位联系人',
                   compact: true,
                   padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
+                  trailing: IconButton(
+                    tooltip: '立即扫描网段',
+                    onPressed: _scanning ? null : () => unawaited(_scanNow(state)),
+                    padding: const EdgeInsets.all(6),
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    iconSize: 18,
+                    icon: _scanning
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.radar_rounded),
+                  ),
                 ),
               ),
             ),
@@ -236,7 +266,10 @@ class _ContactsPageState extends State<ContactsPage> {
         delegate: SliverChildBuilderDelegate(
           (BuildContext context, int index) => Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 32, 10),
-            child: _NearbyCard(device: nearby[index], state: state),
+            child: WispDropTarget(
+              peerKey: nearby[index].key,
+              child: _NearbyCard(device: nearby[index], state: state),
+            ),
           ),
           childCount: nearby.length,
         ),
@@ -284,9 +317,12 @@ class _ContactsPageState extends State<ContactsPage> {
         delegate: SliverChildBuilderDelegate(
           (BuildContext context, int index) => Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 32, 10),
-            child: _ContactCard(
-              contact: section.contacts[index],
-              state: state,
+            child: WispDropTarget(
+              peerKey: section.contacts[index].id,
+              child: _ContactCard(
+                contact: section.contacts[index],
+                state: state,
+              ),
             ),
           ),
           childCount: section.contacts.length,
@@ -344,7 +380,10 @@ class _ContactsPageState extends State<ContactsPage> {
           delegate: SliverChildBuilderDelegate(
             (BuildContext context, int index) => Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 32, 10),
+              child: WispDropTarget(
+              peerKey: archived[index].id,
               child: _ContactCard(contact: archived[index], state: state),
+            ),
             ),
             childCount: archived.length,
           ),
@@ -552,6 +591,8 @@ class _ContactCard extends StatelessWidget {
         child: InkWell(
           onTap: () => _openConversation(state),
           onLongPress: () => _actions(context),
+          // 桌面右键直接开同一个资料面板：鼠标没有长按。
+          onSecondaryTap: () => _actions(context),
           borderRadius: BorderRadius.circular(20),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

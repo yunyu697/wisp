@@ -34,6 +34,37 @@ class WispAndroid {
     }
   }
 
+  /// 把收到的文件发布到用户能看见的公共目录（默认 `Download/Wisp`）。
+  ///
+  /// 接收端仍然先在应用私有目录里分块写、算 sha256、验长度——那里快且可控；
+  /// 校验通过后由原生走 MediaStore 复制一份到公共下载目录，再把这份的路径
+  /// 交回给上层记进历史。这样做的原因很实际：Android 11 起
+  /// `Android/data/<包名>/` 对文件管理器、相册、第三方 App 全部不可见，
+  /// 用户传完文件却在任何地方都找不到，这是"这应用没法用"级别的体验问题。
+  ///
+  /// 返回公共目录里的绝对路径；发布失败返回 null，调用方必须保留原路径，
+  /// 不能假装成功。
+  static Future<String?> publishFile(
+    String filePath, {
+    String? name,
+    String subdir = 'Wisp',
+    String? mime,
+  }) async {
+    if (!isAndroid) return null;
+    try {
+      return await _channel.invokeMethod<String>('publishFile', <String, String>{
+        'path': filePath,
+        if (name != null && name.isNotEmpty) 'name': name,
+        'subdir': subdir,
+        if (mime != null && mime.isNotEmpty) 'mime': mime,
+      });
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   /// 把已下好的文件发布到**系统下载目录**（Download/）。
   ///
   /// Android 10+ 的分区存储不允许直接往公共目录写文件，必须由原生层走

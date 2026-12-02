@@ -78,6 +78,14 @@ class MainActivity : FlutterActivity() {
                     }
                     "openUrl" -> result.success(openUrl(call.argument<String>("url")))
                     "saveToDownloads" -> result.success(saveToDownloads(call.argument<String>("path")))
+                    "publishFile" -> result.success(
+                        publishFile(
+                            call.argument<String>("path"),
+                            call.argument<String>("name"),
+                            call.argument<String>("subdir"),
+                            call.argument<String>("mime")
+                        )
+                    )
                     "installApk" -> installApkAsync(call.argument<String>("target"), result)
                     "openFile" -> result.success(openFile(call.argument<String>("path")))
                     else -> result.notImplemented()
@@ -200,6 +208,163 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             null
         }
+    }
+
+    /**
+     * 把**收到的文件**发布到用户能看见的公共「下载」目录。
+     *
+     * 以前接收目录是 `Android/data/<包名>/files/Download/Wisp`：Android 11 起
+     * 系统文件管理器、相册、第三方 App 都进不去这个目录，用户传成功却找不到文件
+     * ——这是最容易被骂成"这应用没法用"的那种问题。分区存储下往公共目录写
+     * 只能走 MediaStore，所以这里由原生代劳。
+     *
+     * 返回用户可见的绝对路径（`/storage/emulated/0/Download/Wisp/xxx`），
+     * 失败返回 null，调用方保留应用私有目录里的那份，绝不假装成功。
+     *
+     * [subdir] 只在公共下载目录下再分一层（默认 Wisp）；[name] 是希望的文件名，
+     * 同名会被改成 `名字 (1).ext`，和桌面端接收端的规则一致。
+     */
+    @Synchronized
+    private fun publishFile(
+        path: String?,
+        name: String?,
+        subdir: String?,
+        mime: String?
+    ): String? {
+        if (path.isNullOrBlank()) return null
+        val src = File(path)
+        if (!src.isFile || src.length() <= 0L) return null
+        val folder = (subdir ?: "").trim().trim('/')
+        val wanted = (name ?: "").trim().ifEmpty { src.name }
+        val type = mime?.trim()?.takeIf { it.isNotEmpty() } ?: guessMime(wanted)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            publishViaMediaStore(src, folder, wanted, type)
+        } else {
+            publishViaPublicDir(src, folder, wanted)
+        }
+    }
+
+    /** Android 10+：MediaStore 是唯一合规通道，IS_PENDING 期间对别的 App 不可见。 */
+    private fun publishViaMediaStore(
+        src: File,
+        folder: String,
+        name: String,
+        mime: String
+    ): String? {
+        val relative = publicRelativePath(folder)
+        val unique = uniquePublicName(folder, name)
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, unique)
+            put(MediaStore.Downloads.MIME_TYPE, mime)
+            put(MediaStore.Downloads.RELATIVE_PATH, relative)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: return null
+        return try {
+            val written = contentResolver.openOutputStream(uri)?.use { sink ->
+                src.inputStream().use { input -> input.copyTo(sink) }
+            } ?: 0L
+            // 长度对不上就是半截：宁可发布失败，也不能让用户点开一个坏文件。
+            if (written <= 0L || written != src.length()) {
+                throw IllegalStateException("MediaStore write incomplete")
+            }
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            contentResolver.update(uri, values, null, null)
+            val size = contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
+            if (size != src.length()) {
+                throw IllegalStateException("MediaStore size mismatch: $size != ${src.length()}")
+            }
+            publicPath(folder, unique)
+        } catch (e: Exception) {
+            try {
+                contentResolver.delete(uri, null, null)
+            } catch (_: Exception) {
+            }
+            null
+        }
+    }
+
+    /** Android 9 及以下：直接写公共目录，权限限定 maxSdk=28，缺权限时明确失败。 */
+    private fun publishViaPublicDir(src: File, folder: String, name: String): String? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return null
+        }
+        return try {
+            val dir = publicDir(folder)
+            if (!dir.exists() && !dir.mkdirs()) return null
+            val unique = uniquePublicName(folder, name)
+            val dest = File(dir, unique)
+            src.inputStream().use { input ->
+                dest.outputStream().use { sink -> input.copyTo(sink) }
+            }
+            if (dest.length() != src.length()) {
+                dest.delete()
+                return null
+            }
+            dest.absolutePath
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun publicRelativePath(folder: String): String =
+        if (folder.isEmpty()) "${Environment.DIRECTORY_DOWNLOADS}/"
+        else "${Environment.DIRECTORY_DOWNLOADS}/$folder/"
+
+    private fun publicDir(folder: String): File {
+        val root = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        return if (folder.isEmpty()) root else File(root, folder)
+    }
+
+    private fun publicPath(folder: String, name: String): String =
+        File(publicDir(folder), name).absolutePath
+
+    /** 同名不覆盖：`报告.pdf` → `报告 (1).pdf`，和桌面接收端的命名规则一致。 */
+    private fun uniquePublicName(folder: String, wanted: String): String {
+        val dot = wanted.lastIndexOf('.')
+        val base = if (dot > 0) wanted.substring(0, dot) else wanted
+        val ext = if (dot > 0) wanted.substring(dot) else ""
+        var candidate = wanted
+        var index = 1
+        while (publicNameTaken(folder, candidate) && index < 1000) {
+            candidate = "$base ($index)$ext"
+            index++
+        }
+        return candidate
+    }
+
+    private fun publicNameTaken(folder: String, name: String): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val projection = arrayOf(MediaStore.MediaColumns._ID)
+            val selection =
+                "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?"
+            return try {
+                contentResolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    projection,
+                    selection,
+                    arrayOf(name, publicRelativePath(folder)),
+                    null
+                )?.use { it.count > 0 } ?: false
+            } catch (e: Exception) {
+                // 查不到就按"没占用"处理，最坏结果是覆盖同名文件（MediaStore
+                // 其实会自动改名），比让发布失败要好。
+                false
+            }
+        }
+        return File(publicDir(folder), name).exists()
+    }
+
+    private fun guessMime(name: String): String {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
     }
 
     /**

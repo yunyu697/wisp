@@ -32,7 +32,7 @@ class WispCliOptions {
     required this.selfTest,
     this.reportPath,
     this.sendTarget,
-    this.sendFile,
+    this.sendFiles = const <String>[],
     this.sendPin,
     this.sendHttps = false,
     this.openUrl,
@@ -41,7 +41,7 @@ class WispCliOptions {
   final bool selfTest;
   final String? reportPath;
   final String? sendTarget;
-  final String? sendFile;
+  final List<String> sendFiles;
   final String? sendPin;
   final bool sendHttps;
 
@@ -53,7 +53,7 @@ class WispCliOptions {
     bool selfTest = false;
     String? report;
     String? target;
-    String? file;
+    final List<String> files = <String>[];
     String? pin;
     bool https = false;
     String? openUrl;
@@ -66,7 +66,9 @@ class WispCliOptions {
       } else if (arg.startsWith('--wisp-send=')) {
         target = arg.substring('--wisp-send='.length);
       } else if (arg.startsWith('--wisp-file=')) {
-        file = arg.substring('--wisp-file='.length);
+        // 可以重复写多次，一次发多个文件。以前后一个会静默覆盖前一个，
+        // 于是"三个文件只到了一个"，验证时很容易被误判成接收端丢文件。
+        files.add(arg.substring('--wisp-file='.length));
       } else if (arg.startsWith('--wisp-pin=')) {
         pin = arg.substring('--wisp-pin='.length);
       } else if (arg == '--wisp-https') {
@@ -81,7 +83,7 @@ class WispCliOptions {
       selfTest: selfTest,
       reportPath: report,
       sendTarget: target,
-      sendFile: file,
+      sendFiles: files,
       sendPin: pin,
       sendHttps: https,
       openUrl: openUrl,
@@ -189,7 +191,8 @@ class SelfTestRunner {
       final String? detail = await body();
       steps.add(SelfTestStep(name, true, detail ?? 'ok'));
     } catch (e) {
-      steps.add(SelfTestStep(name, false, '$e'));
+      // 自检结果卡是给人看的：原始 SocketException 文本在这里没有意义。
+      steps.add(SelfTestStep(name, false, SenderService.describeFailure(e)));
     }
   }
 
@@ -314,10 +317,19 @@ class SelfTestRunner {
 
   Future<String?> _sendToPeer() async {
     final String target = options.sendTarget!;
-    final String path = options.sendFile ?? '';
-    if (path.isEmpty) throw ArgumentError('缺少 --wisp-file=<路径>');
-    final File file = File(path);
-    if (!file.existsSync()) throw ArgumentError('文件不存在：$path');
+    if (options.sendFiles.isEmpty) throw ArgumentError('缺少 --wisp-file=<路径>');
+    final List<TransferFile> files = <TransferFile>[];
+    for (int i = 0; i < options.sendFiles.length; i++) {
+      final String path = options.sendFiles[i];
+      final File file = File(path);
+      if (!file.existsSync()) throw ArgumentError('文件不存在：$path');
+      files.add(TransferFile(
+        id: 'f${i + 1}',
+        name: file.uri.pathSegments.last,
+        size: file.lengthSync(),
+        path: path,
+      ));
+    }
 
     String host = target;
     int port = WispProtocol.defaultPort;
@@ -341,37 +353,98 @@ class SelfTestRunner {
       port: 53317,
       secure: false,
     );
-    final int size = file.lengthSync();
+    final int size = files.fold<int>(0, (int sum, TransferFile f) => sum + f.size);
     final TransferSession session = TransferSession(
       id: 'cli-${DateTime.now().millisecondsSinceEpoch}',
       peerAlias: host,
       peerIp: host,
       direction: TransferDirection.outgoing,
-      files: <TransferFile>[
-        TransferFile(id: 'f1', name: file.uri.pathSegments.last, size: size, path: path),
-      ],
+      files: files,
     );
     await _sendGuarded(sender, session, peer);
-    return '已发送 ${file.uri.pathSegments.last}（$size 字节）到 $host:$port';
+    final String names = files.map((TransferFile f) => f.name).join('、');
+    return '已发送 $names（共 $size 字节）到 $host:$port';
   }
 
-  /// CLI 发送要限时：对方开着"手动确认接收"时，prepare 会一直挂着等人点按钮，
-  /// 没有限时的话 --wisp-send 就永远不退出、报告也写不出来。
+  /// CLI 发送要限时，但只能限"等人点按钮"的那一步。
+  ///
+  /// 原来 prepare 与 uploadAll 共用同一个 90 秒总时长：100MB 在 0.4MB/s 的链路
+  /// 上本来就要四五分钟，于是"还在正常传"被硬判成"对方 90 秒内没有响应"，
+  /// 报的原因和真实情况完全对不上。现在 prepare 单独限时（它才是在等人），
+  /// 上传阶段改成停滞检测——连续 45 秒已发送字节数不涨才判卡死。
   Future<void> _sendGuarded(
     SenderService sender,
     TransferSession session,
     WispDevice peer,
   ) async {
-    const Duration limit = Duration(seconds: 90);
+    const Duration prepareLimit = Duration(seconds: 45);
     try {
-      await sender.prepare(session, peer, pin: options.sendPin).timeout(limit);
-      if (session.status != TransferStatus.completed) {
-        await sender.uploadAll(session, peer).timeout(limit);
-      }
+      await sender.prepare(session, peer, pin: options.sendPin).timeout(prepareLimit);
     } on TimeoutException {
       throw StateError(
-          '对方 ${limit.inSeconds} 秒内没有响应（可能开着"手动确认接收"，正在等人点按钮；'
-          '在对方设置里打开"快速保存/自动接收"后再试）');
+          '对方 ${prepareLimit.inSeconds} 秒内没有确认接收（可能开着"手动确认接收"，'
+          '正在等人点按钮；在对方设置里打开"快速保存/自动接收"后再试）');
+    }
+    if (session.status == TransferStatus.completed) return;
+    await _uploadWithStallGuard(sender, session, peer);
+  }
+
+  /// 上传阶段只看"有没有进展"，不设总时长上限。
+  Future<void> _uploadWithStallGuard(
+    SenderService sender,
+    TransferSession session,
+    WispDevice peer,
+  ) async {
+    const int stallSeconds = 45;
+    // 全部字节交出去之后只剩"等对方落盘 + 回 200"，这段时间不是卡死，
+    // 但也不能无限等：对方真的没了要能报出来。
+    // 给 300 秒而不是 180 秒：doneBytes 到顶只说明字节进了本机 socket 缓冲，
+    // 慢设备（模拟器/低端手机）还在几十 MB 没读完时，180 秒会被误判成失败，
+    // 实测在 100MB + 模拟器上就撞过一次。
+    const int responseSeconds = 300;
+    final Completer<void> finished = Completer<void>();
+    unawaited(sender.uploadAll(session, peer).then<void>(
+      (void _) {
+        if (!finished.isCompleted) finished.complete();
+      },
+      onError: (Object error, StackTrace stack) {
+        if (!finished.isCompleted) finished.completeError(error, stack);
+      },
+    ));
+    int last = session.doneBytes;
+    int idleSeconds = 0;
+    int waitSeconds = 0;
+    while (true) {
+      final bool done = await Future.any<bool>(<Future<bool>>[
+        finished.future.then((void _) => true),
+        Future<bool>.delayed(const Duration(seconds: 1), () => false),
+      ]);
+      if (done) {
+        await finished.future;
+        return;
+      }
+      final int now = session.doneBytes;
+      final bool allHandedOff = now >= session.totalBytes && now > 0;
+      if (allHandedOff) {
+        // 字节已在对方的接收路径里，等应答。
+        waitSeconds++;
+        if (waitSeconds >= responseSeconds) {
+          throw StateError('数据已经全部发出（$now 字节），但对方 $responseSeconds 秒内'
+              '没有确认。对方可能卡在校验或写盘，也可能应用已经退出。');
+        }
+        continue;
+      }
+      if (now > last) {
+        last = now;
+        idleSeconds = 0;
+      } else {
+        idleSeconds++;
+      }
+      if (idleSeconds >= stallSeconds) {
+        throw StateError('传输卡住了：连续 $stallSeconds 秒没有新数据发出去'
+            '（已传 $now / ${session.totalBytes} 字节）。可能是网络中断，'
+            '或对方接收端已经停止，取消后重试即可。');
+      }
     }
   }
 

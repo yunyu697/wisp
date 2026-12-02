@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -12,9 +14,11 @@ import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../flows/send_flow.dart';
 import '../responsive.dart';
+import '../widgets/device_sheets.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/gradient_button.dart';
+import '../widgets/transfer_banner.dart';
 import '../widgets/wisp_card.dart';
 import '../widgets/workspace.dart';
 
@@ -116,6 +120,17 @@ class _SendPageState extends State<SendPage> {
   }
 
   Widget _sendButton(BuildContext context, AppState state, WispDevice? target, {bool expand = true}) {
+    // 进度就地显示：发送不再跳全屏页，按钮位置换成同一条进度条（完成后自动
+    // 变回按钮），这样"发出去之后去哪儿看"不需要再解释一次。
+    final TransferSession? live = state.liveSessionFor(target?.key);
+    if (live != null) {
+      return TransferBanner(
+        session: live,
+        onCancel: live.direction == TransferDirection.outgoing
+            ? () => unawaited(state.cancelSession(live))
+            : null,
+      );
+    }
     return GradientButton(
       label: target == null ? '附近没有可用设备' : '发送到 ${target.alias}',
       t1Icon: const WispT1Icon(T1Glyph.send, size: 19),
@@ -165,13 +180,28 @@ class _SendPageState extends State<SendPage> {
                   subtitle: devices.isEmpty ? '附近还没有设备' : '${devices.length} 台在线',
                   compact: true,
                   padding: const EdgeInsets.fromLTRB(20, 18, 16, 6),
+                  trailing: TextButton(
+                    onPressed: () => showManualConnect(context, state),
+                    style: TextButton.styleFrom(
+                      foregroundColor: WispColors.secondaryText(context),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('手动输入', style: TextStyle(fontSize: 13)),
+                  ),
                 ),
                 Expanded(
                   child: devices.isEmpty
-                      ? const EmptyState(
+                      ? EmptyState(
                           icon: Icons.devices_other_rounded,
                           title: '附近还没有设备',
-                          subtitle: '确认双方在同一个 Wi-Fi，或在「会话」页右上角手动输入 IP。',
+                          subtitle: '确认双方在同一个 Wi-Fi，也可以直接填对方的 IP 和端口。',
+                          action: TextButton.icon(
+                            onPressed: () => showManualConnect(context, state),
+                            icon: const Icon(Icons.link_rounded, size: 16),
+                            label: const Text('手动输入 IP 连接'),
+                          ),
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -241,9 +271,26 @@ class _SendPageState extends State<SendPage> {
                     child: devices.isEmpty
                         ? Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Text(
-                              '确认双方在同一个 Wi-Fi，或在「会话」页右上角手动输入 IP。',
-                              style: Theme.of(context).textTheme.bodySmall,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  '确认双方在同一个 Wi-Fi，也可以直接填对方的 IP。',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                const SizedBox(height: 6),
+                                TextButton.icon(
+                                  onPressed: () => showManualConnect(context, state),
+                                  style: TextButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: const Size(0, 28),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  icon: const Icon(Icons.link_rounded, size: 15),
+                                  label: const Text('手动输入 IP 连接',
+                                      style: TextStyle(fontSize: 13)),
+                                ),
+                              ],
                             ),
                           )
                         : ListView.separated(

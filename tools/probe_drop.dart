@@ -8,6 +8,10 @@
 // 用法：
 //   dart run tools/probe_drop.dart C:\a.txt D:\某个文件夹
 //   dart run tools/probe_drop.dart --hwnd 0x123456 C:\a.txt
+//   dart run tools/probe_drop.dart --x 160 --y 120 C:\a.txt   # 指定落点（客户区物理像素）
+//
+// --x/--y 用来验证「拖到某一台设备上就直接发」：DROPFILES.pt 与 lParam 都写同一个点，
+// 窗口过程拿 DragQueryPoint 读到的就是它。
 //
 // 只依赖 dart:ffi，不引 package:ffi / win32——探针不该为项目加依赖。
 
@@ -36,15 +40,21 @@ typedef _HeapAllocDart = Pointer<Uint8> Function(int, int, int);
 
 void main(List<String> argv) {
   if (argv.isEmpty) {
-    stderr.writeln('用法: dart run tools/probe_drop.dart [--hwnd 0x...] <路径...>');
+    stderr.writeln('用法: dart run tools/probe_drop.dart [--hwnd 0x...] [--x N --y N] <路径...>');
     exit(2);
   }
 
   int? hwnd;
+  int? px;
+  int? py;
   final List<String> paths = <String>[];
   for (int i = 0; i < argv.length; i++) {
     final String arg = argv[i];
-    if (arg == '--hwnd' && i + 1 < argv.length) {
+    if (arg == '--x' && i + 1 < argv.length) {
+      px = int.parse(argv[++i]);
+    } else if (arg == '--y' && i + 1 < argv.length) {
+      py = int.parse(argv[++i]);
+    } else if (arg == '--hwnd' && i + 1 < argv.length) {
       final String raw = argv[++i].replaceFirst('0x', '');
       hwnd = int.parse(raw, radix: 16);
     } else {
@@ -86,13 +96,16 @@ void main(List<String> argv) {
     exit(1);
   }
 
-  final int hMem = _buildHandle(paths, globalAlloc, globalLock, globalUnlock);
+  final int hMem =
+      _buildHandle(paths, globalAlloc, globalLock, globalUnlock, px ?? 0, py ?? 0);
   if (hMem == 0) {
     stderr.writeln('构造 HDROP 失败');
     exit(1);
   }
 
-  final int ok = postMessage(target, _wmDropfiles, hMem, 0);
+  // lParam 高低字也放同一个点（客户区坐标），DragQueryPoint 与它互为佐证。
+  final int lp = ((py ?? 0) & 0xFFFF) << 16 | ((px ?? 0) & 0xFFFF);
+  final int ok = postMessage(target, _wmDropfiles, hMem, lp);
   stdout.writeln('hwnd=0x${target.toRadixString(16)} paths=${paths.length} '
       'posted=${ok != 0}');
   // HDROP 的所有权交给窗口过程（它负责 DragFinish），这里不再释放。
@@ -108,7 +121,8 @@ int _findMainWindow(_FindDart findWindow, _HeapAllocDart heapAlloc, _HeapDart ge
 }
 
 /// 造一个 DROPFILES（fWide=1）+ UTF-16 双零结尾路径列表的全局内存块。
-int _buildHandle(List<String> paths, _AllocDart alloc, _LockDart lock, _UnlockDart unlock) {
+int _buildHandle(List<String> paths, _AllocDart alloc, _LockDart lock,
+    _UnlockDart unlock, int x, int y) {
   int units = 1; // 列表末尾那个额外的 0
   for (final String path in paths) {
     units += path.length + 1; // 每个路径自己的结尾 0
@@ -120,8 +134,8 @@ int _buildHandle(List<String> paths, _AllocDart alloc, _LockDart lock, _UnlockDa
   if (p == nullptr) return 0;
 
   _writeU32(p, 0, _headerSize); // pFiles：路径列表相对结构开头的偏移
-  _writeU32(p, 4, 0); // pt.x
-  _writeU32(p, 8, 0); // pt.y
+  _writeU32(p, 4, x); // pt.x
+  _writeU32(p, 8, y); // pt.y
   _writeU32(p, 12, 0); // fNC
   _writeU32(p, 16, 1); // fWide：后面是 UTF-16
 

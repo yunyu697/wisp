@@ -298,6 +298,22 @@ void main() {
       kind: DeviceKind.desktop,
     ));
     final DateTime t = DateTime(2026, 1, 1, 10, 30);
+    // 会话分组只看"有没有身份"：这两台都互相传过东西，入簿了就该在「最近会话」，
+    // 不能因为消息条数少掉进临时组。基准图要画的是这个真实状态。
+    three.contacts.addAll(<Contact>[
+      Contact(
+        id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        alias: 'Tyler 的 iPhone',
+        kind: DeviceKind.mobile,
+        knownIps: <String>['192.168.1.31'],
+      ),
+      Contact(
+        id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        alias: '客厅的 Mac mini',
+        kind: DeviceKind.desktop,
+        knownIps: <String>['192.168.1.42'],
+      ),
+    ]);
     three.seedConversationForTest(Conversation(
       peerKey: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       peerAlias: 'Tyler 的 iPhone',

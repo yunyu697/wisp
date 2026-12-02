@@ -261,10 +261,37 @@ class DiscoveryService {
     _remember(device);
 
     // 对方在问"附近有谁"，回一条单播 HTTP register，让对方也能发现我们。
+    //
+    // 必须按 IP 限流：每回一次就要新建 HttpClient、走一遍 TCP/TLS 握手。
+    // 正常设备 3 秒一次 announce 无所谓，但一个每 200ms 广播一次的实现
+    // （或有人故意刷）就能让本机每秒建几十个客户端，主 isolate 被握手拖住，
+    // 正在传输的数据也跟着掉速。同一台设备 2 秒内只回一次足够了。
     if (payload['announce'] as bool? ?? false) {
-      unawaited(_replyTo(device));
+      if (_allowReply(ip, DateTime.now())) unawaited(_replyTo(device));
     }
   }
+
+  /// 每台设备回 register 的最小间隔。
+  static const Duration _replyCooldown = Duration(seconds: 2);
+
+  /// IP → 上次回 register 的时间。上限是子网地址数，且随 [_prune] 一起清理。
+  final Map<String, DateTime> _lastReply = <String, DateTime>{};
+
+  /// 判断此刻能不能回这台设备；能回就顺手记下时间，避免并发报文一起放行。
+  bool _allowReply(String ip, DateTime now) {
+    final DateTime? last = _lastReply[ip];
+    if (last != null && now.difference(last) < _replyCooldown) return false;
+    if (_lastReply.length > 256) {
+      _lastReply.removeWhere(
+          (String key, DateTime at) => now.difference(at).inSeconds > 30);
+    }
+    _lastReply[ip] = now;
+    return true;
+  }
+
+  /// 给测试用：验证限流是真的生效，而不是"看起来有"。
+  @visibleForTesting
+  bool debugAllowReply(String ip, DateTime now) => _allowReply(ip, now);
 
   Map<String, dynamic>? _decode(String raw) {
     try {
@@ -332,6 +359,9 @@ class DiscoveryService {
   void _prune() {
     final DateTime now = DateTime.now();
     _seen.removeWhere((String key, DateTime seen) => now.difference(seen).inSeconds > 15);
+    // 半小时没再出现的地址不必留着（限流表的下限，不是设备表）。
+    _lastReply.removeWhere(
+        (String ip, DateTime at) => now.difference(at).inSeconds > 1800);
   }
 
   void _scheduleScan() {

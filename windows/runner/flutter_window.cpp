@@ -1926,6 +1926,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       // 文件夹的递归展开在 Dart 侧做（与「选文件夹」共用一套逻辑），
       // 原生层只负责把 Windows 的宽字符路径转成 UTF-8。
       HDROP drop = reinterpret_cast<HDROP>(wparam);
+      // 松手位置也要带过去：Dart 侧靠它判断"落在哪台设备上"，直接发给它，
+      // 而不是一律弹"发给谁"。坐标是客户区物理像素（Flutter view 铺满客户区，
+      // 原点与 view 左上角重合），Dart 侧再除以 devicePixelRatio 换成逻辑坐标。
+      // DragQueryPoint 必须在 DragFinish 之前调用。
+      POINT drop_point{0, 0};
+      DragQueryPoint(drop, &drop_point);
       const UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
       flutter::EncodableList paths;
       for (UINT i = 0; i < count; ++i) {
@@ -1952,6 +1958,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                    flutter::EncodableMap{
                        {flutter::EncodableValue("paths"),
                         flutter::EncodableValue(paths)},
+                       {flutter::EncodableValue("x"),
+                        flutter::EncodableValue(static_cast<double>(drop_point.x))},
+                       {flutter::EncodableValue("y"),
+                        flutter::EncodableValue(static_cast<double>(drop_point.y))},
                    });
       }
       return 0;

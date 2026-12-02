@@ -9,10 +9,18 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.2.8';
+  static const String currentVersion = '2.2.9';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.2.9', changes: <String>[
+      '进度统一到会话里：收发都显示同一条进度（会话列表副标题 + 打开会话顶部），接收方以前只有桌面通知卡；发送不再跳全屏传输页，进度条点开才是详情',
+      '拖文件到会话行或联系人卡，现在一定发给落点那台设备；正开着别人的会话也不会再发错，落到空白处仍是放进待发清单',
+      '文字消息纳入接收策略：陌生设备第一条会先问，已建立会话的对端直接收；PIN 仍只管写文件',
+      '文件页「全部 / 发送 / 接收」三块可以直接点着筛选；会话搜索真正搜消息正文与附件名',
+      '联系人页头部常驻「立即扫描网段」，发送页可以直接手动输入 IP；桌面右键补齐会话、记录、联系人与附近设备',
+      '会话分组只按身份：刚发第一条的熟人不再掉进临时会话，归档联系人单独一组',
+    ]),
     WispReleaseEntry(version: '2.2.8', changes: <String>[
       '聊天记录支持右键菜单：文字可复制；文件可打开、打开所在文件夹、复制文件名；失败消息可重发，任何消息都能单独删除。手机端长按同样弹出这些操作',
       '修复从会话页点侧栏「设置 / 联系人」没反应的问题：切换导航不再打断页面动画，会话与其余三页来回切都正常',

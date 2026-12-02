@@ -41,6 +41,9 @@ class SenderService {
   final int port;
   final bool secure;
 
+  /// 等对方点「接收」的上限。够人从口袋里掏出手机，但不会无限挂着。
+  static const Duration defaultDecisionTimeout = Duration(seconds: 180);
+
   /// 连对端用的 HttpClient。
   ///
   /// 局域网里是自签证书，靠**指纹**认人：证书的 SHA-256 必须等于对端在
@@ -61,6 +64,85 @@ class SenderService {
           return matches ?? true;
         };
 
+  /// TLS 层的失败有好几种完全不同的原因，不能一律报"有人劫持"。
+  ///
+  /// 用户看到的提示必须和真实原因对得上，否则下次真出问题时没人信：
+  /// * 握手阶段 + 证书问题：才是"证书和指纹对不上"，值得提醒可能被冒充；
+  /// * 握手阶段但只报了普通失败：多半是对端刚重启、密钥还没就绪；
+  /// * 非握手阶段：连接被中途掐断（对方退到后台、被杀、切网），不是攻击。
+  SendFailure _tlsFailure(TlsException error, WispDevice? peer) {
+    final String raw =
+        '${error.message} ${error.osError?.message ?? ''}'.toLowerCase();
+    final bool handshake = raw.contains('handshake');
+    final String? claim = peer?.fingerprint;
+    if (!handshake) {
+      return SendFailure('连接在传输中途被对端断开了（对方可能把应用切到了后台、'
+          '被系统杀掉或换了网络）。对方那边不会留下半个文件，直接重试即可。');
+    }
+    if (raw.contains('certificate') || raw.contains('verify') || raw.contains('unknown ca')) {
+      if (claim != null && claim.isNotEmpty) {
+        return SendFailure('对方证书和它广播的指纹对不上，已中止这次连接。'
+            '如果是对方重装过应用（证书重签），让对方再发一次；否则同网段可能有设备在冒充。');
+      }
+      return SendFailure('对方用的是自签证书，本机没能验证通过。'
+          '让对方确认"加密传输"是开着的，再试一次。');
+    }
+    return SendFailure('和对方建立加密连接失败（对端可能刚重启、密钥还没就绪）。等两秒重试即可。');
+  }
+
+  /// 把 dart:io 的原始异常翻成用户能照做的一句话。
+  ///
+  /// 这一类失败以前直接把 `SocketException: Connection refused (OS Error:
+  /// Connection refused, errno = 10061), address = 192.168.x.x, port = 53317`
+  /// 甩到界面上，用户既看不懂也判断不了该关掉防火墙还是让对方重开应用。
+  /// 状态码那一侧（[SendFailure]）已经有细分文案，这里补齐"连不上"这一侧。
+  static String describeFailure(Object error) {
+    if (error is SendFailure) return error.message;
+    if (error is SocketException) {
+      final int? code = error.osError?.errorCode;
+      // 同一件事在三套平台上码不一样：Linux 111/110/113、WSA 10061/10060/10051、
+      // Win32 1225/1231/1232。只认一套的话，另一套会掉进兜底文案里。
+      final String raw =
+          '${error.osError?.message ?? ''} ${error.message}'.toLowerCase();
+      final bool refused = code == 111 ||
+          code == 10061 ||
+          code == 1225 ||
+          raw.contains('refus') ||
+          raw.contains('拒绝');
+      final bool timedOut = code == 110 ||
+          code == 10060 ||
+          raw.contains('timed out') ||
+          raw.contains('超时');
+      final bool unreachable = code == 101 ||
+          code == 113 ||
+          code == 10051 ||
+          code == 1231 ||
+          code == 1232 ||
+          raw.contains('unreachable') ||
+          raw.contains('不可达') ||
+          raw.contains('无法访问');
+      if (refused) {
+        return '对方没有在接收（应用可能已经退出、正在重启，或改了端口）。'
+            '让对方重新打开 Wisp 再试一次';
+      }
+      if (timedOut) {
+        return '连接对方超时。要么对方不在线，要么这个 Wi-Fi 禁止设备之间互访'
+            '（公司、酒店的访客网络常见），换成手机热点再试';
+      }
+      if (unreachable) {
+        return '这台机器到对方没有可用路由（多半是 Wi-Fi 客户端隔离或不在同一网段）';
+      }
+      return '网络层连不上对方：${error.osError?.message ?? error.message}';
+    }
+    if (error is TimeoutException) {
+      return '等对方回应超时。对方可能正忙、刚切到后台，或网络质量太差，重试一次';
+    }
+    if (error is HttpException) {
+      return '连接建立后中途断开了（对方可能退出或被系统回收），重试一次即可';
+    }
+    return '发送失败：$error';
+  }
+
   Map<String, dynamic> get _selfInfo => <String, dynamic>{
         'alias': alias,
         'version': WispProtocol.version,
@@ -73,7 +155,17 @@ class SenderService {
       };
 
   /// 第一步：只发元数据，换回 sessionId 与每个文件的 token。
-  Future<void> prepare(TransferSession session, WispDevice device, {String? pin}) async {
+  ///
+  /// [decisionTimeout] 是等对方点「接收」的上限，默认 3 分钟：对方弹窗没人点、
+  /// 手机锁屏、应用被系统压到后台，都可能让这个请求一直挂着。挂着的后果是
+  /// 发送方永远停在"等待对方接收"，用户既不知道发生了什么也没法判断该不该重试
+  /// ——比直接报错更糟。测试里会传一个很短的值。
+  Future<void> prepare(
+    TransferSession session,
+    WispDevice device, {
+    String? pin,
+    Duration decisionTimeout = defaultDecisionTimeout,
+  }) async {
     final HttpClient client = _client(peer: device);
     try {
       final Map<String, String> query = <String, String>{
@@ -90,7 +182,23 @@ class SenderService {
         },
       }));
 
-      final HttpClientResponse response = await request.close();
+      final HttpClientResponse response;
+      bool gaveUp = false;
+      try {
+        response = await request.close().timeout(decisionTimeout);
+      } on TimeoutException {
+        gaveUp = true;
+        final String waited = decisionTimeout.inMinutes >= 1
+            ? '${decisionTimeout.inMinutes} 分钟'
+            : '${decisionTimeout.inSeconds} 秒';
+        throw SendFailure(
+          '对方 $waited内没确认接收（弹窗没人点、手机锁屏或被系统压到后台都会这样）。'
+          '让对方先打开 Wisp 再来一次；如果反复如此，检查对方系统有没有把这个应用'
+          '限制后台运行',
+        );
+      } finally {
+        if (gaveUp) client.close(force: true);
+      }
       final String body = await response.transform(utf8.decoder).join();
 
       if (response.statusCode == 204) {
@@ -98,7 +206,8 @@ class SenderService {
         return;
       }
       if (response.statusCode != 200) {
-        throw SendFailure(_messageFor(response.statusCode), statusCode: response.statusCode);
+        throw SendFailure(_messageFor(response.statusCode, body),
+            statusCode: response.statusCode);
       }
 
       final Map<String, dynamic>? payload = _decode(body);
@@ -113,9 +222,8 @@ class SenderService {
       // 会话号以对端签发的为准，上传/取消都带上它。
       session.remoteSessionId = sessionId;
       session.status = TransferStatus.active;
-    } on TlsException {
-      // 指纹对不上时 dart:io 抛的就是这个：别让用户只看到一句 Handshake failed。
-      throw SendFailure('对端证书与它声明的指纹不一致，已中止连接（可能有人劫持）');
+    } on TlsException catch (e) {
+      throw _tlsFailure(e, device);
     } finally {
       client.close(force: false);
     }
@@ -147,9 +255,8 @@ class SenderService {
       if (!(isCanceled?.call() ?? false)) {
         session.status = TransferStatus.completed;
       }
-    } on TlsException {
-      // 指纹对不上时 dart:io 抛的就是这个：别让用户只看到一句 Handshake failed。
-      throw SendFailure('对端证书与它声明的指纹不一致，已中止连接（可能有人劫持）');
+    } on TlsException catch (e) {
+      throw _tlsFailure(e, device);
     } finally {
       client.close(force: false);
     }
@@ -185,9 +292,10 @@ class SenderService {
     }
 
     final HttpClientResponse response = await request.close();
-    await response.drain<void>();
+    final String body = await response.transform(utf8.decoder).join();
     if (response.statusCode != 200) {
-      throw SendFailure(_messageFor(response.statusCode), statusCode: response.statusCode);
+      throw SendFailure(_messageFor(response.statusCode, body),
+          statusCode: response.statusCode);
     }
   }
 
@@ -277,34 +385,62 @@ class SenderService {
       // 403 / 413 用消息语境的说法：复用 _messageFor 会得到"对方拒绝了这次
       // 传输""文件校验失败"，放在一条聊天消息上完全对不上。
       if (status == 403) {
-        throw SendFailure('对方拒收这条消息（可能用户名不一致）', statusCode: status);
+        throw SendFailure('对方没有接收这条消息（可能点的是拒绝，也可能用户名范围不一致）',
+            statusCode: status);
       }
       if (status == 413) {
         throw SendFailure('内容太长，对方拒收', statusCode: status);
       }
       throw SendFailure(_messageFor(status), statusCode: status);
-    } on TlsException {
-      // 指纹对不上时 dart:io 抛的就是这个：别让用户只看到一句 Handshake failed。
-      throw SendFailure('对端证书与它声明的指纹不一致，已中止连接（可能有人劫持）');
+    } on TlsException catch (e) {
+      throw _tlsFailure(e, device);
     } finally {
       client.close(force: false);
     }
   }
 
-  String _messageFor(int status) {
+  /// 403 在协议里是一个"筐"：对方拒收、会话失效、token 不对、文件编号不认、
+  /// 证书指纹不符全都回 403。只看状态码会把"对方重启过一次"说成"对方拒绝了
+  /// 你"，用户当场就会去问对方"你为什么点拒绝"。这里按对端给的 message 细分。
+  String? _forbiddenDetail(String body) {
+    final Object? raw = _decode(body)?['message'];
+    if (raw is! String) return null;
+    switch (raw) {
+      case 'invalid session':
+        return '这次传输在对方那边已经失效（对方可能重启过应用，或你等太久才发）。重新发一次即可';
+      case 'invalid token':
+      case 'unknown file':
+        return '对方的会话凭据对不上（对方可能重启过应用）。重新发一次即可';
+      case 'certificate mismatch':
+        return '对方的证书指纹和你保存的不一致（对方可能重装过）。确认是同一台设备再发';
+      case 'username mismatch':
+        return '对方的用户名范围和你的不一致，对方拒收';
+      case 'rejected':
+        return '对方拒绝了这次传输';
+      default:
+        return null;
+    }
+  }
+
+  String _messageFor(int status, [String body = '']) {
     switch (status) {
+      case 400:
+        // 接收端长度不够时的专用码：对方已经把半截文件删了，重试是唯一动作。
+        return '对方没收到完整内容（传输中途断了），半截文件已被对方丢弃，重试即可';
       case 401:
         return '需要 PIN 才能发送';
       case 403:
-        return '对方拒绝了这次传输';
+        return _forbiddenDetail(body) ?? '对方拒绝了这次传输';
       case 409:
         return '对方正在接收其他设备的文件';
       case 413:
         return '内容太长，对方拒收';
       case 422:
-        return '文件校验失败，可能传输中损坏';
+        return '文件校验没通过（对方已丢弃这次的文件）。重试一次；如果一直失败，说明源文件在发送过程中被改动过';
       case 429:
         return '请求太频繁，稍后再试';
+      case 500:
+        return '对方写盘失败（可能是存储满了或没有写入权限），清理对方的下载目录后再试';
       default:
         return '传输失败（$status）';
     }

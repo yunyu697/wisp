@@ -11,6 +11,7 @@ class WispCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(18),
     this.radius = 24,
     this.onTap,
+    this.onSecondaryTap,
     this.color,
     this.border = true,
   });
@@ -19,6 +20,9 @@ class WispCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double radius;
   final VoidCallback? onTap;
+
+  /// 桌面右键：整张卡是一个操作对象时，右键应给出和长按一样的入口。
+  final VoidCallback? onSecondaryTap;
   final Color? color;
   final bool border;
 
@@ -31,6 +35,7 @@ class WispCard extends StatelessWidget {
       borderRadius: r,
       child: InkWell(
         onTap: onTap,
+        onSecondaryTap: onSecondaryTap,
         borderRadius: r,
         splashColor: WispColors.teal.withValues(alpha: 0.06),
         highlightColor: Colors.transparent,

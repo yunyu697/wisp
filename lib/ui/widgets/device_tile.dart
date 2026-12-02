@@ -95,6 +95,8 @@ class DeviceTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
+        // 桌面右键等价于长按：鼠标用户不该被迫学长按。
+        onSecondaryTap: onLongPress,
         borderRadius: BorderRadius.circular(20),
         splashColor: WispColors.teal.withValues(alpha: 0.06),
         highlightColor: Colors.transparent,

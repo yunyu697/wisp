@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -25,11 +26,16 @@ class UpdateSheet extends StatefulWidget {
     super.key,
     this.checkOverride,
     this.onChecked,
+    this.pendingOverride,
     String? currentVersion,
   }) : currentVersion = currentVersion ?? WispReleaseNotes.currentVersion;
 
   final Future<WispUpdateInfo?> Function()? checkOverride;
   final VoidCallback? onChecked;
+
+  /// 供测试注入「已下好的包」：真实实现要查磁盘与本地记录，测试里塞具体值
+  /// 才能验证按钮形态，不必真的落一个安装包。
+  final WispPendingApk? pendingOverride;
 
   /// 「当前 vX.Y.Z」里显示的版本。生产环境用真实版本；
   /// 测试传固定值，否则每发一版都要重画 golden（差几十像素，纯噪音）。
@@ -54,15 +60,37 @@ class _UpdateSheetState extends State<UpdateSheet> {
   /// 「仅下载」下好的安装包路径——非空时才在结果区给出「安装」按钮。
   String? _downloadedPath;
 
+  /// 已经下好但还没装成的包（本地持久化）。有它时，「一键更新」的位置
+  /// 改成「继续安装 vX」——用户上次点取消、安装页被打断，也能从这里接着装。
+  WispPendingApk? _pending;
+
+  /// 最近一次检查拿到的清单，用来给下好的包记版本号与校验值。
+  WispUpdateInfo? _latest;
+
   @override
   void initState() {
     super.initState();
     _future = _check();
+    final WispPendingApk? injected = widget.pendingOverride;
+    if (injected != null) {
+      _pending = injected;
+    } else {
+      unawaited(_loadPending());
+    }
+  }
+
+  Future<void> _loadPending() async {
+    final WispPendingApk? apk = await WispUpdateInstaller.pendingApk();
+    if (!mounted) return;
+    setState(() => _pending = apk);
   }
 
   Future<WispUpdateInfo?> _check() async {
     try {
-      return await widget.checkOverride?.call() ?? await WispUpdateService.check();
+      final WispUpdateInfo? info =
+          await widget.checkOverride?.call() ?? await WispUpdateService.check();
+      _latest = info;
+      return info;
     } finally {
       widget.onChecked?.call();
     }
@@ -275,14 +303,38 @@ class _UpdateSheetState extends State<UpdateSheet> {
         );
       case _Phase.idle:
         final bool auto = WispUpdateInstaller.supportsAutoInstall;
+        // 已经下好一个比当前新的包：直接给"接着装"，不再让用户等一遍下载。
+        final WispPendingApk? ready = _pending;
+        final bool hasReady = ready != null &&
+            ready.version.isNotEmpty &&
+            WispUpdateService.isNewer(ready.version, widget.currentVersion);
         return Padding(
           padding: const EdgeInsets.only(top: 2, bottom: 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              if (hasReady) ...<Widget>[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => _install(ready.path, restart: auto),
+                    child: Text(
+                      '继续安装 v${ready.version}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '上次下载的安装包还在（${WispUpdateInstaller.describeArtifact(ready.path)}），'
+                  '不用重新下载。',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+              ],
               Row(
                 children: <Widget>[
-                  if (auto) ...<Widget>[
+                  if (auto && !hasReady) ...<Widget>[
                     // 不给按钮配图标：三等分的宽度里 icon 会把文字挤成省略号。
                     Expanded(
                       child: FilledButton(
@@ -295,7 +347,10 @@ class _UpdateSheetState extends State<UpdateSheet> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: _downloadOnly,
-                      child: const Text('仅下载', overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        hasReady ? '重新下载' : '仅下载',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -405,9 +460,9 @@ class _UpdateSheetState extends State<UpdateSheet> {
       _progress = null;
     });
     try {
-      final Directory? dir = toUserDir
+      final Directory dir = toUserDir
           ? await WispUpdateInstaller.userDownloadDir()
-          : null;
+          : await WispUpdateInstaller.updateCacheDir();
       final String path = await WispUpdateInstaller.download(
         requireVerified: verified,
         source: _source,
@@ -419,6 +474,18 @@ class _UpdateSheetState extends State<UpdateSheet> {
           });
         },
       );
+      // 下好就记下位置：装不装得成是下一件事，入口先留着。
+      // 「仅下载」的包在用户下载目录，一键更新的包在应用支持目录，
+      // 两种都能在下次打开时接着装。
+      final WispPendingApk apk = WispPendingApk(
+        path: path,
+        version: _latest?.latestVersion ?? '',
+        size: await File(path).length(),
+        sha256: _latest?.expectedSha256 ?? '',
+        downloadedAtMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      await WispUpdateInstaller.rememberPendingApk(apk);
+      if (mounted) setState(() => _pending = apk);
       return path;
     } catch (e) {
       if (!mounted) return null;
@@ -461,6 +528,12 @@ class _UpdateSheetState extends State<UpdateSheet> {
       _phase = outcome.ok ? _Phase.done : _Phase.failed;
       _resultText = outcome.message;
     });
+    // 装成功了才清记录。Android 上"拉起安装页"也算 ok——真正装没装得等
+    // 应用重启后版本号变没变，所以这里不清：留着入口，用户下次进来还能再点。
+    if (outcome.ok && !Platform.isAndroid) {
+      await WispUpdateInstaller.clearPendingApk();
+      if (mounted) setState(() => _pending = null);
+    }
     // 留一点时间让用户看清"正在重启"，否则窗口突然消失像是崩了。
     final String? restartTo = outcome.restartPath;
     if (restart && outcome.ok && restartTo != null) {

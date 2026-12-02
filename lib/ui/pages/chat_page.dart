@@ -21,6 +21,8 @@ import '../widgets/attachment_bundle.dart';
 import '../widgets/device_sheets.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/gradient_button.dart';
+import '../widgets/transfer_banner.dart';
+import 'transfer_page.dart';
 
 /// 消息右键/长按菜单里的一条操作。桌面右键菜单与手机长按弹层共用它，
 /// 保证两端功能一致。
@@ -320,10 +322,26 @@ class _ChatPageState extends State<ChatPage> {
     final AppState state = context.watch<AppState>();
     final Conversation? conversation = state.conversationOf(widget.peerKey);
     final WispDevice? device = _device(state);
+    final TransferSession? live = state.liveSessionFor(widget.peerKey);
 
     final Widget body = Column(
       children: <Widget>[
         _header(context, state, conversation, device),
+        // 收发同一条进度：接收方以前在应用里完全看不到进度，只有桌面通知卡。
+        if (live != null)
+          TransferBanner(
+            session: live,
+            onCancel: live.direction == TransferDirection.outgoing
+                ? () => unawaited(state.cancelSession(live))
+                : null,
+            onTap: live.direction == TransferDirection.outgoing
+                ? () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (BuildContext _) => TransferPage(session: live),
+                      ),
+                    )
+                : null,
+          ),
         Expanded(
           child: _messageList(context, state, conversation, device),
         ),
@@ -614,9 +632,11 @@ class _ChatPageState extends State<ChatPage> {
                           : device?.shortFingerprint ?? _shortId(fingerprint),
                     ),
                     const SizedBox(height: 10),
-                    _ProfileRow(
-                      label: '免确认接收',
-                      value: trusted ? '已开启' : '未开启',
+                    // 以前这里只有一行只读的「已开启 / 未开启」，设成免问得退回
+                    // 设置页手动加设备。常传的就那几台，开关放这儿才顺手。
+                    _TrustToggle(
+                      fingerprint: fingerprint,
+                      initial: trusted,
                     ),
                     if (device != null) ...<Widget>[
                       const SizedBox(height: 10),
@@ -921,7 +941,23 @@ class _ChatPageState extends State<ChatPage> {
                               .labelMedium
                               ?.copyWith(fontSize: 10.5),
                         ),
-                    ],
+                    ]
+                    // 入站失败以前什么都不显示：一条没传下来的文件看起来和
+                    // 正常收到的一模一样，用户会去下载目录里白找一遍。
+                    else if (message.failed)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Text(
+                          '没有收下来',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium
+                              ?.copyWith(
+                                fontSize: 10.5,
+                                color: WispColors.danger,
+                              ),
+                        ),
+                      ),
                     const SizedBox(width: 2),
                     SizedBox(
                       width: 24,
@@ -937,6 +973,18 @@ class _ChatPageState extends State<ChatPage> {
                     ),
                   ],
                 ),
+                // 失败到底为什么失败：不写出来，用户只能猜，或者来问。
+                if (message.failed && (message.error ?? '').trim().isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(
+                    message.error!.trim(),
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          fontSize: 11,
+                          height: 1.35,
+                          color: WispColors.danger,
+                        ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1367,9 +1415,77 @@ class _TrustPill extends StatelessWidget {
   }
 }
 
+/// 「免确认接收」开关。
+///
+/// 语义是白名单（按对端**自报**的 fingerprint），不是身份认证——PIN、用户名
+/// 范围、证书校验照旧生效。打开时 [AppState.toggleTrusted] 会顺手把接收策略
+/// 从「每次询问」切到「仅白名单设备」，否则开关打开却不生效，等于骗人。
+///
+/// 没有稳定标识的设备不允许打开：白名单只认 fingerprint，拿 IP 当键换个
+/// 网络就失效，还可能误放行同 IP 的另一台设备。
+class _TrustToggle extends StatefulWidget {
+  const _TrustToggle({required this.fingerprint, required this.initial});
+
+  final String fingerprint;
+  final bool initial;
+
+  @override
+  State<_TrustToggle> createState() => _TrustToggleState();
+}
+
+class _TrustToggleState extends State<_TrustToggle> {
+  late bool _on = widget.initial;
+  bool _busy = false;
+
+  Future<void> _toggle(bool value) async {
+    final AppState state = context.read<AppState>();
+    setState(() {
+      _busy = true;
+      _on = value;
+    });
+    await state.toggleTrusted(widget.fingerprint);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      // 以状态机里的最终结果为准：写盘失败时开关要退回去，不能停在假的开。
+      _on = state.settings.trustedFingerprints.contains(widget.fingerprint.trim());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool canToggle = widget.fingerprint.trim().isNotEmpty;
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('免确认接收', style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 2),
+              Text(
+                canToggle
+                    ? '开着就直接收下，不再问一次'
+                    : '这台设备没有稳定标识，不能加入白名单',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(fontSize: 10.5),
+              ),
+            ],
+          ),
+        ),
+        Switch.adaptive(
+          value: _on,
+          onChanged: canToggle && !_busy ? _toggle : null,
+        ),
+      ],
+    );
+  }
+}
+
 class _ProfileRow extends StatelessWidget {
   const _ProfileRow({required this.label, required this.value});
-
   final String label;
   final String value;
 

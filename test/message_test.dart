@@ -190,6 +190,8 @@ void main() {
         },
         onLog: (_) {},
         onMessage: received.add,
+        // 已聊过的对端：文字消息不再逐条确认（陌生人首条要问，另有用例覆盖）。
+        isKnownPeer: (_) => true,
       );
       await receiver.start();
       addTearDown(receiver.dispose);
@@ -207,8 +209,26 @@ void main() {
       expect(received.single.sender.alias, 'Sender');
       // 官方消息报文没有时间字段，接收端以收到时间为准，不采用 timeMs。
       expect(received.single.time, isNot(DateTime(2026, 3, 5, 9, 30)));
-      expect(incomingCalls, 0, reason: '文字消息不经过"接受/拒绝"确认');
+      expect(incomingCalls, 0, reason: '聊过的人不再逐条确认');
       expect(finishedCalls, 0, reason: '文字消息不建传输会话、不落盘');
+    });
+
+    test('陌生人消息在 ask 策略下被拒绝：403，状态层收不到', () async {
+      final List<IncomingMessage> received = <IncomingMessage>[];
+      final ReceiverService receiver = _receiver(onMessage: received.add);
+      await receiver.start();
+      addTearDown(receiver.dispose);
+
+      await expectLater(
+        _sender().sendTextMessage(
+          _deviceFor(receiver.boundPort!),
+          id: 'm-9',
+          text: 'hi',
+        ),
+        throwsA(isA<SendFailure>()
+            .having((SendFailure e) => e.statusCode, 'statusCode', 403)),
+      );
+      expect(received, isEmpty, reason: '陌生人的消息不能直接落到会话里');
     });
 
     test('用户名范围不一致：403 并给出消息语境的文案', () async {
@@ -227,7 +247,7 @@ void main() {
         throwsA(isA<SendFailure>()
             .having((SendFailure e) => e.statusCode, 'statusCode', 403)
             .having((SendFailure e) => e.message, 'message',
-                contains('拒收这条消息'))),
+                contains('没有接收这条消息'))),
       );
       expect(received, isEmpty);
     });

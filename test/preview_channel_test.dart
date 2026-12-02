@@ -31,6 +31,7 @@ Map<String, dynamic> _binaryFile(String id) => <String, dynamic>{
 class _Harness {
   _Harness({
     this.decision = const ReceiveDecision.reject(),
+    this.knownPeer = false,
     WispSettings? settings,
   }) : settings = settings ??
             const WispSettings(
@@ -41,10 +42,14 @@ class _Harness {
             );
 
   final ReceiveDecision decision;
+
+  /// 对端是否"已经和本机聊过"——文字消息据此跳过逐条询问。
+  final bool knownPeer;
   final WispSettings settings;
   final List<IncomingMessage> messages = <IncomingMessage>[];
   int incomingCalls = 0;
   int finishedCalls = 0;
+  final List<TransferSession> started = <TransferSession>[];
 
   late final ReceiverService receiver = ReceiverService(
     settings: settings,
@@ -52,12 +57,14 @@ class _Harness {
       incomingCalls++;
       return decision;
     },
+    onStarted: started.add,
     onProgress: (_) {},
     onFinished: (_) {
       finishedCalls++;
     },
     onLog: (_) {},
     onMessage: messages.add,
+    isKnownPeer: knownPeer ? (_) => true : null,
   );
 
   Future<void> start() => receiver.start();
@@ -135,8 +142,8 @@ void main() {
   });
 
   group('恰好 1 个 text 文件才走消息', () {
-    test('单个 text/plain + preview：回 204，直接进会话，不询问不建会话', () async {
-      final _Harness harness = await _start(_Harness());
+    test('已聊过的对端：直接进会话，不询问、不落盘', () async {
+      final _Harness harness = await _start(_Harness(knownPeer: true));
       final int status = await _postPrepare(
         harness.port,
         <String, dynamic>{'m1': _textFile('m1', '你好')},
@@ -147,8 +154,77 @@ void main() {
       expect(harness.messages, hasLength(1));
       expect(harness.messages.single.text, '你好');
       expect(harness.messages.single.id, 'm1');
-      expect(harness.incomingCalls, 0, reason: '文字消息不经过确认弹层');
+      expect(harness.incomingCalls, 0, reason: '聊过的人不再逐条确认');
       expect(harness.finishedCalls, 0, reason: '文字消息不建传输会话');
+    });
+
+    test('陌生人第一条消息：ask 策略下先问，拒绝则 403、不进会话', () async {
+      final _Harness harness = await _start(_Harness());
+      final int status = await _postPrepare(
+        harness.port,
+        <String, dynamic>{'m1': _textFile('m1', '你好')},
+      );
+
+      expect(harness.incomingCalls, 1, reason: '陌生人不能不经同意塞消息');
+      expect(status, 403);
+      expect(harness.messages, isEmpty);
+      expect(harness.finishedCalls, 0);
+    });
+
+    test('陌生人第一条消息：点了接收才进会话', () async {
+      final _Harness harness = await _start(
+        _Harness(decision: const ReceiveDecision.accept()),
+      );
+      final int status = await _postPrepare(
+        harness.port,
+        <String, dynamic>{'m1': _textFile('m1', '你好')},
+      );
+
+      expect(harness.incomingCalls, 1);
+      expect(status, 204);
+      expect(harness.messages, hasLength(1));
+      expect(harness.messages.single.text, '你好');
+    });
+
+    test('策略是"全部自动"：陌生人消息也不询问', () async {
+      final _Harness harness = await _start(_Harness(
+        settings: const WispSettings(
+          alias: 'Receiver',
+          fingerprint: 'fp-r',
+          port: 0,
+          encryption: false,
+          receivePolicy: ReceivePolicy.all,
+        ),
+      ));
+      final int status = await _postPrepare(
+        harness.port,
+        <String, dynamic>{'m1': _textFile('m1', '你好')},
+      );
+
+      expect(status, 204);
+      expect(harness.messages, hasLength(1));
+      expect(harness.incomingCalls, 0);
+    });
+
+    test('文字消息不校验 PIN（PIN 只拦写盘）', () async {
+      final _Harness harness = await _start(_Harness(
+        settings: const WispSettings(
+          alias: 'Receiver',
+          fingerprint: 'fp-r',
+          port: 0,
+          encryption: false,
+          pinEnabled: true,
+          pin: '1234',
+          receivePolicy: ReceivePolicy.all,
+        ),
+      ));
+      final int status = await _postPrepare(
+        harness.port,
+        <String, dynamic>{'m1': _textFile('m1', '你好')},
+      );
+
+      expect(status, 204, reason: '消息不写盘，PIN 对它没有意义');
+      expect(harness.messages, hasLength(1));
     });
 
     test('text/plain 但没有 preview：当成普通文件，不是消息', () async {
@@ -220,6 +296,24 @@ void main() {
       expect(status, 204, reason: '官方空 accept 就是 204，不是"拒绝"');
       expect(harness.incomingCalls, 1);
       expect(harness.finishedCalls, 0, reason: '空 accept 不建会话');
+    });
+  });
+
+  group('开始即上报会话', () {
+    test('文件请求被接受后立刻给出会话，界面才能挂上进度', () async {
+      final _Harness harness = await _start(
+        _Harness(decision: const ReceiveDecision.accept()),
+      );
+      final int status = await _postPrepare(
+        harness.port,
+        <String, dynamic>{'f1': _binaryFile('f1')},
+      );
+
+      expect(status, 200);
+      expect(harness.started, hasLength(1));
+      expect(harness.started.single.direction, TransferDirection.incoming);
+      expect(harness.started.single.peerAlias, 'Sender');
+      expect(harness.started.single.files, hasLength(1));
     });
   });
 

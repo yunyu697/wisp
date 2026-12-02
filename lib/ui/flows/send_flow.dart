@@ -5,11 +5,10 @@ import '../../core/utils/pickers.dart';
 import '../../models/device.dart';
 import '../../models/transfer.dart';
 import '../../state/app_state.dart';
-import '../pages/transfer_page.dart';
 
 /// 发送流程的唯一入口。
 ///
-/// 顺序：缺文件就选文件 → 发起传输 → 立刻进入传输页 → 失败再回到这里处理。
+/// 顺序：缺文件就选文件 → 发起传输 → 进度留在会话里 → 失败再回到这里处理。
 /// 先把界面切过去，用户不会盯着一个没反应的按钮。
 Future<void> startSendFlow(
   BuildContext context,
@@ -42,31 +41,9 @@ Future<void> _dispatch(
     return;
   }
 
-  final NavigatorState navigator = Navigator.of(context);
-  navigator.push(
-    PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 340),
-      reverseTransitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (BuildContext _, Animation<double> __, Animation<double> ___) =>
-          TransferPage(session: session),
-      transitionsBuilder:
-          (BuildContext _, Animation<double> animation, Animation<double> __, Widget child) {
-        final Animation<double> curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(curved),
-            child: child,
-          ),
-        );
-      },
-    ),
-  );
-
+  // 不 push 全屏传输页：Wisp 是聊天形态的产品，进度就挂在会话上
+  // （会话行副标题 + 聊天页/发送页里的 TransferBanner）。以前每次发送都
+  // 把用户从对话里拽走，回来还得自己找刚才说到哪，和聊天软件的操作逻辑相反。
   final String? error = await pending;
   if (error == null) return;
 
@@ -95,7 +72,7 @@ Future<String?> _askPin(BuildContext context, String alias) {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '$alias 开启了 PIN 保护，请输入对方屏幕上显示的 6 位数字。',
+            '$alias 开启了 PIN 保护，请输入对方告诉你的 6 位数字。',
             style: Theme.of(dialogContext).textTheme.bodySmall,
           ),
           const SizedBox(height: 14),

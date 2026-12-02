@@ -255,9 +255,9 @@ class _IncomingSheet extends StatelessWidget {
                 color: WispColors.success.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
-                '有人要发东西给你',
-                style: TextStyle(
+              child: Text(
+                request.isMessage ? '有人给你发消息' : '有人要发东西给你',
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: WispColors.success,
@@ -276,7 +276,9 @@ class _IncomingSheet extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${request.files.length} 个文件 · ${Format.bytes(total)}',
+              request.isMessage
+                  ? '一条文字消息'
+                  : '${request.files.length} 个文件 · ${Format.bytes(total)}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 18),
@@ -291,37 +293,51 @@ class _IncomingSheet extends StatelessWidget {
                   color: WispColors.surfaceAlt(context),
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-                  itemCount: request.files.length,
-                  itemBuilder: (BuildContext context, int index) {
-                    final TransferFile file = request.files[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 7),
-                      child: Row(
-                        children: <Widget>[
-                          Icon(
-                            FileKind.iconFor(file.name),
-                            size: 16,
-                            color: FileKind.colorFor(file.name),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              file.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodyMedium,
+                child: request.isMessage
+                    // 文字消息展示正文：让用户先看清内容再决定要不要收。
+                    ? SingleChildScrollView(
+                        padding:
+                            const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                        child: Text(
+                          request.text ?? '',
+                          maxLines: 8,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      )
+                    : ListView.builder(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 6, horizontal: 12),
+                        itemCount: request.files.length,
+                        itemBuilder: (BuildContext context, int index) {
+                          final TransferFile file = request.files[index];
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 7),
+                            child: Row(
+                              children: <Widget>[
+                                Icon(
+                                  FileKind.iconFor(file.name),
+                                  size: 16,
+                                  color: FileKind.colorFor(file.name),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    file.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.bodyMedium,
+                                  ),
+                                ),
+                                Text(Format.bytes(file.size),
+                                    style:
+                                        Theme.of(context).textTheme.labelMedium),
+                              ],
                             ),
-                          ),
-                          Text(Format.bytes(file.size),
-                              style: Theme.of(context).textTheme.labelMedium),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
               ),
             ),
             const SizedBox(height: 20),

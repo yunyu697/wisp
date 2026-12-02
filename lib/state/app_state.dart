@@ -18,6 +18,7 @@ import '../models/transfer.dart';
 import '../services/desktop_service.dart';
 import '../services/contact_book.dart';
 import '../services/discovery_service.dart';
+import '../services/drop_targets.dart';
 import '../services/history_service.dart';
 import '../services/launch_at_login.dart';
 import '../services/message_service.dart';
@@ -27,6 +28,7 @@ import '../services/sender_service.dart';
 import '../services/settings_service.dart';
 import '../services/tls_service.dart';
 import '../core/release_notes.dart';
+import '../services/update_installer.dart';
 import '../services/update_service.dart';
 
 /// 全局状态中枢。
@@ -103,6 +105,9 @@ class AppState extends ChangeNotifier {
   String? preferredPeerIp;
 
   IncomingRequest? incoming;
+
+  /// 等待用户确认的请求队列：同一网段里多台设备同时发时不丢请求。
+  final List<IncomingRequest> _incomingQueue = <IncomingRequest>[];
   TransferSession? activeSession;
 
   DiscoveryService? _discovery;
@@ -176,6 +181,8 @@ class AppState extends ChangeNotifier {
     conversations
       ..clear()
       ..addAll(await _messageService.load());
+    // 上次"装完但没来得及清记录"的更新包：版本已经追平就顺手清掉。
+    unawaited(WispUpdateInstaller.pruneInstalledPendingApk());
     contacts
       ..clear()
       ..addAll(await _contactBook.load());
@@ -215,6 +222,12 @@ class AppState extends ChangeNotifier {
         handleIncomingRequest(request);
         return request.decision;
       },
+      onStarted: (TransferSession session) {
+        // 接收方这一刻以前只在桌面通知卡上看得到进度，应用里一片安静；
+        // 收进 sessions 之后，会话行的副标题和聊天页进度条都能直接读它。
+        sessions.insert(0, session);
+        notifyListeners();
+      },
       onProgress: (TransferSession session) {
         _updateDesktopProgress(session);
         _throttleNotify();
@@ -228,6 +241,9 @@ class AppState extends ChangeNotifier {
       // 对方主动握手时也要进设备列表——这是发现官方客户端的唯一途径。
       onRegistered: _upsertDevice,
       onMessage: _handleIncomingMessage,
+      // 已经有过会话的对端不再逐条确认文字消息——否则聊天气泡每发一句都要
+      // 对方点一次"接收"。陌生人首条消息仍然走接收弹层。
+      isKnownPeer: (WispDevice sender) => conversationOf(sender.key) != null,
     );
 
     final DiscoveryService discovery = DiscoveryService(
@@ -323,9 +339,11 @@ class AppState extends ChangeNotifier {
   Future<void> handleDesktopEventForTest(String event, Map<Object?, Object?> args) =>
       _onDesktopEvent(event, args);
 
-  /// 传输中的高频回调不需要每字节刷新，100ms 一次足够顺滑。
+  /// 传输进度不能按块刷新：一次 notifyListeners 会重建整棵树，实测 10Hz
+  /// 时接收端被自己的界面拖到 1MB/s（30MB 花了 28.8 秒），降到 2Hz 后同样
+  /// 的文件 6.3 秒传完。500ms 一次对肉眼仍是连续进度，代价却小一个数量级。
   void _throttleNotify() {    final DateTime now = DateTime.now();
-    if (now.difference(_lastNotify).inMilliseconds < 100) return;
+    if (now.difference(_lastNotify).inMilliseconds < 500) return;
     _lastNotify = now;
     notifyListeners();
   }
@@ -662,13 +680,23 @@ class AppState extends ChangeNotifier {
   /// `composeTick` 是给 HomeShell 的信号——它只在变化时翻页，避免把"翻页"这件事
   /// 耦合进状态机，也避免用户在别的页面时被静默吞掉。
   ///
-  /// **例外：当前正打开某个会话时，拖进来的文件直接发给这台设备**。对端已经由
-  /// 会话确定，再弹一次「发给谁」纯属多余（用户实测反馈）。这条链路不进 draft、
-  /// 不动 composeTick，完全绕过发送页。
+  /// **例外一（优先级最高）：落在某一台设备上（会话行 / 联系人卡片）时，先把那台
+  /// 设备的会话打开，再把文件直接发给它**。[dropPoint] 是 Flutter 逻辑坐标，由原生
+  /// `WM_DROPFILES` 的松手位置换算而来；为空表示原生没给坐标（macOS 暂未回传）。
+  ///
+  /// 落点判断必须排在"活跃会话直发"之前：聊天页开着 A 会话时把文件扔到会话行 B，
+  /// 用户指的是 B。早期版本先判活跃会话，落点被忽略，文件静默发给了 A。
+  ///
+  /// **例外二：没有落在任何设备上、但当前正打开某个会话时，直接发给这台设备**。
+  /// 对端已经由会话确定，再弹一次「发给谁」纯属多余（用户实测反馈）。这条链路
+  /// 不进 draft、不动 composeTick，完全绕过发送页。
+  ///
+  /// 都不满足时退回"加入待发清单 → 打开发送页"。
   ///
   /// [sendOverride] 仅用于测试注入发送实现；生产走 [sendTo]。
   Future<void> addDroppedPaths(
     List<String> paths, {
+    Offset? dropPoint,
     Future<String?> Function(WispDevice device, List<TransferFile> files)?
         sendOverride,
   }) async {
@@ -681,6 +709,14 @@ class AppState extends ChangeNotifier {
       banner = '拖进来的内容没有可发送的文件（快捷方式或没有读取权限）';
       notifyListeners();
       return;
+    }
+    // 先看落点，再看活跃会话：用户把文件扔到哪台设备身上，目标就是那台设备。
+    if (dropPoint != null) {
+      final String? peerKey = WispDropTargets.hitTest(dropPoint);
+      if (peerKey != null) {
+        await _dropOntoPeer(peerKey, incoming, sendOverride: sendOverride);
+        return;
+      }
     }
     final WispDevice? chatDevice = deviceForActiveChat();
     if (chatDevice != null) {
@@ -708,6 +744,60 @@ class AppState extends ChangeNotifier {
     }
     composeTick++;
     banner = added == 1 ? '已加入 1 个文件，选一台设备发出去' : '已加入 $added 个文件，选一台设备发出去';
+    notifyListeners();
+  }
+
+  /// 文件落在某台设备上：先把它的会话打开（没有就新建），再直接发。
+  ///
+  /// 打开会话和发送是两个独立动作，顺序不能反：会话先开，用户才能看到"正在
+  /// 发给他"的过程；如果对方已经离线，这里只开会话、不假装发送成功。
+  Future<void> _dropOntoPeer(
+    String peerKey,
+    List<TransferFile> files, {
+    Future<String?> Function(WispDevice device, List<TransferFile> files)?
+        sendOverride,
+  }) async {
+    WispDevice? target;
+    for (final WispDevice device in devices) {
+      if (device.key == peerKey) {
+        target = device;
+        break;
+      }
+    }
+    if (target == null) {
+      // 离线：会话照开（历史还能看），但绝不假装发出去了，也不偷偷塞进待发
+      // 清单——那样用户下次打开发送页会莫名其妙多出几个文件。
+      final Conversation? conversation = conversationOf(peerKey);
+      final Contact? contact = ContactBook.byId(contacts, peerKey);
+      final String alias = conversation?.peerAlias ?? contact?.alias ?? '这台设备';
+      final String ip = conversation?.peerIp ??
+          (contact != null && contact.knownIps.isNotEmpty
+              ? contact.knownIps.last
+              : '');
+      if (deviceForActiveChat()?.key != peerKey) {
+        openChat(WispDevice(alias: alias, ip: ip, fingerprint: peerKey));
+        requestOpenConversation(peerKey);
+      }
+      banner = '$alias 不在附近，这次没发出去';
+      notifyListeners();
+      return;
+    }
+
+    // 会话已经开着就不必再开一遍：重复 requestOpenConversation 会让聊天页重新
+    // 走一次进入动画并回到顶部，用户看到的是"文件发出去的同时页面刷新了"。
+    if (deviceForActiveChat()?.key != target.key) {
+      openChat(target);
+      requestOpenConversation(target.key);
+    }
+    final Future<String?> Function(WispDevice, List<TransferFile>) send =
+        sendOverride ??
+            (WispDevice device, List<TransferFile> list) =>
+                sendTo(device, files: list);
+    final String? error = await send(target, files);
+    banner = error ??
+        (files.length == 1
+            ? '已把 1 个文件发给 ${target.alias}'
+            : '已把 ${files.length} 个文件发给 ${target.alias}');
     notifyListeners();
   }
 
@@ -745,6 +835,21 @@ class AppState extends ChangeNotifier {
     composeTick++;
     banner = added == 1 ? '已放回 1 个文件，选一台设备发出去' : '已放回 $added 个文件，选一台设备发出去';
     notifyListeners();
+    return null;
+  }
+
+  /// 这台对端身上正在进行的传输（收发都算），没有就返回 null。
+  ///
+  /// 会话列表与聊天页共用：进度只有这一个来源，列表里一行字、会话里一条
+  /// 进度条，读的是同一份 session，不会再出现"两处数字不一样"。
+  TransferSession? liveSessionFor(String? peerKey) {
+    if (peerKey == null || peerKey.isEmpty) return null;
+    for (final TransferSession session in sessions) {
+      if (session.status.isFinished) continue;
+      if (session.peerFingerprint == peerKey || session.peerIp == peerKey) {
+        return session;
+      }
+    }
     return null;
   }
 
@@ -853,9 +958,11 @@ class AppState extends ChangeNotifier {
       return e.message;
     } catch (e) {
       session.status = TransferStatus.failed;
-      session.error = '$e';
+      // 原始 SocketException 文本对用户没有意义，统一翻成能照做的说法。
+      final String message = SenderService.describeFailure(e);
+      session.error = message;
       _finishSession(session, clearDraft: usesDraft);
-      return '连接失败，请确认双方在同一网络';
+      return message;
     }
   }
 
@@ -925,6 +1032,16 @@ class AppState extends ChangeNotifier {
           : MessageDirection.incoming,
       text: '',
       time: record.time,
+      // 失败原因必须跟着消息一起落盘：以前这里只用默认值（已发送），
+      // 精心写好的"对方没确认接收""证书指纹不符"到这一步就全丢了，
+      // 用户只看到一条没有任何解释的失败记录，只能来问"为什么没传过去"。
+      status: success ? MessageStatus.sent : MessageStatus.failed,
+      error: success
+          ? null
+          : (session.error ??
+              (session.status == TransferStatus.canceled
+                  ? '这次传输被取消了，没有传完'
+                  : '这次传输没有完成')),
       attachments: <ChatAttachment>[
         for (int i = 0; i < session.files.length; i++)
           ChatAttachment(
@@ -1120,8 +1237,33 @@ class AppState extends ChangeNotifier {
   }
 
   /// 重发一条失败的消息（气泡上点一下就走这里）。
-  Future<String?> resendMessage(WispDevice device, ChatMessage message) {
-    if (message.status == MessageStatus.sending) return Future<String?>.value();
+  Future<String?> resendMessage(WispDevice device, ChatMessage message) async {
+    if (message.status == MessageStatus.sending) return null;
+
+    // 文件消息不能当文字重发。
+    // 以前这里一律走 _deliver（只发文字），于是点了"发送失败，点这里重试"
+    // 实际是给对方发一条空文本，文件一个字节都没动，用户还以为在重传。
+    if (message.hasAttachments) {
+      final List<TransferFile> files = <TransferFile>[];
+      for (final ChatAttachment attachment in message.attachments) {
+        final String path = attachment.path.trim();
+        if (path.isEmpty) continue;
+        final File file = File(path);
+        if (!file.existsSync()) continue;
+        files.add(TransferFile(
+          id: path,
+          name: attachment.name,
+          size: file.lengthSync(),
+          path: path,
+          mime: attachment.mime,
+        ));
+      }
+      if (files.isEmpty) {
+        return '这条消息里的文件已经不在原来的位置了，重新选一次文件发送';
+      }
+      return sendTo(device, files: files);
+    }
+
     return _deliver(device, message);
   }
 
@@ -1150,8 +1292,9 @@ class AppState extends ChangeNotifier {
       error = e.message;
     } catch (e) {
       message.status = MessageStatus.failed;
-      message.error = '$e';
-      error = '发送失败，请确认双方在同一网络';
+      final String failure = SenderService.describeFailure(e);
+      message.error = failure;
+      error = failure;
     } finally {
       unawaited(_messageService.save(conversations));
       notifyListeners();
@@ -1245,6 +1388,19 @@ class AppState extends ChangeNotifier {
   /// 单独抽出来是为了让自测能驱动**真实**的通知分流逻辑
   /// （decideIncomingSurface + 桌面流程状态机），而不是绕过它直接调原生通道。
   void handleIncomingRequest(IncomingRequest request) {
+    // 同一网段里两台设备同时发是常态。这个槽位以前是直接覆盖的：后到的
+    // 请求把前一条顶掉，前一条的 Completer 永远不会 resolve，对端就一直
+    // 停在"正在连接"上，这边却像什么都没发生。现在排队，一条一条问。
+    _incomingQueue.add(request);
+    if (incoming == null) {
+      _presentIncoming(_incomingQueue.first);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// 把某一条请求推到用户眼前（重置这一条流程的桌面状态）。
+  void _presentIncoming(IncomingRequest request) {
     incoming = request;
     // 每次都是全新的一条流程：先把上一条流程的桌面状态清干净。
     _toastShown = false;
@@ -1255,28 +1411,43 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 当前这条处理完了：从队列里摘掉，把下一条顶上来。
+  void _settleIncoming(ReceiveDecision decision) {
+    final IncomingRequest? current = incoming;
+    if (current == null) return;
+    current.resolve(decision);
+    _incomingQueue.remove(current);
+    incoming = null;
+    if (_incomingQueue.isEmpty) {
+      notifyListeners();
+      return;
+    }
+    _presentIncoming(_incomingQueue.first);
+  }
+
+  /// 等待用户确认的请求条数（含当前这条）。
+  int get incomingQueueLength => _incomingQueue.length;
+
   /// 传输结束后的桌面收尾（网络层和自测都走这里）。
   void handleTransferFinished(TransferSession session) {
     _notifyDesktopFinished(session);
   }
 
   void acceptIncoming({Set<String>? fileIds}) {
-    incoming?.resolve(ReceiveDecision.accept(fileIds: fileIds));
-    incoming = null;
+    if (incoming == null) return;
     unawaited(DesktopService.setTrayFlashing(false));
     // 已确认接收：通知卡从「询问」推进到进度态（卡片本身不收）。
     if (_toastShown) _toastAccepted = true;
-    notifyListeners();
+    _settleIncoming(ReceiveDecision.accept(fileIds: fileIds));
   }
 
   void rejectIncoming() {
-    incoming?.resolve(const ReceiveDecision.reject());
-    incoming = null;
+    if (incoming == null) return;
     unawaited(DesktopService.setTrayFlashing(false));
     _toastShown = false;
     _toastAccepted = false;
     _progressSurfaceShown = false;
-    notifyListeners();
+    _settleIncoming(const ReceiveDecision.reject());
   }
 
   // ---------------------------------------------------------------------------
@@ -1296,12 +1467,15 @@ class AppState extends ChangeNotifier {
 
     final int total =
         request.files.fold(0, (int sum, TransferFile f) => sum + f.size);
-    final String body =
-        '${request.sender.alias} 想发送 ${request.files.length} 个文件（${Format.bytes(total)}）';
+    final String title =
+        request.isMessage ? '收到一条消息' : '收到传输请求';
+    final String body = request.isMessage
+        ? '${request.sender.alias} 想给你发一条消息'
+        : '${request.sender.alias} 想发送 ${request.files.length} 个文件（${Format.bytes(total)}）';
     await DesktopService.setTrayFlashing(true);
     _toastShown = true;
     await _desktopNotice(
-      title: '收到传输请求',
+      title: title,
       body: body,
       mode: DesktopService.bubbleAsk,
     );
@@ -1450,9 +1624,14 @@ class AppState extends ChangeNotifier {
         break;
       case 'onFilesDropped':
         // 主窗口接到拖拽：路径交给状态机展开、入清单，外壳会切到发送页。
+        // 原生还会给松手位置（客户区物理像素）：有坐标才可能命中"落在那台
+        // 设备的行上"，没有就老实退回发送页。
         final Object? raw = args['paths'];
         if (raw is List<Object?>) {
-          await addDroppedPaths(raw.whereType<String>().toList());
+          await addDroppedPaths(
+            raw.whereType<String>().toList(),
+            dropPoint: _dropPointFrom(args),
+          );
         }
         break;
       case 'onToastClicked':
@@ -1462,6 +1641,22 @@ class AppState extends ChangeNotifier {
         _toastAccepted = false;
         break;
     }
+  }
+
+  /// 原生拖拽回传的松手位置 → Flutter 逻辑坐标。
+  ///
+  /// 原生给的是**物理像素**（`DragQueryPoint` 的客户区坐标），必须除以
+  /// devicePixelRatio 才能和界面上的 Offset 比较；100% 缩放下两者恰好相等，
+  /// 所以在高分屏上"看起来能用、实际偏到别的行"是最容易漏测的一种。
+  /// 拿不到视图（测试环境）就当作没有坐标，退回旧行为。
+  Offset? _dropPointFrom(Map<Object?, Object?> args) {
+    final double? x = (args['x'] as num?)?.toDouble();
+    final double? y = (args['y'] as num?)?.toDouble();
+    if (x == null || y == null) return null;
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    final double ratio =
+        views.isEmpty ? 1 : (views.first.devicePixelRatio <= 0 ? 1 : views.first.devicePixelRatio);
+    return Offset(x / ratio, y / ratio);
   }
 
   /// 打开接收目录。用户没配置就用 下载/Wisp，和接收端逻辑保持一致。
