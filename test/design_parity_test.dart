@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,9 +8,12 @@ import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/contact.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
+import 'package:wisp/models/transfer.dart';
 import 'package:wisp/state/app_state.dart';
+import 'package:wisp/ui/pages/send_page.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
 import 'package:wisp/ui/widgets/contact_inspector.dart';
+import 'package:wisp/ui/widgets/target_row.dart';
 import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
 
 /// 合同同视口实测：Flutter 侧也按 1440 / 420 两档量关键几何，
@@ -115,5 +119,133 @@ void main() {
         reason: '单栏发送按钮');
     expectSize(tester, find.byType(WispBottomNav), 420, 56,
         reason: '聊天时底栏仍在');
+  });
+
+  testWidgets('900：资料是右侧 320 浮层，可关闭、Esc 可退',
+      (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(900, 900);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(seeded()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客厅的 Mac mini').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.pumpAndSettle();
+
+    final Rect panel = tester.getRect(find.byType(ContactInspector));
+    expect(panel.width, closeTo(320, 1));
+    expect(panel.right, closeTo(900, 1));
+    expect(find.byTooltip('关闭资料'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('关闭资料'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ContactInspector), findsNothing);
+
+    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(ContactInspector), findsNothing);
+  });
+
+  testWidgets('420：资料是右侧 340 抽屉，不压成底部弹层',
+      (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(420, 900);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(seeded()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客厅的 Mac mini').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.pumpAndSettle();
+
+    final Rect panel = tester.getRect(find.byType(ContactInspector));
+    expect(panel.width, closeTo(340, 1));
+    expect(panel.right, closeTo(420, 1));
+  });
+
+  testWidgets('搜索 0 命中：显示无匹配并清除搜索，不冒充空库',
+      (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(900, 900);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(seeded()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'zzz-no-match');
+    await tester.pumpAndSettle();
+
+    expect(find.text('没有匹配的会话'), findsOneWidget);
+    expect(find.textContaining('还没有会话'), findsNothing);
+    expect(find.text('清除搜索'), findsOneWidget);
+
+    await tester.tap(find.text('清除搜索'));
+    await tester.pumpAndSettle();
+    expect(find.text('客厅的 Mac mini'), findsOneWidget);
+  });
+
+  testWidgets('发送是 560 弹层，目标行 52，复用共享 TargetRow',
+      (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    final AppState state = seeded();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: WispTheme.light(),
+          home: const Scaffold(body: SendPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final Rect sheet = tester.getRect(find.byKey(const ValueKey<String>('send-sheet')));
+    expect(sheet.width, closeTo(560, 1));
+    expect(sheet.height, lessThanOrEqualTo(868.5));
+    expect(find.text('内容'), findsOneWidget);
+    expect(find.text('发给谁'), findsOneWidget);
+    expect(find.byType(TargetRow), findsNWidgets(2));
+    expectSize(tester, find.byType(TargetRow).first, 512, 52,
+        reason: '目标行');
+  });
+
+  testWidgets('待发清单变化时打开同一张 560 弹层，取消后能再次打开',
+      (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    final AppState state = seeded();
+    await tester.pumpWidget(host(state));
+    await tester.pumpAndSettle();
+
+    state.addFiles(<TransferFile>[
+      TransferFile(id: 'a', name: 'a.txt', size: 3, path: 'C:/a.txt'),
+    ]);
+    state.composeTick++;
+    state.notifyListeners();
+    await tester.pumpAndSettle();
+    final Rect sheet = tester.getRect(find.byKey(const ValueKey<String>('send-sheet')));
+    expect(sheet.width, closeTo(560, 1));
+    expect(find.byType(TargetRow), findsNWidgets(2));
+
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('send-sheet')), findsNothing);
+
+    state.addFiles(<TransferFile>[
+      TransferFile(id: 'b', name: 'b.txt', size: 3, path: 'C:/b.txt'),
+    ]);
+    state.composeTick++;
+    state.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('send-sheet')), findsOneWidget);
   });
 }

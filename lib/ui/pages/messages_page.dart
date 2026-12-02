@@ -13,6 +13,7 @@ import '../responsive.dart';
 import '../widgets/contact_inspector.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/drop_target.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/target_picker.dart';
 import '../widgets/transfer_banner.dart';
 import 'chat_page.dart';
@@ -57,6 +58,11 @@ class _MessagesPageState extends State<MessagesPage> {
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  void _clearSearch() {
+    _search.clear();
+    setState(() => _query = '');
   }
 
   void _consumeOpenRequest(AppState state) {
@@ -104,7 +110,6 @@ class _MessagesPageState extends State<MessagesPage> {
     final List<Conversation> all = state.conversations
         .where((Conversation c) => _matchesQuery(c, query))
         .toList();
-
     final List<Conversation> kept = <Conversation>[];
     final List<Conversation> unkept = <Conversation>[];
     final List<Conversation> archived = <Conversation>[];
@@ -136,6 +141,7 @@ class _MessagesPageState extends State<MessagesPage> {
             kept: pinnedFirst + keptRest,
             unkept: unkept,
             archived: archived,
+            query: _query.trim(),
           ),
         ),
         Expanded(child: _thread(context, state)),
@@ -181,6 +187,7 @@ class _MessagesPageState extends State<MessagesPage> {
       kept: kept,
       unkept: unkept,
       archived: archived,
+      query: _query.trim(),
       fullWidth: true,
     );
   }
@@ -191,7 +198,8 @@ class _MessagesPageState extends State<MessagesPage> {
     required List<Conversation> kept,
     required List<Conversation> unkept,
     required List<Conversation> archived,
-    bool fullWidth = false
+    String query = '',
+    bool fullWidth = false,
   }) {
     final int total = kept.length + unkept.length + archived.length;
     final double rowHeight = state.settings.rowHeight;
@@ -250,7 +258,7 @@ class _MessagesPageState extends State<MessagesPage> {
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlignVertical: TextAlignVertical.center,
                   decoration: InputDecoration(
-                    hintText: '搜索联系人、文件或内容',
+                    hintText: '搜索会话、文件或内容',
                     hintStyle: Theme.of(context).textTheme.bodySmall,
                     prefixIcon: Icon(
                       Icons.search_rounded,
@@ -274,17 +282,31 @@ class _MessagesPageState extends State<MessagesPage> {
             ),
             Expanded(
               child: total == 0
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Text(
-                          '还没有会话。点「新消息」选一台附近的设备，\n'
-                          '文字、图片、文件都会留在这里。',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.6),
-                        ),
-                      ),
-                    )
+                  ? (query.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Text(
+                              '还没有会话。点「新消息」选一台附近的设备，\n'
+                              '文字、图片、文件都会留在这里。',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(height: 1.6),
+                            ),
+                          ),
+                        )
+                      : EmptyState(
+                          icon: Icons.search_off_rounded,
+                          title: '没有匹配的会话',
+                          subtitle: '没有找到包含“$query”的会话、消息或文件。',
+                          action: TextButton.icon(
+                            onPressed: _clearSearch,
+                            icon: const Icon(Icons.close_rounded, size: 16),
+                            label: const Text('清除搜索'),
+                          ),
+                        ))
                   : ListView(
                       padding: EdgeInsets.fromLTRB(8, 0, 8, fullWidth ? 16 : 12),
                       children: <Widget>[

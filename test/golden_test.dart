@@ -1,7 +1,9 @@
 @Tags(<String>['golden'])
 library;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +12,7 @@ import 'package:wisp/models/contact.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
 import 'package:wisp/models/transfer.dart';
+import 'package:wisp/services/receiver_service.dart';
 import 'package:wisp/services/settings_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/contacts_page.dart';
@@ -397,6 +400,142 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(HomeShell),
         matchesGoldenFile('goldens/19-shell-three-column.png'));
+  });
+
+  // 本轮三条 P1 的真实渲染看门狗：资料右浮层 / 搜索无匹配 / 发送 560 弹层。
+  AppState p1State() {
+    final AppState s = AppState()
+      ..settings = const WispSettings(
+        alias: 'Tyler 的 MacBook',
+        fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
+        deviceKind: DeviceKind.desktop,
+      );
+    for (final List<String> item in <List<String>>[
+      <String>['客厅的 Mac mini', '192.168.1.42', 'b' * 32],
+      <String>['Tyler 的 iPhone', '192.168.1.31', 'c' * 32],
+    ]) {
+      final WispDevice device = WispDevice(
+        alias: item[0],
+        ip: item[1],
+        fingerprint: item[2],
+        kind: DeviceKind.desktop,
+      );
+      s.acceptDeviceForTest(device);
+      s.contacts.add(Contact(
+        id: device.key,
+        alias: device.alias,
+        kind: device.kind,
+        state: ContactState.kept,
+        knownIps: <String>[device.ip],
+      ));
+      s.seedConversationForTest(Conversation(
+        peerKey: device.key,
+        peerAlias: device.alias,
+        peerIp: device.ip,
+        messages: <ChatMessage>[
+          ChatMessage(
+            id: 'p1-${device.key}',
+            direction: MessageDirection.incoming,
+            text: '构建跑完了，全绿',
+            time: DateTime(2026, 1, 1, 10, 30),
+          ),
+        ],
+      ));
+    }
+    return s;
+  }
+
+  testWidgets('golden: 搜索无匹配 900', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(const MessagesPage(), stateOverride: p1State()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'zzz-no-match');
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MessagesPage),
+        matchesGoldenFile('goldens/22-search-empty-900.png'));
+  });
+
+  testWidgets('golden: 发送 560 弹层 1440', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+        host(const SendPage(), stateOverride: p1State()));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(SendPage),
+        matchesGoldenFile('goldens/23-send-1440.png'));
+  });
+
+  testWidgets('golden: 接收弹层 460 单卡', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final AppState s = p1State();
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
+      value: s,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: WispTheme.light(fontFamily: fontFamily),
+        home: const HomeShell(),
+      ),
+    ));
+    await tester.pump();
+    s.handleIncomingRequest(IncomingRequest(
+      sender: WispDevice(
+        alias: '客厅的 Mac mini',
+        ip: '192.168.1.42',
+        fingerprint: 'b' * 32,
+        port: 53317,
+        https: false,
+      ),
+      files: <TransferFile>[
+        TransferFile(id: 'r1', name: '海边.jpg', size: 2483000),
+        TransferFile(id: 'r2', name: '行程.pdf', size: 384200),
+      ],
+    ));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('接收'), findsOneWidget);
+    await expectLater(find.byType(Overlay).last,
+        matchesGoldenFile('goldens/24-incoming-460.png'));
+    s.rejectIncoming();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('golden: 设置滚动后分类高亮 900', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(const SettingsPage()));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1400));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(SettingsPage),
+        matchesGoldenFile('goldens/25-settings-scrolled-900.png'));
+  });
+
+  testWidgets('golden: 联系人指针菜单 900', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(const ContactsPage(), stateOverride: p1State()));
+    await tester.pumpAndSettle();
+    final Offset row = tester.getCenter(find.text('客厅的 Mac mini').first);
+    // 在行内靠右的空白处右键：菜单仍从指针处弹出，但不压住行标题。
+    await tester.tapAt(Offset(600, row.dy), buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+    expect(find.text('打开会话'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/26-contacts-menu-900.png'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
   });
 
   // 最小窗口看门狗：窗口再怎么缩，首页所有元素（页头、身份卡、雷达、

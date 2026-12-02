@@ -6,6 +6,7 @@ import 'package:wisp/models/transfer.dart';
 import 'package:wisp/services/receiver_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
+import 'package:wisp/ui/widgets/gradient_button.dart';
 
 /// 伪造一个接收请求。
 IncomingRequest _fakeRequest() {
@@ -124,7 +125,7 @@ void main() {
     state.handleIncomingRequest(_fakeMessageRequest('今晚八点老地方'));
     await _pumpSheet(tester);
 
-    expect(find.text('有人给你发消息'), findsOneWidget);
+    expect(find.text('Peer'), findsOneWidget);
     expect(find.text('一条文字消息'), findsOneWidget);
     expect(find.text('今晚八点老地方'), findsOneWidget, reason: '要先看清内容再决定收不收');
     expect(find.text('m1.txt'), findsNothing, reason: '消息不该显示成文件');
@@ -171,5 +172,79 @@ void main() {
         reason: '首页路由被误弹出：Navigator 变空，整个窗口会变成纯黑');
     // 弹层本身要收干净，不能为了保住 home 就把弹层留在那儿。
     expect(find.text('接收'), findsNothing);
+  });
+
+  testWidgets('接收弹层是 460 单卡，接收/拒绝按钮 36',
+      (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(900, 900);
+    addTearDown(tester.view.reset);
+
+    final AppState state = AppState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: HomeShell()),
+      ),
+    );
+    await tester.pump();
+
+    state.handleIncomingRequest(_fakeRequest());
+    await _pumpSheet(tester);
+
+    final Rect sheet =
+        tester.getRect(find.byKey(const ValueKey<String>('incoming-sheet')));
+    expect(sheet.width, closeTo(460, 1), reason: '接收弹层宽度');
+    expect(find.textContaining('1 个文件'), findsOneWidget);
+    expect(tester.getRect(find.byType(GradientButton)).height, closeTo(36, 1),
+        reason: '接收按钮高度');
+    expect(
+        tester
+            .getRect(find.widgetWithText(OutlinedButton, '拒绝'))
+            .height,
+        closeTo(36, 1),
+        reason: '拒绝按钮高度');
+  });
+
+  testWidgets('420 窄窗：接收弹层贴满宽度，多文件列表可滚且不溢出',
+      (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(420, 690);
+    addTearDown(tester.view.reset);
+
+    final AppState state = AppState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: HomeShell()),
+      ),
+    );
+    await tester.pump();
+
+    state.handleIncomingRequest(IncomingRequest(
+      sender: WispDevice(
+        alias: 'Peer',
+        ip: '127.0.0.1',
+        fingerprint: 'fake',
+        port: 53317,
+        https: false,
+      ),
+      files: <TransferFile>[
+        for (int i = 0; i < 6; i++)
+          TransferFile(id: 'n$i', name: '文件-$i.pdf', size: 1024 * (i + 1)),
+      ],
+    ));
+    await _pumpSheet(tester);
+
+    final Finder sheet = find.byKey(const ValueKey<String>('incoming-sheet'));
+    final Rect sheetRect = tester.getRect(sheet);
+    expect(sheetRect.width, closeTo(420, 1), reason: '窄窗弹层应贴满 420');
+    expect(sheetRect.height, lessThanOrEqualTo(690), reason: '弹层不能超出窗口');
+    expect(
+        find.descendant(of: sheet, matching: find.byType(Scrollable)),
+        findsWidgets,
+        reason: '多文件时列表必须可滚');
+    expect(tester.getRect(find.byType(GradientButton)).height, closeTo(36, 1));
+    expect(tester.takeException(), isNull);
   });
 }

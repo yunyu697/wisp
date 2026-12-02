@@ -66,7 +66,8 @@ class _HomeShellState extends State<HomeShell> {
     if (state.incoming != null && !_sheetOpen) {
       _sheetOpen = true;
       final IncomingRequest request = state.incoming!;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openIncoming(request));
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _openIncoming(request));
     }
 
     // 请求在别处（悬浮球气泡/系统通知）被处理掉了：把还开着的确认弹层收掉。
@@ -140,11 +141,21 @@ class _HomeShellState extends State<HomeShell> {
 
   void _openSendRoute() {
     _sendRouteOpen = true;
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute<void>(builder: (BuildContext _) => const SendPage()),
-        )
-        .whenComplete(() => _sendRouteOpen = false);
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: '关闭发送',
+      barrierColor: Colors.black.withValues(alpha: 0.20),
+      transitionDuration: WispMotion.base,
+      pageBuilder: (BuildContext _, __, ___) => const SendPage(),
+      transitionBuilder: (
+        BuildContext _,
+        Animation<double> animation,
+        Animation<double> secondaryAnimation,
+        Widget child,
+      ) =>
+          FadeTransition(opacity: animation, child: child),
+    ).whenComplete(() => _sendRouteOpen = false);
   }
 
   Future<void> _openIncoming(IncomingRequest request) async {
@@ -156,6 +167,12 @@ class _HomeShellState extends State<HomeShell> {
       enableDrag: false,
       isScrollControlled: true,
       constraints: const BoxConstraints(maxWidth: 460),
+      backgroundColor: WispColors.surface(context),
+      barrierColor: Colors.black.withValues(alpha: 0.28),
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
       builder: (BuildContext sheetContext) => _IncomingSheet(request: request),
     );
     _sheetOpen = false;
@@ -240,124 +257,107 @@ class _IncomingSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppState state = context.read<AppState>();
-    final int total = request.files.fold(0, (int sum, TransferFile f) => sum + f.size);
+    final int total =
+        request.files.fold(0, (int sum, TransferFile f) => sum + f.size);
+    final String summary = request.isMessage
+        ? '一条文字消息'
+        : '${request.files.length} 个文件 · ${Format.bytes(total)}';
 
     return SafeArea(
+      key: const ValueKey<String>('incoming-sheet'),
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: WispColors.success.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                request.isMessage ? '有人给你发消息' : '有人要发东西给你',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: WispColors.success,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            DeviceAvatar(kind: request.sender.kind, size: 56),
-            const SizedBox(height: 10),
-            Text(
-              request.sender.alias,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              request.isMessage
-                  ? '一条文字消息'
-                  : '${request.files.length} 个文件 · ${Format.bytes(total)}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 18),
-            // 列表是唯一可伸缩的一块：窗口被拉矮时先压它，而不是把下面的
-            // 「接收 / 拒绝」挤出屏幕。以前这里是固定 maxHeight，窗口一矮
-            // 整个 Column 就溢出，按钮被窗口底边切掉——用户反馈的
-            // "缩小窗口时通知的按钮被遮挡"就是这个。
-            Flexible(
-              child: Container(
-                constraints: const BoxConstraints(maxHeight: 190),
-                decoration: BoxDecoration(
-                  color: WispColors.surfaceAlt(context),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: request.isMessage
-                    // 文字消息展示正文：让用户先看清内容再决定要不要收。
-                    ? SingleChildScrollView(
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
-                        child: Text(
-                          request.text ?? '',
-                          maxLines: 8,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      )
-                    : ListView.builder(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 6, horizontal: 12),
-                        itemCount: request.files.length,
-                        itemBuilder: (BuildContext context, int index) {
-                          final TransferFile file = request.files[index];
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 7),
-                            child: Row(
-                              children: <Widget>[
-                                Icon(
-                                  FileKind.iconFor(file.name),
-                                  size: 16,
-                                  color: FileKind.colorFor(file.name),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    file.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.bodyMedium,
-                                  ),
-                                ),
-                                Text(Format.bytes(file.size),
-                                    style:
-                                        Theme.of(context).textTheme.labelMedium),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ),
-            const SizedBox(height: 20),
             Row(
               children: <Widget>[
-                // 两个按钮严格等宽等高（桌面端弹层曾因 flex 不均被吐槽）。
+                DeviceAvatar(kind: request.sender.kind, size: 44),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: GradientButton(
-                    label: '接收',
-                    t1Icon: const WispT1Icon(T1Glyph.receive, size: 19),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      state.acceptIncoming();
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        request.sender.alias,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: WispColors.text(context),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(summary,
+                          style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (request.isMessage)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 190),
+                child: SingleChildScrollView(
+                  child: Text(
+                    request.text ?? '',
+                    maxLines: 8,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+              )
+            else
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 190),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    itemCount: request.files.length,
+                    separatorBuilder: (BuildContext _, int __) => Divider(
+                      height: 1,
+                      color: WispColors.line(context),
+                    ),
+                    itemBuilder: (BuildContext context, int index) {
+                      final TransferFile file = request.files[index];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              FileKind.iconFor(file.name),
+                              size: 16,
+                              color: FileKind.colorFor(file.name),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                file.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ),
+                            Text(Format.bytes(file.size),
+                                style: Theme.of(context).textTheme.labelMedium),
+                          ],
+                        ),
+                      );
                     },
                   ),
                 ),
-                const SizedBox(width: 10),
+              ),
+            const SizedBox(height: 20),
+            Row(
+              children: <Widget>[
                 Expanded(
                   child: SizedBox(
-                    height: 54,
+                    height: 36,
                     child: OutlinedButton(
                       onPressed: () {
                         Navigator.of(context).pop();
@@ -367,10 +367,22 @@ class _IncomingSheet extends StatelessWidget {
                         foregroundColor: WispColors.secondaryText(context),
                         side: BorderSide(color: WispColors.line(context)),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(27)),
+                            borderRadius: BorderRadius.circular(8)),
                       ),
                       child: const Text('拒绝'),
                     ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GradientButton(
+                    label: '接收',
+                    height: 36,
+                    t1Icon: const WispT1Icon(T1Glyph.receive, size: 18),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      state.acceptIncoming();
+                    },
                   ),
                 ),
               ],

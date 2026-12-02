@@ -5,7 +5,7 @@ import '../../core/design/wisp_tokens.dart';
 import '../../models/device.dart';
 import '../../state/app_state.dart';
 import 'device_sheets.dart';
-import 'device_tile.dart';
+import 'target_row.dart';
 
 /// 全应用唯一的「选一台设备」入口。
 ///
@@ -92,46 +92,17 @@ class _TargetPickerSheet extends StatelessWidget {
                       Divider(height: 1, color: WispColors.line(context)),
                   itemBuilder: (BuildContext context, int index) {
                     final WispDevice device = devices[index];
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(WispMetrics.radiusControl),
+                    return TargetRow(
+                      device: device,
                       onTap: () {
                         if (dismissOnPick) Navigator.of(context).pop(device);
                       },
                       onLongPress: () => showDeviceSheet(context, state, device),
-                      child: SizedBox(
-                        height: 52,
-                        child: Row(
-                          children: <Widget>[
-                            DeviceAvatar(kind: device.kind, size: 36),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    device.alias,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.titleMedium,
-                                  ),
-                                  Text(
-                                    '${device.modelLabel} · ${device.ip}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
+                      trailing: Text(
+                        confirmLabel,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: WispColors.accent(context),
                             ),
-                            Text(
-                              confirmLabel,
-                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                    color: WispColors.accent(context),
-                                  ),
-                            ),
-                          ],
-                        ),
                       ),
                     );
                   },

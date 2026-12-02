@@ -479,27 +479,37 @@
     {
       "contract": "messages.list",
       "flutter": "lib/ui/pages/messages_page.dart",
-      "note": "分组读 contact.state；search 常驻；行尾 ⋯ 接 pinContact"
+      "note": "分组读 contact.state；search 常驻；0 命中给「没有匹配的会话 + 清除搜索」专用空态，不冒充空库"
     },
     {
       "contract": "messages.chat",
       "flutter": "lib/ui/pages/chat_page.dart",
-      "note": "头部资料入口按宽度决定 docked/overlay"
+      "note": "头部资料入口按宽度决定 docked/overlay；900–1199 右侧 320，<900 右侧 min(340,92vw)"
     },
     {
       "contract": "inspector",
       "flutter": "lib/ui/widgets/contact_inspector.dart",
-      "note": "宽 280；≥1200 docked，以下浮层"
+      "note": "卡宽 280；≥1200 docked，900–1199 右侧浮层 320，<900 右侧抽屉 340；浮层头 56 + 44 关闭 + Esc"
     },
     {
       "contract": "send",
       "flutter": "lib/ui/pages/send_page.dart",
-      "note": "共享目标列表 target_picker 已用于会话页；发送页仍用旧 _PickerPanel 与自有目标行，560 弹层未落地，列入 2.3.1"
+      "note": "560 弹层已落地：radius 18 / padding 24 / 内容+发给谁两段；目标行复用 target_row 的 52 高 TargetRow；横屏 <560 高走紧凑单行入口"
     },
     {
       "contract": "settings",
       "flutter": "lib/ui/pages/settings_page.dart",
-      "note": "左侧 210 分类 + 详情、密度 56/44 已落地；接收组仍分散在多张卡片，单卡合并与 TLS 三态未落地"
+      "note": "左侧 210 分类 + 详情、密度 56/44 已落地；分类高亮由 ScrollController 帧后同步，阈值 32，点击后 160ms 恢复跟随；接收组仍分散在多张卡片，单卡合并与 TLS 三态未落地"
+    },
+    {
+      "contract": "incoming",
+      "flutter": "lib/ui/shell/home_shell.dart",
+      "note": "showModalBottomSheet maxWidth 460、surface 底、顶圆角 18；单卡 44 头像 + 别名 17/600 + 摘要；文件列表 maxHeight 190；拒绝/接收按钮按审计 WA-05 为 36（合同 components.sheetButton.height 仍为 44，待裁定）"
+    },
+    {
+      "contract": "contacts.actions",
+      "flutter": "lib/ui/pages/contacts_page.dart",
+      "note": "showMenu 在指针处弹出；右键 onSecondaryTapDown / 长按 onLongPressStart / 行尾 ⋯ 三入口；附近设备行补 28×28 次级入口与设备详情"
     },
     {
       "contract": "theme",

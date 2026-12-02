@@ -130,6 +130,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.conversationOf(_peerKey), isNotNull);
 
+    // 关掉浮层再换离线状态，避免旧路由叠在新树上。
+    await tester.tap(find.byTooltip('关闭资料'));
+    await tester.pumpAndSettle();
+    expect(find.text('稳定标识'), findsNothing);
+
     // 离线设备：只读历史，不给发送入口。
     final AppState offline = await _pump(tester, online: false);
     await tester.tap(find.byTooltip('联系人资料'));

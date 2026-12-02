@@ -88,7 +88,7 @@ void main() {
     expect(find.byTooltip('更多'), findsOneWidget);
     // 侧边导航 + 左栏搜索框都还在，身份卡栏让位给消息区。
     expect(find.byType(WispNavRail), findsOneWidget);
-    expect(find.text('搜索联系人、文件或内容'), findsOneWidget);
+    expect(find.text('搜索会话、文件或内容'), findsOneWidget);
     expect(find.byType(ContactInspector), findsNothing);
   });
 
@@ -103,7 +103,7 @@ void main() {
 
     expect(chatOf(tester).embedded, isTrue);
     expect(find.byType(WispNavRail), findsOneWidget);
-    expect(find.text('搜索联系人、文件或内容'), findsOneWidget);
+    expect(find.text('搜索会话、文件或内容'), findsOneWidget);
     expect(find.byType(ContactInspector), findsOneWidget);
   });
 
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(chatOf(tester).peerKey, isNot(first));
-    expect(find.text('搜索联系人、文件或内容'), findsOneWidget);
+    expect(find.text('搜索会话、文件或内容'), findsOneWidget);
     expect(find.byType(WispNavRail), findsOneWidget);
     expect(find.byType(ContactInspector), findsNothing);
   });
@@ -158,7 +158,7 @@ void main() {
 
     expect(chatOf(tester).embedded, isTrue);
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
-    expect(find.text('搜索联系人、文件或内容'), findsNothing);
+    expect(find.text('搜索会话、文件或内容'), findsNothing);
     expect(find.byType(WispBottomNav), findsOneWidget);
   });
 
@@ -201,7 +201,7 @@ void main() {
     // 设置 -> 会话（切回主场）：回到会话列表，不自动打开某个聊天。
     await tester.tap(find.byTooltip('会话'));
     await tester.pumpAndSettle();
-    expect(find.text('搜索联系人、文件或内容'), findsOneWidget);
+    expect(find.text('搜索会话、文件或内容'), findsOneWidget);
     // 切回来之后仍能正常点开聊天（证明 PageView 没在切换中被弄坏）。
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();

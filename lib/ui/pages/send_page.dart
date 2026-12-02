@@ -5,27 +5,23 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
-import '../../core/design/app_motion.dart';
-import '../../core/design/t1_icons.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/pickers.dart';
 import '../../models/device.dart';
 import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../flows/send_flow.dart';
-import '../responsive.dart';
 import '../widgets/device_sheets.dart';
-import '../widgets/device_tile.dart';
-import '../widgets/empty_state.dart';
 import '../widgets/gradient_button.dart';
+import '../widgets/target_row.dart';
 import '../widgets/transfer_banner.dart';
 import '../widgets/wisp_card.dart';
 import '../widgets/workspace.dart';
 
-/// 发送页：左边是"要发什么"，右边是"发给谁"，底部只有一个动作。
+/// 发送弹层：内容与目标在同一张 560 宽的卡里选完。
 ///
-/// 重做后与其它工作台页同构：宽窗口左主右栏（右栏 surface + 左分隔线），
-/// 窄窗口单栏 + 底部发送。
+/// 不再是全屏路由页，也不再维护第二套设备选择器：目标行与「新消息」共用
+/// 52 高的 [TargetRow]。外部由 [HomeShell] 用透明 barrier 打开。
 class SendPage extends StatefulWidget {
   const SendPage({super.key});
 
@@ -76,259 +72,262 @@ class _SendPageState extends State<SendPage> {
   Widget build(BuildContext context) {
     final AppState state = context.watch<AppState>();
     final List<WispDevice> devices = state.devices;
+    final bool compact = MediaQuery.sizeOf(context).height < 560;
     _applyPreferredPeer(state);
     final WispDevice? target = devices.cast<WispDevice?>().firstWhere(
           (WispDevice? d) => d?.key == _targetKey,
           orElse: () => devices.isEmpty ? null : devices.first,
         );
 
-    if (isWideLayout(context)) {
-      return _wide(context, state, devices, target);
-    }
-    return _narrow(context, state, devices, target);
-  }
-
-  Widget _header(BuildContext context, AppState state, {Widget? trailing}) {
-    return WispPanelHeader(
-      title: '发送',
-      subtitle: state.draft.isEmpty
-          ? '选文件、文件夹，或者直接发一段文字'
-          : '${state.draft.length} 个文件 · ${Format.bytes(state.draftBytes)}',
-      trailing: trailing,
-    );
-  }
-
-  /// 编辑区：空态是添加面板，有草稿则是文件列表。竖屏/横屏共用。
-  Widget _compose(BuildContext context, AppState state) {
-    return AnimatedSwitcher(
-      duration: WispMotion.base,
-      switchInCurve: WispMotion.enter,
-      child: state.draft.isEmpty
-          ? _PickerPanel(
-              key: const ValueKey<String>('picker'),
-              busy: _picking,
-              onFiles: () => _pick(Pickers.pickFiles, state),
-              onFolder: () => _pick(Pickers.pickFolder, state),
-              onText: () => _pickText(state),
-            )
-          : _DraftList(
-              key: const ValueKey<String>('draft'),
-              state: state,
-              onAdd: () => _pick(Pickers.pickFiles, state),
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 8 : 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 560,
+              maxHeight: MediaQuery.sizeOf(context).height - (compact ? 16 : 32),
             ),
+            child: CallbackShortcuts(
+              bindings: <ShortcutActivator, VoidCallback>{
+                const SingleActivator(LogicalKeyboardKey.escape): () =>
+                    Navigator.of(context).maybePop(),
+              },
+              child: Focus(
+                autofocus: true,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.16),
+                        blurRadius: 40,
+                        offset: const Offset(0, 16),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    key: const ValueKey<String>('send-sheet'),
+                    color: WispColors.surface(context),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(color: WispColors.line(context)),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _header(context, compact),
+                        Flexible(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+                            child: _body(context, state, devices, target, compact),
+                          ),
+                        ),
+                        _footer(context, state, target, compact),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _sendButton(BuildContext context, AppState state, WispDevice? target, {bool expand = true}) {
-    // 进度就地显示：发送不再跳全屏页，按钮位置换成同一条进度条（完成后自动
-    // 变回按钮），这样"发出去之后去哪儿看"不需要再解释一次。
-    final TransferSession? live = state.liveSessionFor(target?.key);
-    if (live != null) {
-      return TransferBanner(
-        session: live,
-        onCancel: live.direction == TransferDirection.outgoing
-            ? () => unawaited(state.cancelSession(live))
-            : null,
-      );
-    }
-    return GradientButton(
-      label: target == null ? '附近没有可用设备' : '发送到 ${target.alias}',
-      t1Icon: const WispT1Icon(T1Glyph.send, size: 19),
-      expand: expand,
-      onPressed: target == null || state.draft.isEmpty
-          ? null
-          : () => startSendFlow(context, state, target, pickIfEmpty: false),
+  Widget _header(BuildContext context, bool compact) {
+    return Padding(
+      padding: compact
+          ? const EdgeInsets.fromLTRB(24, 8, 8, 0)
+          : const EdgeInsets.fromLTRB(24, 18, 12, 4),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text('发送', style: Theme.of(context).textTheme.titleLarge),
+          ),
+          IconButton(
+            tooltip: '关闭发送',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.close_rounded, size: 18),
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          ),
+        ],
+      ),
     );
   }
 
-  // ---------------------------------------------------------------- 宽窗口
-
-  Widget _wide(
+  Widget _body(
     BuildContext context,
     AppState state,
     List<WispDevice> devices,
     WispDevice? target,
+    bool compact,
   ) {
-    return Row(
+    final EdgeInsets labelPadding = compact
+        ? const EdgeInsets.fromLTRB(0, 4, 0, 6)
+        : const EdgeInsets.fromLTRB(0, 8, 0, 8);
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          flex: 3,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              _header(context, state),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
-                  child: _compose(context, state),
-                ),
-              ),
-            ],
-          ),
+        WispSectionLabel(
+          title: '内容',
+          padding: labelPadding,
         ),
-        VerticalDivider(width: 1, thickness: 1, color: WispColors.line(context)),
-        Expanded(
-          flex: 2,
-          child: Container(
-            color: WispColors.surface(context),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                WispPanelHeader(
-                  title: '发给谁',
-                  subtitle: devices.isEmpty ? '附近还没有设备' : '${devices.length} 台在线',
-                  compact: true,
-                  padding: const EdgeInsets.fromLTRB(20, 18, 16, 6),
-                  trailing: TextButton(
-                    onPressed: () => showManualConnect(context, state),
-                    style: TextButton.styleFrom(
-                      foregroundColor: WispColors.secondaryText(context),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        if (state.draft.isEmpty)
+          compact
+              ? Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _PickAction(
+                        icon: Icons.insert_drive_file_rounded,
+                        label: '文件',
+                        onTap: _picking ? null : () => _pick(Pickers.pickFiles, state),
+                      ),
                     ),
-                    child: const Text('手动输入', style: TextStyle(fontSize: 13)),
-                  ),
-                ),
-                Expanded(
-                  child: devices.isEmpty
-                      ? EmptyState(
-                          icon: Icons.devices_other_rounded,
-                          title: '附近还没有设备',
-                          subtitle: '确认双方在同一个 Wi-Fi，也可以直接填对方的 IP 和端口。',
-                          action: TextButton.icon(
-                            onPressed: () => showManualConnect(context, state),
-                            icon: const Icon(Icons.link_rounded, size: 16),
-                            label: const Text('手动输入 IP 连接'),
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                          itemCount: devices.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 10),
-                          itemBuilder: (BuildContext context, int index) {
-                            final WispDevice device = devices[index];
-                            return _TargetRow(
-                              device: device,
-                              selected: device.key == target?.key,
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setState(() => _targetKey = device.key);
-                              },
-                            );
-                          },
-                        ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: _sendButton(context, state, target),
-                ),
-              ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _PickAction(
+                        icon: Icons.folder_rounded,
+                        label: '文件夹',
+                        onTap: _picking ? null : () => _pick(Pickers.pickFolder, state),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _PickAction(
+                        icon: Icons.notes_rounded,
+                        label: '文字',
+                        onTap: _picking ? null : () => _pickText(state),
+                      ),
+                    ),
+                  ],
+                )
+              : _AddContent(
+                  busy: _picking,
+                  onFiles: () => _pick(Pickers.pickFiles, state),
+                  onFolder: () => _pick(Pickers.pickFolder, state),
+                  onText: () => _pickText(state),
+                )
+        else
+          _DraftList(
+            state: state,
+            onAdd: () => _pick(Pickers.pickFiles, state),
+          ),
+        WispSectionLabel(
+          title: '发给谁',
+          trailing: devices.isEmpty ? null : '${devices.length} 台在线',
+          padding: EdgeInsets.fromLTRB(0, compact ? 10 : 18, 0, 6),
+        ),
+        if (devices.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              '附近暂时没有设备。确认双方在同一网络、都开着 Wisp，或者直接输入对方 IP。',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.6),
             ),
+          )
+        else
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: compact ? 104 : 208),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              itemCount: devices.length,
+              separatorBuilder: (_, __) =>
+                  Divider(height: 1, color: WispColors.line(context)),
+              itemBuilder: (BuildContext context, int index) {
+                final WispDevice device = devices[index];
+                final bool selected = device.key == target?.key;
+                return TargetRow(
+                  device: device,
+                  selected: selected,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _targetKey = device.key);
+                  },
+                  trailing: Icon(
+                    selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                    size: 20,
+                    color: selected
+                        ? WispColors.accent(context)
+                        : WispColors.secondaryText(context),
+                  ),
+                );
+              },
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => showManualConnect(context, state),
+            style: TextButton.styleFrom(
+              foregroundColor: WispColors.secondaryText(context),
+              minimumSize: const Size(0, 32),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('手动输入 IP', style: TextStyle(fontSize: 13)),
           ),
         ),
       ],
     );
   }
 
-  // ---------------------------------------------------------------- 窄窗口
-
-  Widget _narrow(
+  Widget _footer(
     BuildContext context,
     AppState state,
-    List<WispDevice> devices,
     WispDevice? target,
+    bool compact,
   ) {
-    return Column(
-      children: <Widget>[
-        Expanded(
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: <Widget>[
-              SliverToBoxAdapter(child: _header(context, state)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                  child: _compose(context, state),
-                ),
-              ),
-              if (state.draft.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                    child: WispSectionLabel(
-                      title: '发送到',
-                      trailing: devices.isEmpty ? null : '${devices.length} 台在线',
-                      padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-                    ),
-                  ),
-                ),
-              if (state.draft.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 92,
-                    child: devices.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  '确认双方在同一个 Wi-Fi，也可以直接填对方的 IP。',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(height: 6),
-                                TextButton.icon(
-                                  onPressed: () => showManualConnect(context, state),
-                                  style: TextButton.styleFrom(
-                                    padding: EdgeInsets.zero,
-                                    minimumSize: const Size(0, 28),
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                  icon: const Icon(Icons.link_rounded, size: 15),
-                                  label: const Text('手动输入 IP 连接',
-                                      style: TextStyle(fontSize: 13)),
-                                ),
-                              ],
-                            ),
-                          )
-                        : ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            itemCount: devices.length,
-                            separatorBuilder: (_, __) => const SizedBox(width: 10),
-                            itemBuilder: (BuildContext context, int index) {
-                              final WispDevice device = devices[index];
-                              final bool selected = device.key == target?.key;
-                              return _TargetChip(
-                                device: device,
-                                selected: selected,
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  setState(() => _targetKey = device.key);
-                                },
-                              );
-                            },
-                          ),
-                  ),
-                ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            ],
+    final TransferSession? live = state.liveSessionFor(target?.key);
+    if (live != null) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(24, compact ? 4 : 8, 24, compact ? 10 : 18),
+        child: TransferBanner(
+          session: live,
+          onCancel: live.direction == TransferDirection.outgoing
+              ? () => unawaited(state.cancelSession(live))
+              : null,
+        ),
+      );
+    }
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, compact ? 4 : 8, 24, compact ? 10 : 18),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            child: const Text('取消'),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: _sendButton(context, state, target),
-        ),
-      ],
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 150,
+            child: GradientButton(
+              label: '发送',
+              height: 36,
+              icon: Icons.send_rounded,
+              onPressed: target == null || state.draft.isEmpty
+                  ? null
+                  : () => startSendFlow(context, state, target, pickIfEmpty: false),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _PickerPanel extends StatelessWidget {
-  const _PickerPanel({
-    super.key,
+class _AddContent extends StatelessWidget {
+  const _AddContent({
     required this.busy,
     required this.onFiles,
     required this.onFolder,
@@ -342,70 +341,76 @@ class _PickerPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 22),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        color: WispColors.surface(context),
-        border: Border.all(color: WispColors.line(context)),
-      ),
-      child: Column(
-        children: <Widget>[
-          Container(
-            width: 62,
-            height: 62,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: WispColors.softGradient,
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: WispColors.teal.withValues(alpha: 0.28),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Material(
+          color: WispColors.surfaceAlt(context),
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            onTap: busy ? null : onFiles,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: WispColors.accent(context).withValues(alpha: 0.10),
+                    ),
+                    child: Icon(Icons.add_rounded,
+                        size: 22, color: WispColors.accent(context)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('拖文件到这里，或点击添加',
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 2),
+                        Text('文件、文件夹、一段文字都走同一条路',
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
           ),
-          const SizedBox(height: 16),
-          Text('添加要发送的内容', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 6),
-          Text(
-            '支持拖拽 · 文件只在两台设备之间流动',
-            style: Theme.of(context).textTheme.bodySmall,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _PickAction(
-                  icon: Icons.insert_drive_file_rounded,
-                  label: '文件',
-                  onTap: busy ? null : onFiles,
-                ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _PickAction(
+                icon: Icons.insert_drive_file_rounded,
+                label: '文件',
+                onTap: busy ? null : onFiles,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _PickAction(
-                  icon: Icons.folder_rounded,
-                  label: '文件夹',
-                  onTap: busy ? null : onFolder,
-                ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _PickAction(
+                icon: Icons.folder_rounded,
+                label: '文件夹',
+                onTap: busy ? null : onFolder,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _PickAction(
-                  icon: Icons.notes_rounded,
-                  label: '文字',
-                  onTap: busy ? null : onText,
-                ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _PickAction(
+                icon: Icons.notes_rounded,
+                label: '文字',
+                onTap: busy ? null : onText,
               ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -420,17 +425,22 @@ class _PickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: WispColors.surfaceAlt(context),
-      borderRadius: BorderRadius.circular(18),
+      color: WispColors.surface(context),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Column(
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: WispColors.line(context)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icon, size: 21, color: WispColors.accent(context)),
-              const SizedBox(height: 7),
+              Icon(icon, size: 18, color: WispColors.accent(context)),
+              const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
@@ -448,7 +458,7 @@ class _PickAction extends StatelessWidget {
 }
 
 class _DraftList extends StatelessWidget {
-  const _DraftList({super.key, required this.state, required this.onAdd});
+  const _DraftList({required this.state, required this.onAdd});
 
   final AppState state;
   final VoidCallback onAdd;
@@ -457,6 +467,7 @@ class _DraftList extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<TransferFile> files = state.draft;
     return WispCard(
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Column(
         children: <Widget>[
@@ -471,9 +482,9 @@ class _DraftList extends StatelessWidget {
           Divider(height: 1, color: WispColors.line(context)),
           InkWell(
             onTap: onAdd,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(10),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
@@ -525,7 +536,7 @@ class _DraftRow extends StatelessWidget {
             height: 38,
             decoration: BoxDecoration(
               color: tint.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(FileKind.iconFor(file.name), size: 19, color: tint),
           ),
@@ -558,129 +569,6 @@ class _DraftRow extends StatelessWidget {
   }
 }
 
-class _TargetChip extends StatelessWidget {
-  const _TargetChip({required this.device, required this.selected, required this.onTap});
-
-  final WispDevice device;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color accent = WispColors.accent(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: WispMotion.base,
-        curve: WispMotion.enter,
-        width: 112,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: selected ? accent.withValues(alpha: 0.10) : WispColors.surface(context),
-          border: Border.all(
-            color: selected ? accent.withValues(alpha: 0.55) : WispColors.line(context),
-            width: selected ? 1.6 : 1,
-          ),
-        ),
-        child: Column(
-          children: <Widget>[
-            AnimatedScale(
-              scale: selected ? 1.0 : 0.92,
-              duration: WispMotion.base,
-              curve: WispMotion.emphasis,
-              child: DeviceAvatar(kind: device.kind, size: 34),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                device.alias,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? accent : WispColors.secondaryText(context),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 横屏右栏的竖向目标行：比横向 chip 更适合放在侧边窄栏里。
-class _TargetRow extends StatelessWidget {
-  const _TargetRow({required this.device, required this.selected, required this.onTap});
-
-  final WispDevice device;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color accent = WispColors.accent(context);
-    return Material(
-      color: selected ? accent.withValues(alpha: 0.10) : WispColors.surface(context),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? accent.withValues(alpha: 0.55) : WispColors.line(context),
-              width: selected ? 1.6 : 1,
-            ),
-          ),
-          child: Row(
-            children: <Widget>[
-              DeviceAvatar(kind: device.kind, size: 36),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      device.alias,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                        color: selected ? accent : null,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${device.modelLabel} · ${device.ip}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                size: 20,
-                color: selected ? accent : WispColors.secondaryText(context),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _TextSheet extends StatefulWidget {
   @override
   State<_TextSheet> createState() => _TextSheetState();
@@ -699,7 +587,7 @@ class _TextSheetState extends State<_TextSheet> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: WispColors.surface(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: const Text('发送文字'),
       content: TextField(
         controller: _controller,
@@ -711,13 +599,16 @@ class _TextSheetState extends State<_TextSheet> {
           filled: true,
           fillColor: WispColors.surfaceAlt(context),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
         ),
       ),
       actions: <Widget>[
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('取消')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(_controller.text),
           child: const Text('添加'),

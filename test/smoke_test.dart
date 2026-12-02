@@ -122,11 +122,11 @@ void main() {
       await tester.pumpWidget(host(const SendPage()));
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('发送'), findsOneWidget);
+      expect(find.text('发送'), findsWidgets);
       expect(find.text('文件'), findsOneWidget);
       expect(find.text('文件夹'), findsOneWidget);
       expect(find.text('文字'), findsOneWidget);
-      expect(find.text('附近没有可用设备'), findsOneWidget);
+      expect(find.textContaining('附近暂时没有设备'), findsOneWidget);
     });
 
     testWidgets('设备行显示名称与地址', (WidgetTester tester) async {

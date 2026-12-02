@@ -1,5 +1,6 @@
 import 'dart:async' show unawaited;
 import 'dart:io' show File;
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
@@ -584,36 +585,110 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   /// 资料：全应用唯一入口。≥1200 由会话页常驻，这里在窄窗口用右侧
-  /// 浮层呈现同一份 [ContactInspector]（宽 320、圆角 18），不再是另一套资料卡。
+  /// 浮层（900–1199 宽 320）或右侧抽屉（<900 宽 min(340, 92vw)）呈现
+  /// 同一份 [ContactInspector]，不再是底部弹层。
   Future<void> _showInspector(AppState state) {
+    final double viewport = MediaQuery.sizeOf(context).width;
+    final bool drawer = viewport < WispMetrics.breakpointTwoColumn;
+    final double width = drawer
+        ? math.min(340, viewport * 0.92)
+        : 320;
     final Conversation fallback =
         Conversation(peerKey: widget.peerKey, peerAlias: '', peerIp: '');
     final WispDevice? device = state.deviceForConversation(
       state.conversationOf(widget.peerKey) ?? fallback,
     );
-    return showModalBottomSheet<void>(
+    return showGeneralDialog<void>(
       context: context,
-      backgroundColor: WispColors.surface(context),
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 360),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(WispMetrics.radiusSheet),
-      ),
-      builder: (BuildContext sheetContext) => ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.82,
-        ),
-        child: ContactInspector(
-          peerKey: widget.peerKey,
-          // 离线只读历史，不给发送入口。
-          onSendFiles: device == null
-              ? null
-              : () async {
-                  Navigator.of(sheetContext).pop();
-                  await startSendFlow(context, state, device);
+      barrierDismissible: true,
+      barrierLabel: '关闭联系人资料',
+      barrierColor: Colors.black.withValues(alpha: 0.18),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (BuildContext dialogContext, _, __) => Align(
+        alignment: Alignment.centerRight,
+        child: Material(
+          color: WispColors.surface(dialogContext),
+          elevation: 20,
+          shadowColor: Colors.black.withValues(alpha: 0.22),
+          child: SizedBox(
+            width: width,
+            height: double.infinity,
+            child: SafeArea(
+              left: false,
+              child: CallbackShortcuts(
+                bindings: <ShortcutActivator, VoidCallback>{
+                  const SingleActivator(LogicalKeyboardKey.escape): () =>
+                      Navigator.of(dialogContext).pop(),
                 },
+                child: Focus(
+                  autofocus: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      SizedBox(
+                        height: WispMetrics.head,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 16, right: 6),
+                          child: Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  '联系人资料',
+                                  style: Theme.of(dialogContext).textTheme.titleMedium,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: '关闭资料',
+                                onPressed: () => Navigator.of(dialogContext).pop(),
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 44,
+                                  height: 44,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Divider(height: 1, color: WispColors.line(dialogContext)),
+                      Expanded(
+                        child: ContactInspector(
+                          peerKey: widget.peerKey,
+                          // 离线只读历史，不给发送入口。
+                          onSendFiles: device == null
+                              ? null
+                              : () async {
+                                  Navigator.of(dialogContext).pop();
+                                  await startSendFlow(context, state, device);
+                                },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
+      transitionBuilder: (
+        BuildContext _,
+        Animation<double> animation,
+        Animation<double> secondaryAnimation,
+        Widget child,
+      ) {
+        final Animation<double> curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        );
+      },
     );
   }
 
