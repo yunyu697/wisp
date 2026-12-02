@@ -124,16 +124,25 @@ void main() {
       );
       expect(find.text('当前版本'), findsOneWidget);
       // ListView 是懒构建的：滚到底才建出最早版本，顺便验证弹层可滚。
-      await tester.dragUntilVisible(
+      // 不能取 ListView.last：页面里还有分类 ListView，跨平台遍历顺序不保证。
+      final Finder notesList = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(ListView),
+      );
+      expect(notesList, findsOneWidget, reason: '更新日志弹层应只有一个列表');
+      final Finder notesScroll = find
+          .descendant(of: notesList, matching: find.byType(Scrollable))
+          .first;
+      await tester.scrollUntilVisible(
         find.text('v1.0.0'),
-        find.byType(ListView).last,
-        const Offset(0, -200),
+        300,
+        scrollable: notesScroll,
       );
       await tester.pumpAndSettle();
       expect(find.text('v1.0.0'), findsOneWidget);
 
-      // 下滑关掉弹层不影响入口行。
-      await tester.drag(find.text('v1.0.0'), const Offset(0, 600));
+      // 点弹层外的遮罩关掉，不靠拖某一行文字。
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(find.text('当前版本'), findsNothing);
     });
