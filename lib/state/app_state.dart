@@ -74,7 +74,7 @@ class AppState extends ChangeNotifier {
   final List<Conversation> conversations = <Conversation>[];
 
   /// 按 fingerprint 持久化的联系人簿：离线、换局域网都不丢身份。
-  /// 无 fingerprint 的老设备不入簿，只开临时会话。
+  /// 无 fingerprint 的老设备不入簿，只开「未保留」会话。
   final List<Contact> contacts = <Contact>[];
 
   /// 当前打开的会话（[Conversation.peerKey]）。null 表示不在聊天页。
@@ -186,8 +186,17 @@ class AppState extends ChangeNotifier {
     contacts
       ..clear()
       ..addAll(await _contactBook.load());
-    // 临时会话 30 天无活动只归档、不删记录；用户保留的联系人永不自动归档。
-    if (ContactBook.archiveIdle(contacts, DateTime.now()) > 0) {
+    // 2.2.9 及以前「一发现就入簿」，升级后这批从没往来过的设备不该再冒充联系人：
+    // 有会话的补联系人，没会话的临时条目清掉。真实会话永不自动归档。
+    final int reconciled = _reconcileContacts();
+    if (ContactBook.archiveIdle(
+          contacts,
+          DateTime.now(),
+          keepIds: conversations.map((Conversation c) => c.peerKey).toSet(),
+        ) >
+        0) {
+      unawaited(_contactBook.save(contacts));
+    } else if (reconciled > 0) {
       unawaited(_contactBook.save(contacts));
     }
     interfaces = await NetworkInterfaceInfo.list();
@@ -322,11 +331,9 @@ class AppState extends ChangeNotifier {
       devices.add(device);
     }
     devices.sort((WispDevice a, WispDevice b) => a.alias.compareTo(b.alias));
-    // 身份层：按 fingerprint 记住这台设备，下次换局域网出现仍挂回同一会话。
-    // 只在「新联系人」时落盘，避免 3~5 秒一次发现就写一次磁盘。
-    if (ContactBook.upsert(contacts, device)) {
-      unawaited(_contactBook.save(contacts));
-    }
+    // 发现只更新「这一刻在线的是谁」，不写联系人簿：
+    // 一发现就入簿会把联系人页塞满从没说过话的设备，也让「未保留」失去意义。
+    // 真正入簿在 _noteTraffic（有消息/文件往来时）。
     notifyListeners();
   }
 
@@ -530,7 +537,7 @@ class AppState extends ChangeNotifier {
     ));
   }
 
-  /// 临时会话 → 保留的联系人（也可反向取消保留）。
+  /// 未保留 → 保留（也可反向取消保留）。
   Future<void> keepContact(String id, {bool keep = true}) async {
     final Contact? contact = ContactBook.byId(contacts, id);
     if (contact == null) return;
@@ -1025,6 +1032,14 @@ class AppState extends ChangeNotifier {
       session.peerAlias,
       session.peerIp,
     );
+    // 传完（或尝试过）一次文件就是一次真实往来：这台设备从此刻进联系人簿。
+    final WispDevice? live = deviceForConversation(conversation);
+    _noteTraffic(
+      session.peerFingerprint ?? live?.fingerprint ?? '',
+      session.peerAlias,
+      session.peerIp,
+      kind: live?.kind ?? DeviceKind.unknown,
+    );
     conversation.add(ChatMessage(
       id: 'files-${session.id}',
       direction: session.direction == TransferDirection.outgoing
@@ -1077,6 +1092,60 @@ class AppState extends ChangeNotifier {
     }
     return session.peerIp;
   }
+
+  /// 一次真实往来：从这一刻起，对端才算联系人。
+  ///
+  /// 发现（[_upsertDevice]）刻意不写联系人簿；只有收发消息、传完一次文件才走这里。
+  /// 只有 IP 的老设备不按地址认人，继续以「未保留」形态存在。
+  void _noteTraffic(
+    String id,
+    String alias,
+    String ip, {
+    DeviceKind kind = DeviceKind.unknown,
+  }) {
+    final String key = id.trim();
+    if (!ContactBook.isStableId(key)) return;
+    ContactBook.upsert(
+      contacts,
+      WispDevice(alias: alias, ip: ip, fingerprint: key, kind: kind),
+    );
+    unawaited(_contactBook.save(contacts));
+  }
+
+  /// 启动迁移：把联系人簿和真实会话对齐。
+  ///
+  /// 1) 有消息、却还没有联系人的老会话（2.2.9 前删过记录 / 从没入簿）：补一条。
+  /// 2) 「未保留、没置顶、也没有任何会话」的条目，是旧版「发现即入簿」留下的
+  ///    脏数据；按新口径它从来就不是联系人，直接清掉（保留/归档不动）。
+  /// 返回改动条数，调用方据此决定是否落盘。
+  int _reconcileContacts() {
+    int changed = 0;
+    final Set<String> conversationKeys = <String>{};
+    for (final Conversation conversation in conversations) {
+      conversationKeys.add(conversation.peerKey);
+      if (conversation.messages.isEmpty) continue;
+      if (!ContactBook.isStableId(conversation.peerKey)) continue;
+      if (ContactBook.byId(contacts, conversation.peerKey) != null) continue;
+      contacts.add(Contact(
+        id: conversation.peerKey,
+        alias: conversation.peerAlias,
+        kind: DeviceKind.unknown,
+        firstSeen: conversation.messages.first.time,
+        lastActive: conversation.messages.last.time,
+      )..noteIp(conversation.peerIp));
+      changed += 1;
+    }
+    final int before = contacts.length;
+    contacts.removeWhere((Contact contact) =>
+        contact.isTemporary &&
+        !contact.pinned &&
+        !conversationKeys.contains(contact.id));
+    changed += before - contacts.length;
+    return changed;
+  }
+
+  @visibleForTesting
+  int reconcileContactsForTest() => _reconcileContacts();
 
   /// 找会话对应的联系人。老会话按 IP 存时，用当前在线设备补出 fingerprint。
   Contact? contactOf(String peerKey) {
@@ -1222,6 +1291,8 @@ class AppState extends ChangeNotifier {
 
     final Conversation conversation =
         _ensureConversation(device.key, device.alias, device.ip);
+    // 发出第一条消息才算认识：光被发现、被点开都不写联系人簿。
+    _noteTraffic(device.fingerprint, device.alias, device.ip, kind: device.kind);
     final DateTime now = DateTime.now();
     final ChatMessage message = ChatMessage(
       id: '${now.microsecondsSinceEpoch.toRadixString(16)}-${_messageSeq++}',
@@ -1309,6 +1380,13 @@ class AppState extends ChangeNotifier {
   void _handleIncomingMessage(IncomingMessage message) {
     // 能发消息过来，说明对方此刻可达：并进设备列表，用户可以直接回。
     _upsertDevice(message.sender);
+    // 对方主动发来消息，这条会话就有真实往来——此刻入簿，不必等用户回。
+    _noteTraffic(
+      message.sender.fingerprint,
+      message.sender.alias,
+      message.sender.ip,
+      kind: message.sender.kind,
+    );
 
     final Conversation conversation = _ensureConversation(
       message.sender.key,

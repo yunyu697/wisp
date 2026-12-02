@@ -225,7 +225,7 @@ void main() {
     });
   });
 
-  group('会话分组只按身份', () {
+  group('会话分组只按保留状态', () {
     AppState seeded() {
       final AppState state = AppState();
       String key(int i) => String.fromCharCode(0x61 + i) * 64;
@@ -243,7 +243,7 @@ void main() {
             ],
           );
 
-      // 刚发第一条的熟人：以前因为 messages.length <= 1 被丢进临时组。
+      // 用户明确保留过的熟人。
       state.contacts.add(Contact(
         id: key(0),
         alias: '熟人甲',
@@ -251,7 +251,7 @@ void main() {
         state: ContactState.kept,
       ));
       state.seedConversationForTest(conv(0, '熟人甲'));
-      // 归档的联系人：以前也被丢进临时组，现在单独一组。
+      // 归档的联系人单独一组。
       state.contacts.add(Contact(
         id: key(1),
         alias: '归档乙',
@@ -259,23 +259,33 @@ void main() {
         state: ContactState.archived,
       ));
       state.seedConversationForTest(conv(1, '归档乙'));
-      // 没有身份的陌生设备才是临时会话。
-      state.seedConversationForTest(conv(2, '陌生丙'));
+      // 有过往来但没保留：联系人条目在，状态是 temporary。
+      state.contacts.add(Contact(
+        id: key(2),
+        alias: '未保留丙',
+        kind: DeviceKind.desktop,
+        state: ContactState.temporary,
+      ));
+      state.seedConversationForTest(conv(2, '未保留丙'));
+      // 没有 fingerprint 的老设备：不入簿，也不能掉出列表。
+      state.seedConversationForTest(conv(3, '老设备丁'));
       return state;
     }
 
-    testWidgets('熟人发一条也算最近会话，归档单独一组，无身份才是临时',
-        (WidgetTester tester) async {
+    testWidgets('保留 / 未保留 / 已归档三组，未保留不再冒充熟人', (WidgetTester tester) async {
       await pumpPage(
           tester, seeded(), const MessagesPage(), const Size(1200, 800));
 
-      expect(find.text('置顶 · 保留的联系人'), findsOneWidget);
+      expect(find.text('保留'), findsOneWidget);
+      expect(find.text('未保留'), findsOneWidget);
       expect(find.text('已归档'), findsOneWidget);
-      expect(find.text('临时会话'), findsOneWidget);
-      // 熟人甲不应出现在临时组：一旦出现在两组就是分组重复。
+      expect(find.text('最近会话'), findsNothing,
+          reason: '「最近会话」和「未保留」是同一批人，留两组就是同一状态两种口径');
+      // 每个会话只出现一次：同时出现在两组就是分组重复。
       expect(find.text('熟人甲'), findsOneWidget);
       expect(find.text('归档乙'), findsOneWidget);
-      expect(find.text('陌生丙'), findsOneWidget);
+      expect(find.text('未保留丙'), findsOneWidget);
+      expect(find.text('老设备丁'), findsOneWidget);
     });
   });
 

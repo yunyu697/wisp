@@ -75,6 +75,28 @@ void main() {
     );
   });
 
+  test('有真实会话的未保留联系人永不被自动归档', () {
+    final List<Contact> contacts = <Contact>[];
+    ContactBook.upsert(contacts, _device('fp-A', '192.168.1.24'), now: now);
+    ContactBook.upsert(contacts, _device('fp-B', '10.0.0.8'), now: now);
+
+    final int changed = ContactBook.archiveIdle(
+      contacts,
+      now.add(const Duration(days: 31)),
+      keepIds: <String>{'fp-A', 'fp-B'},
+    );
+
+    expect(changed, 0, reason: '聊过的人 30 天后无声消失，用户只会觉得记录丢了');
+    expect(ContactBook.byId(contacts, 'fp-B')!.isTemporary, isTrue);
+  });
+
+  test('只有地址的 key 不能当联系人主键', () {
+    expect(ContactBook.isStableId('192.168.1.31'), isFalse);
+    expect(ContactBook.isStableId('fe80::1c2d:3e4f:5a6b:7c8d'), isFalse);
+    expect(ContactBook.isStableId('   '), isFalse);
+    expect(ContactBook.isStableId('a' * 32), isTrue);
+  });
+
   test('归档过的设备重新出现会回到列表，但仍是同一个身份', () {
     final List<Contact> contacts = <Contact>[];
     ContactBook.upsert(contacts, _device('fp-A', '192.168.1.24'), now: now);

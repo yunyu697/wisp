@@ -176,24 +176,31 @@ class _MessagesPageState extends State<MessagesPage> {
         .toList();
 
     final List<Conversation> kept = <Conversation>[];
-    final List<Conversation> recent = <Conversation>[];
-    final List<Conversation> temporary = <Conversation>[];
+    final List<Conversation> unkept = <Conversation>[];
     final List<Conversation> archived = <Conversation>[];
     for (final Conversation conversation in all) {
       final Contact? contact = state.contactOf(conversation.peerKey);
-      // 分组只回答一个问题：这台设备有没有"身份"。
-      // 以前还混进了"消息条数 ≤1 就临时"和"归档就临时"，于是刚发第一条的
-      // 熟人、被归档的联系人都掉进临时组，看起来像从来没聊过。
-      if (contact == null) {
-        temporary.add(conversation);
-      } else if (contact.isArchived) {
+      // 分组只回答一个问题：用户有没有"保留"这台设备。
+      // 「未保留」不等于「没有身份」：有过往来的设备都在联系人簿里，
+      // 只是用户还没点「保留为联系人」。以前这里用 contact == null 判临时，
+      // 而发现即入簿，于是「未保留」组恒空、临时设备被摆进「最近会话」，
+      // 右栏却写「临时会话」——同一屏两处互否。
+      if (contact != null && contact.isArchived) {
         archived.add(conversation);
-      } else if (contact.pinned || contact.isKept) {
+      } else if (contact != null && (contact.pinned || contact.isKept)) {
         kept.add(conversation);
       } else {
-        recent.add(conversation);
+        unkept.add(conversation);
       }
     }
+    // 保留组里置顶的排前面；两组内部保持 conversations 的时间倒序
+    //（all 已经按 lastTime 排好，这里只做稳定分组，不再排序）。
+    final List<Conversation> pinnedFirst = kept
+        .where((Conversation c) => state.contactOf(c.peerKey)?.pinned ?? false)
+        .toList();
+    final List<Conversation> keptRest = kept
+        .where((Conversation c) => !(state.contactOf(c.peerKey)?.pinned ?? false))
+        .toList();
 
     // 桌面窗口窄于 900 时列表收窄，但**不消失**：侧边导航 + 会话列表 +
     // 消息流三块始终在屏上，这才符合聊天软件的操作逻辑。
@@ -283,20 +290,20 @@ class _MessagesPageState extends State<MessagesPage> {
                           padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
                           children: <Widget>[
                             if (kept.isNotEmpty) ...<Widget>[
-                              _section(context, '置顶 · 保留的联系人', '${kept.length}'),
-                              ...kept.map((Conversation c) => _row(context, state, c)),
+                              _section(context, '保留', '${kept.length}'),
+                              ...pinnedFirst
+                                  .map((Conversation c) => _row(context, state, c)),
+                              ...keptRest
+                                  .map((Conversation c) => _row(context, state, c)),
                             ],
-                            if (recent.isNotEmpty) ...<Widget>[
-                              _section(context, '最近会话', '${recent.length}'),
-                              ...recent.map((Conversation c) => _row(context, state, c)),
-                            ],
-                            if (temporary.isNotEmpty) ...<Widget>[
-                              _section(context, '临时会话', '不占联系人位'),
-                              ...temporary.map((Conversation c) => _row(context, state, c, faint: true)),
+                            if (unkept.isNotEmpty) ...<Widget>[
+                              _section(context, '未保留', '${unkept.length}'),
+                              ...unkept.map((Conversation c) => _row(context, state, c)),
                             ],
                             if (archived.isNotEmpty) ...<Widget>[
                               _section(context, '已归档', '${archived.length}'),
-                              ...archived.map((Conversation c) => _row(context, state, c, faint: true)),
+                              ...archived.map((Conversation c) =>
+                                  _row(context, state, c, faint: true)),
                             ],
                           ],
                         ),
@@ -304,7 +311,8 @@ class _MessagesPageState extends State<MessagesPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
                   child: Text(
-                    '换一个局域网，这些聊天记录仍在。30 天无活动的临时会话自动归档，记录不删。',
+                    '换一个局域网，这些聊天记录仍在。没保留的设备放在「未保留」，'
+                    '归档只收起列表，记录一条不删。',
                     style: TextStyle(
                         fontSize: 10.5,
                         height: 1.5,

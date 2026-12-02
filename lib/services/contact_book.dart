@@ -9,16 +9,32 @@ import '../models/device.dart';
 /// 联系人簿：按 fingerprint 持久化的身份层。
 ///
 /// `AppState.devices` 是 60 秒 TTL 的在线表，离线即消失；这里存的是
-/// 「见过谁」。换一个局域网之后设备重新出现，靠 [Contact.id] 挂回原来的
-/// 会话，聊天记录不会按 IP 分裂。
+/// 「和谁真有过往来」。换一个局域网之后设备重新出现，靠 [Contact.id] 挂回
+/// 原来的会话，聊天记录不会按 IP 分裂。
 ///
-/// 老设备没有 fingerprint 时**不入簿**：它们只开临时会话，不保证跨网络
+/// **发现不等于认识**：只被搜索到的设备留在「附近设备」，不写这里；
+/// 收发过消息、传完过一次文件，或用户手动「保留」，才进联系人簿。
+/// 老设备没有 fingerprint 时同样不入簿：它们只开「未保留」会话，不保证跨网络
 /// 归并，避免把 A 的文件错挂到 B 名下。
 class ContactBook {
   static const String _key = 'wisp.contacts.v1';
 
-  /// 临时会话多久没有活动就归档。归档只移出主列表，记录不删。
+  /// 自动归档的门槛。归档只移出主列表，记录不删。
   static const Duration archiveAfter = Duration(days: 30);
+
+  static final RegExp _ipv4 = RegExp(r'^\d{1,3}(\.\d{1,3}){3}$');
+
+  /// 能否当联系人主键：必须是稳定标识（证书 fingerprint），不能是地址。
+  ///
+  /// 只有 IP 的老会话按 IP 当 key，把地址写进联系人簿就等于「按地址认人」，
+  /// 换一台设备接着用同一个 IP 会把两条记录并错。
+  static bool isStableId(String id) {
+    final String value = id.trim();
+    if (value.isEmpty) return false;
+    if (_ipv4.hasMatch(value)) return false;
+    if (value.contains(':')) return false; // IPv6 同样是地址
+    return true;
+  }
 
   Future<List<Contact>> load() async {
     final String? raw;
@@ -54,8 +70,11 @@ class ContactBook {
     }
   }
 
-  /// 一次发现/一次往来都要调：刷新这台联系人的可变属性。
+  /// 一次真实往来（收发消息、传完一次文件）都要调：刷新这台联系人的可变属性。
   /// 返回是否新增了联系人，方便调用方决定要不要落盘。
+  ///
+  /// 注意：**设备发现不要调这里**。发现只进 devices，「附近设备」够用了；
+  /// 一发现就入簿会让联系人页塞满从没说过话的设备。
   static bool upsert(
     List<Contact> contacts,
     WispDevice device, {
@@ -67,7 +86,7 @@ class ContactBook {
     for (final Contact contact in contacts) {
       if (contact.id == id) {
         contact.noteSeen(device, stamp);
-        // 归档过的设备重新出现就回到列表里，但记录一直都在。
+        // 归档过的设备重新往来就回到列表里，但记录一直都在。
         if (contact.isArchived) contact.state = ContactState.temporary;
         return false;
       }
@@ -82,12 +101,20 @@ class ContactBook {
     return true;
   }
 
-  /// 启动巡检：只把「临时且 30 天没动静」的移进归档。
-  /// 用户手动保留的联系人**永不**自动归档。
-  static int archiveIdle(List<Contact> contacts, DateTime now) {
+  /// 启动巡检：把「没有往来记录、又没被保留」的临时联系人移进归档。
+  ///
+  /// [keepIds] 是还有会话/往来痕迹的 id：**真实会话永不自动归档**，
+  /// 否则聊过一次的人会在 30 天后无声消失，用户只会觉得记录丢了。
+  /// 用户手动保留的联系人同样永不自动归档。
+  static int archiveIdle(
+    List<Contact> contacts,
+    DateTime now, {
+    Set<String> keepIds = const <String>{},
+  }) {
     int changed = 0;
     for (final Contact contact in contacts) {
       if (!contact.isTemporary) continue;
+      if (keepIds.contains(contact.id)) continue;
       if (now.difference(contact.lastActive) < archiveAfter) continue;
       contact.state = ContactState.archived;
       changed += 1;

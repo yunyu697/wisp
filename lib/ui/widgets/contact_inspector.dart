@@ -72,7 +72,7 @@ class ContactInspector extends StatelessWidget {
                 _kv(context, '曾用网络', '${contact?.knownIps.length ?? 0} 个'),
                 _kv(context, '首次交互',
                     contact == null ? '—' : Format.dayLabel(contact.firstSeen)),
-                _kv(context, '会话状态', contact?.stateLabel ?? '临时会话'),
+                _kv(context, '会话状态', contact?.stateLabel ?? '未保留'),
               ],
             ),
           ),

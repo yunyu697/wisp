@@ -88,10 +88,23 @@ void main() {
       fingerprint: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
       kind: DeviceKind.desktop,
     ));
-    // acceptDeviceForTest 会顺手把联系人写进簿里（临时态）；把一台标成保留，
-    // 分组标题和置顶图钉就能一起入镜。
-    final Contact first = state.contacts.first;
-    first.state = ContactState.kept;
+    // 联系人 = 真有过往来，不再由「被发现」自动生成；这里显式入簿，
+    // 一台保留、一台未保留，分组标题与「发消息」入口一起入镜。
+    state.contacts.addAll(<Contact>[
+      Contact(
+        id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        alias: 'Tyler 的 iPhone',
+        kind: DeviceKind.mobile,
+        state: ContactState.kept,
+        knownIps: <String>['192.168.1.31'],
+      ),
+      Contact(
+        id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        alias: '客厅的 Mac mini',
+        kind: DeviceKind.desktop,
+        knownIps: <String>['192.168.1.42'],
+      ),
+    ]);
 
     await tester.pumpWidget(host(const ContactsPage()));
     await tester.pump(const Duration(milliseconds: 900));
@@ -298,13 +311,14 @@ void main() {
       kind: DeviceKind.desktop,
     ));
     final DateTime t = DateTime(2026, 1, 1, 10, 30);
-    // 会话分组只看"有没有身份"：这两台都互相传过东西，入簿了就该在「最近会话」，
-    // 不能因为消息条数少掉进临时组。基准图要画的是这个真实状态。
+    // 联系人只代表「有过往来」：iPhone 被用户保留，Mac mini 还没保留。
+    // 这张图要同时给出「保留 / 未保留」两组，而不是把两台都摆成同一态。
     three.contacts.addAll(<Contact>[
       Contact(
         id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
         alias: 'Tyler 的 iPhone',
         kind: DeviceKind.mobile,
+        state: ContactState.kept,
         knownIps: <String>['192.168.1.31'],
       ),
       Contact(

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wisp/core/design/app_theme.dart';
+import 'package:wisp/models/contact.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
@@ -47,6 +48,12 @@ void main() {
       kind: DeviceKind.mobile,
     );
     state.acceptDeviceForTest(device);
+    // 发现只进「附近」；这里要验的是联系人行上的「发消息」，手动补一条身份。
+    state.contacts.add(Contact(
+      id: device.fingerprint,
+      alias: device.alias,
+      kind: device.kind,
+    ));
     state.openChat(device);
 
     await tester.pumpWidget(host(state));
@@ -79,6 +86,11 @@ void main() {
     );
     state.acceptDeviceForTest(device);
     // 联系人簿留存身份，但设备已下线、且此前从没聊过天。
+    state.contacts.add(Contact(
+      id: device.fingerprint,
+      alias: device.alias,
+      kind: device.kind,
+    ));
     state.devices.clear();
     expect(state.conversationOf(device.fingerprint), isNull);
 

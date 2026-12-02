@@ -2,7 +2,10 @@ import 'device.dart';
 
 /// 联系人的留存状态。
 ///
-/// 「临时」只占会话列表底部一个折叠区、不占联系人位、不计未读；
+/// 联系人只代表「有过往来或被保留」，**不包含只是被发现的设备**：
+/// 发现只进「附近设备」，换一个局域网就消失。
+///
+/// 「未保留」是有过往来但用户还没表态的设备，照样进联系人列表、计未读；
 /// 「保留」是用户明确说过的"这台我常联系"，离线、换 Wi-Fi 都还在；
 /// 「归档」只是移出主列表，**记录一条都不删**，搜索仍能找回。
 enum ContactState { temporary, kept, archived }
@@ -50,9 +53,9 @@ class Contact {
   String get stateLabel {
     switch (state) {
       case ContactState.temporary:
-        return '临时会话';
+        return '未保留';
       case ContactState.kept:
-        return '保留的联系人';
+        return '已保留';
       case ContactState.archived:
         return '已归档';
     }
