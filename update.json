@@ -1,11 +1,11 @@
 {
-  "version": "2.2.9",
-  "notes": "发送不再跳全屏传输页：进度留在会话里，会话行与聊天页顶部都能看到实时进度，发送按钮位在传输中变成可取消的进度条；接收方向同样会出现在会话里。拖拽按落点判定目标，不再被活跃会话劫持；文字消息走接收策略，信任或自动接收直收，否则弹层确认。会话分组只看身份：没加过联系人的是临时会话，归档单列一组。文件页三个数字改成可点筛选，会话搜索能搜正文与附件名，扫描与手动连接入口常驻，桌面右键补齐。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.2.9/wisp-windows-x64-2.2.9-setup.exe",
+  "version": "2.3.0",
+  "notes": "主壳按 Apple HIG 合同重做：导航轨 72 / 底栏 56、断点 1200/900；会话页 320 列与三组列表、聊天页几何收口、联系人页去字母索引、设置页 210 分类栏与密度；资料栏统一入口，窄窗不再盖掉底栏。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-windows-x64-2.3.0-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.2.9/wisp-windows-x64-2.2.9-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.2.9/wisp-macos-2.2.9.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.2.9/wisp-linux-x64-2.2.9.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.2.9/wisp-android-2.2.9.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-windows-x64-2.3.0-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-macos-2.3.0.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-linux-x64-2.3.0.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.3.0/wisp-android-2.3.0.apk"
   }
 }

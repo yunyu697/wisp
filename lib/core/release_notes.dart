@@ -9,10 +9,18 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.2.9';
+  static const String currentVersion = '2.3.0';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.3.0', changes: <String>[
+      '主壳按 Apple HIG 重做：导航轨 72 / 底栏 56、纯宽度断点 1200 与 900，窗口变窄先收列再收栏，不再把聊天盖成全屏',
+      '会话页重写：左栏 320、行高 56（紧凑 44）、保留 / 未保留 / 已归档三组，行尾 ⋯ 常显；<900 在壳内换页，底栏不消失',
+      '聊天页对齐合同：头部 44 按钮、气泡上限 min(520, 78%)、输入区 34–120、发送 36，常驻快捷键提示行删除',
+      '联系人页改为「附近设备 / 保留 / 未保留 / 已归档」，去掉字母索引；保留发消息 chip 与 ⋯',
+      '设置页增加 210 分类栏与列表密度（舒适 56 / 紧凑 44），设备名直接可改，桌面与窄窗共用同一套分类',
+      '资料栏统一为一个入口：≥1200 常驻，窄窗右侧浮层，不再出现第二套资料卡；离线只读历史，不显示发文件',
+    ]),
     WispReleaseEntry(version: '2.2.9', changes: <String>[
       '进度统一到会话里：收发都显示同一条进度（会话列表副标题 + 打开会话顶部），接收方以前只有桌面通知卡；发送不再跳全屏传输页，进度条点开才是详情',
       '拖文件到会话行或联系人卡，现在一定发给落点那台设备；正开着别人的会话也不会再发错，落到空白处仍是放进待发清单',

@@ -16,9 +16,12 @@ import 'device_tile.dart';
 /// 身份只认 fingerprint；ip / 别名 / 在线状态都只是可变属性。对方重装或
 /// 重置证书后 fingerprint 会变，这里**不自动合并**，避免把 A 的文件挂到 B 名下。
 class ContactInspector extends StatelessWidget {
-  const ContactInspector({super.key, required this.peerKey});
+  const ContactInspector({super.key, required this.peerKey, this.onSendFiles});
 
   final String peerKey;
+
+  /// 浮层/抽屉里给一个「发文件」出口；常驻栏里由聊天头部承担，传 null。
+  final VoidCallback? onSendFiles;
 
   @override
   Widget build(BuildContext context) {
@@ -132,9 +135,80 @@ class ContactInspector extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _shared(context, conversation),
+          if (onSendFiles != null) ...<Widget>[
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 36,
+              child: FilledButton(
+                onPressed: onSendFiles,
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: Text(
+                  '给 ${conversation?.peerAlias ?? '对方'} 发文件',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
+          if (conversation != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => _confirmDelete(context, state, alias),
+                style: TextButton.styleFrom(
+                  foregroundColor: WispColors.dangerOf(context),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  '删除这段对话',
+                  style: TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    AppState state,
+    String alias,
+  ) async {
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('删除这段对话？'),
+        content: Text('会删掉和 $alias 的全部聊天记录，不影响任何文件。'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: WispColors.dangerOf(context),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    state.deleteConversation(peerKey);
+    if (context.mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
   Widget _shared(BuildContext context, Conversation? conversation) {

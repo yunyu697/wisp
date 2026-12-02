@@ -31,7 +31,7 @@ void main() {
         ),
       );
 
-  testWidgets('桌面窄窗口点开会话，左侧导航仍然常驻',
+  testWidgets('桌面窄窗口（<900）落到单栏：底栏常驻，点开是壳内聊天',
       (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     tester.view.physicalSize = const Size(800, 900);
@@ -62,15 +62,20 @@ void main() {
 
     await tester.pumpWidget(host(const HomeShell(), state));
     await tester.pumpAndSettle();
-    expect(find.byType(WispNavRail), findsOneWidget);
-    expect(find.byType(WispBottomNav), findsNothing);
+    // 合同断点 900：不足 900 收成单栏 + 底栏，导航不再常驻。
+    expect(find.byType(WispNavRail), findsNothing);
+    expect(find.byType(WispBottomNav), findsOneWidget);
 
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
 
-    expect(find.byType(WispNavRail), findsOneWidget);
     expect(find.byType(ChatPage), findsOneWidget);
-    expect(find.byType(WispBottomNav), findsNothing);
+    expect(find.byType(WispBottomNav), findsOneWidget);
+    // 返回键回到列表，不是整页 pop。
+    await tester.tap(find.byTooltip('返回会话列表'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPage), findsNothing);
+    expect(find.byType(WispBottomNav), findsOneWidget);
     // 必须在测试体里还原：放到 addTearDown 会在 foundation 不变量检查之后。
     debugDefaultTargetPlatformOverride = null;
   });

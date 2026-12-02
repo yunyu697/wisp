@@ -1,0 +1,4386 @@
+{
+  "schemaVersion": 1,
+  "project": "wisp",
+  "product": "Wisp",
+  "skin": "hig",
+  "standard": "DPP-1.0 v1.2.1",
+  "platform": "flutter-desktop",
+  "contractVersion": "1.0.0",
+  "frozenAt": "2026-12-02",
+  "design": {
+    "file": "design/prototype/Wisp 主壳交互稿.html",
+    "viewport": [
+      1440,
+      900
+    ],
+    "sha256": "efd6605a31a177bcd5e4465b5d49dba3118ac4ec05b5ed6ad7bb5db5b06853b2",
+    "root": "#app",
+    "measure": "headless chromium, deviceScaleFactor=1, scrollbars hidden"
+  },
+  "states": [
+    {
+      "key": "1440-light",
+      "viewport": [
+        1440,
+        900
+      ],
+      "query": "",
+      "theme": "light",
+      "nav": "messages"
+    },
+    {
+      "key": "1440-dark",
+      "viewport": [
+        1440,
+        900
+      ],
+      "query": "&theme=dark",
+      "theme": "dark",
+      "nav": "messages"
+    },
+    {
+      "key": "1100-light",
+      "viewport": [
+        1100,
+        900
+      ],
+      "query": "",
+      "theme": "light",
+      "nav": "messages"
+    },
+    {
+      "key": "900-light",
+      "viewport": [
+        900,
+        900
+      ],
+      "query": "",
+      "theme": "light",
+      "nav": "messages"
+    },
+    {
+      "key": "420-list",
+      "viewport": [
+        420,
+        900
+      ],
+      "query": "",
+      "theme": "light",
+      "nav": "messages"
+    },
+    {
+      "key": "420-chat",
+      "viewport": [
+        420,
+        900
+      ],
+      "query": "&chat=1",
+      "theme": "light",
+      "nav": "messages"
+    }
+  ],
+  "breakpoints": [
+    {
+      "min": 1200,
+      "layout": "three-column",
+      "columns": [
+        "rail 72",
+        "list 320",
+        "chat minmax(0,1fr)",
+        "inspector 280"
+      ],
+      "chatMin": 480,
+      "inspector": "docked",
+      "tabbar": false
+    },
+    {
+      "min": 900,
+      "max": 1199,
+      "layout": "two-column",
+      "columns": [
+        "rail 72",
+        "list 320",
+        "chat minmax(0,1fr)"
+      ],
+      "chatMin": 480,
+      "inspector": "overlay-right 320",
+      "tabbar": false
+    },
+    {
+      "min": 0,
+      "max": 899,
+      "layout": "single-column",
+      "columns": [
+        "list | chat",
+        "tabbar 56"
+      ],
+      "chatMin": 0,
+      "inspector": "overlay-right min(340, 92vw)",
+      "tabbar": true
+    }
+  ],
+  "themes": {
+    "hig": {
+      "light": {
+        "colors": {
+          "bg": "#F7F6F2",
+          "surface": "#FFFFFF",
+          "surface2": "#EDEBE4",
+          "text": "#17191A",
+          "text2": "#6B7170",
+          "line": "#E5E2DA",
+          "accent": "#0E7C86",
+          "onAccent": "#FFFFFF",
+          "success": "#2E9E52",
+          "warn": "#B26A00",
+          "danger": "#C7362C"
+        },
+        "sizes": {
+          "rail": 72,
+          "list": 320,
+          "inspector": 280,
+          "chatMin": 480,
+          "row": 56,
+          "rowCompact": 44,
+          "head": 56
+        },
+        "radii": {
+          "control": 8,
+          "card": 12,
+          "sheet": 18,
+          "pill": 999
+        },
+        "space": {
+          "inline": 4,
+          "control": 8,
+          "field": 12,
+          "block": 16,
+          "region": 24,
+          "page": 32
+        },
+        "type": {
+          "title": {
+            "size": 22,
+            "weight": 700,
+            "lineHeight": 28
+          },
+          "heading": {
+            "size": 17,
+            "weight": 600,
+            "lineHeight": 24
+          },
+          "body": {
+            "size": 14,
+            "weight": 400,
+            "lineHeight": 20
+          },
+          "bodyStrong": {
+            "size": 14,
+            "weight": 600,
+            "lineHeight": 20
+          },
+          "small": {
+            "size": 12.5,
+            "weight": 400,
+            "lineHeight": 18
+          },
+          "label": {
+            "size": 12,
+            "weight": 600,
+            "lineHeight": 16
+          }
+        }
+      },
+      "dark": {
+        "colors": {
+          "bg": "#0A0F10",
+          "surface": "#111A1B",
+          "surface2": "#192526",
+          "text": "#F0F5F5",
+          "text2": "#93A5A6",
+          "line": "#233032",
+          "accent": "#4FD3D2",
+          "onAccent": "#062022",
+          "success": "#4ED27A",
+          "warn": "#FFB340",
+          "danger": "#FF6B61"
+        },
+        "sizes": {
+          "rail": 72,
+          "list": 320,
+          "inspector": 280,
+          "chatMin": 480,
+          "row": 56,
+          "rowCompact": 44,
+          "head": 56
+        },
+        "radii": {
+          "control": 8,
+          "card": 12,
+          "sheet": 18,
+          "pill": 999
+        },
+        "space": {
+          "inline": 4,
+          "control": 8,
+          "field": 12,
+          "block": 16,
+          "region": 24,
+          "page": 32
+        },
+        "type": {
+          "title": {
+            "size": 22,
+            "weight": 700,
+            "lineHeight": 28
+          },
+          "heading": {
+            "size": 17,
+            "weight": 600,
+            "lineHeight": 24
+          },
+          "body": {
+            "size": 14,
+            "weight": 400,
+            "lineHeight": 20
+          },
+          "bodyStrong": {
+            "size": 14,
+            "weight": 600,
+            "lineHeight": 20
+          },
+          "small": {
+            "size": 12.5,
+            "weight": 400,
+            "lineHeight": 18
+          },
+          "label": {
+            "size": 12,
+            "weight": 600,
+            "lineHeight": 16
+          }
+        }
+      }
+    }
+  },
+  "structure": {
+    "shell": {
+      "order": [
+        "rail",
+        "main",
+        "inspector"
+      ],
+      "rail": {
+        "width": 72,
+        "items": [
+          "会话",
+          "联系人",
+          "文件",
+          "设置"
+        ],
+        "item": 48,
+        "brand": 36,
+        "footer": "在线状态"
+      },
+      "mainViews": [
+        "messages",
+        "contacts",
+        "files",
+        "settings"
+      ],
+      "inspectorVisibleOn": [
+        "messages"
+      ],
+      "inspectorRule": "≥1200 常驻；900–1199 浮层 320；<900 右侧抽屉 min(340,92vw)。同一时刻只允许一个资料入口。"
+    },
+    "messages": {
+      "columns": [
+        "list 320",
+        "chat 1fr"
+      ],
+      "list": {
+        "header": "标题 会话 + 新建（44 热区）",
+        "search": "34 高，所有宽度常驻",
+        "groups": [
+          "保留",
+          "未保留",
+          "已归档（折叠）"
+        ],
+        "groupOrder": "保留内部置顶优先，其余按最近时间",
+        "row": "56 高，整行可点，行尾 28×28 ⋯ 常显于悬停/选中/聚焦",
+        "unread": "18 高，主色实心"
+      },
+      "chat": {
+        "header": "返回（<900）· 头像 28 · 名称 + 状态 pill · 搜索/资料/更多 各 44",
+        "messages": "日期分隔；气泡最大 min(520, 78%)；入左出右；连续文件合并为单卡多行",
+        "transfer": "会话内单条横幅，宽 ≤520，居中；取消为文字按钮",
+        "composer": "附件 44 · 文本域 34–120 · 发送 36；提示行仅聚焦时有意义，不常驻快捷键"
+      }
+    },
+    "contacts": {
+      "sections": [
+        "附近设备（虚线卡，未入簿）",
+        "保留",
+        "未保留",
+        "已归档"
+      ],
+      "row": "56 高，整行可点；右侧 发消息 chip + ⋯",
+      "noAlphabetIndex": true,
+      "sort": "置顶优先，其余按最近互动"
+    },
+    "files": {
+      "filters": [
+        "全部",
+        "发送",
+        "接收"
+      ],
+      "row": "图标 40 · 文件名 · 来源/去向 · 大小与时间右对齐"
+    },
+    "settings": {
+      "categories": [
+        "本机",
+        "网络",
+        "接收",
+        "外观",
+        "系统",
+        "关于"
+      ],
+      "layout": "≥900 左侧 210 分类 + 右侧详情；<900 横向分类条 + 详情",
+      "row": "56 高；标签 14/500，说明 11/400；控件右对齐",
+      "groups": "每组一张卡，组间 16；组内以 1px line 分隔"
+    },
+    "sheets": {
+      "send": {
+        "width": 560,
+        "radius": 18,
+        "padding": 24,
+        "sections": [
+          "内容",
+          "发给谁"
+        ],
+        "targetRow": 52
+      },
+      "incoming": {
+        "width": 460,
+        "radius": 18,
+        "padding": 24,
+        "buttons": [
+          "拒绝",
+          "接收"
+        ]
+      }
+    },
+    "terms": {
+      "reject": "拒绝",
+      "contactStates": [
+        "已保留",
+        "未保留",
+        "已归档"
+      ],
+      "nearby": "附近设备",
+      "forbidden": [
+        "忽略",
+        "临时会话",
+        "最近会话"
+      ]
+    }
+  },
+  "components": {
+    "iconButton": {
+      "size": 44,
+      "radius": 8,
+      "icon": 18
+    },
+    "primaryButton": {
+      "height": 36,
+      "radius": 8,
+      "fontSize": 12.5,
+      "fontWeight": 600,
+      "paddingX": 12
+    },
+    "sheetButton": {
+      "height": 44,
+      "radius": 8
+    },
+    "searchField": {
+      "height": 34,
+      "radius": 8,
+      "fontSize": 12.5,
+      "iconInset": 10
+    },
+    "listRow": {
+      "height": 56,
+      "radius": 12,
+      "paddingX": 12,
+      "gap": 12,
+      "avatar": 36
+    },
+    "contactRow": {
+      "height": 56,
+      "paddingX": 12,
+      "gap": 12,
+      "chipHeight": 28
+    },
+    "settingsRow": {
+      "height": 56,
+      "paddingX": 16,
+      "gap": 16
+    },
+    "switch": {
+      "width": 42,
+      "height": 26,
+      "thumb": 20,
+      "radius": 999
+    },
+    "segmented": {
+      "height": 28,
+      "radius": 7,
+      "trackRadius": 9,
+      "padding": 3
+    },
+    "chatBubble": {
+      "maxWidth": 520,
+      "maxWidthPercent": 78,
+      "radius": 14,
+      "tailRadius": 5,
+      "padding": [
+        9,
+        12
+      ]
+    },
+    "composer": {
+      "textareaMin": 34,
+      "textareaMax": 120,
+      "send": 36,
+      "boxRadius": 14
+    },
+    "tabbar": {
+      "height": 56,
+      "items": 4,
+      "icon": 20
+    },
+    "inspector": {
+      "width": 280,
+      "padding": 16,
+      "avatar": 56
+    }
+  },
+  "mapping": [
+    {
+      "contract": "shell.rail",
+      "flutter": "lib/ui/shell/home_shell.dart",
+      "note": "NavigationRail 宽 72；图标 48 热区；底部状态点"
+    },
+    {
+      "contract": "breakpoints",
+      "flutter": "lib/ui/responsive.dart",
+      "note": "新增 kThreeColumnMinWidth=1200；isWideLayout 改按宽度，不再桌面恒 true"
+    },
+    {
+      "contract": "messages.list",
+      "flutter": "lib/ui/pages/messages_page.dart",
+      "note": "分组读 contact.state；search 常驻；行尾 ⋯ 接 pinContact"
+    },
+    {
+      "contract": "messages.chat",
+      "flutter": "lib/ui/pages/chat_page.dart",
+      "note": "头部资料入口按宽度决定 docked/overlay"
+    },
+    {
+      "contract": "inspector",
+      "flutter": "lib/ui/widgets/contact_inspector.dart",
+      "note": "宽 280；≥1200 docked，以下浮层"
+    },
+    {
+      "contract": "send",
+      "flutter": "lib/ui/pages/send_page.dart",
+      "note": "删除 messages_page 内 _DevicePicker，统一目标列表"
+    },
+    {
+      "contract": "settings",
+      "flutter": "lib/ui/pages/settings_page.dart",
+      "note": "210 分类 + 详情；接收组合并为单卡；TLS 三态"
+    },
+    {
+      "contract": "theme",
+      "flutter": "lib/core/design/app_colors.dart / app_theme.dart",
+      "note": "令牌以 design/flutter/wisp_tokens.dart 为准，禁止另写色值"
+    }
+  ],
+  "gate": {
+    "geometryTolerancePx": 2,
+    "radiusTolerancePx": 0.5,
+    "paddingTolerancePx": 1,
+    "colorComposite": "opaque",
+    "failOnMissingSelector": true,
+    "failOnShaMismatch": true,
+    "behavior": {
+      "selftest": "?selftest=1",
+      "cases": 15,
+      "viewport": [
+        1440,
+        900
+      ]
+    }
+  },
+  "render": {
+    "1440-light": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "theme": "light",
+      "nav": "messages",
+      "chatOpen": false,
+      "boxes": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 72,
+          "h": 900
+        },
+        "main": {
+          "x": 72,
+          "y": 0,
+          "w": 1088,
+          "h": 900
+        },
+        "list": {
+          "x": 72,
+          "y": 0,
+          "w": 320,
+          "h": 900
+        },
+        "paneHead": {
+          "x": 72,
+          "y": 0,
+          "w": 319,
+          "h": 56
+        },
+        "search": {
+          "x": 88,
+          "y": 56,
+          "w": 287,
+          "h": 34
+        },
+        "row": {
+          "x": 80,
+          "y": 131.4,
+          "w": 303,
+          "h": 56.4
+        },
+        "avatar": {
+          "x": 92,
+          "y": 141.6,
+          "w": 36,
+          "h": 36
+        },
+        "chat": {
+          "x": 392,
+          "y": 0,
+          "w": 768,
+          "h": 900
+        },
+        "chatHead": {
+          "x": 392,
+          "y": 0,
+          "w": 768,
+          "h": 56
+        },
+        "chatAvatar": {
+          "x": 404,
+          "y": 13.5,
+          "w": 28,
+          "h": 28
+        },
+        "msgs": {
+          "x": 392,
+          "y": 56,
+          "w": 768,
+          "h": 745.1
+        },
+        "bubbleIn": {
+          "x": 440,
+          "y": 111.9,
+          "w": 166,
+          "h": 41
+        },
+        "bubbleOut": {
+          "x": 976,
+          "y": 183.4,
+          "w": 136,
+          "h": 39
+        },
+        "fileStack": {
+          "x": 892,
+          "y": 324.4,
+          "w": 220,
+          "h": 166
+        },
+        "transfer": {
+          "x": 516,
+          "y": 520.9,
+          "w": 520,
+          "h": 42.1
+        },
+        "composer": {
+          "x": 392,
+          "y": 801.1,
+          "w": 768,
+          "h": 98.9
+        },
+        "composerBox": {
+          "x": 416,
+          "y": 810.1,
+          "w": 720,
+          "h": 56
+        },
+        "input": {
+          "x": 471,
+          "y": 826.1,
+          "w": 618,
+          "h": 34
+        },
+        "sendBtn": {
+          "x": 1093,
+          "y": 824.1,
+          "w": 36,
+          "h": 36
+        },
+        "inspector": {
+          "x": 1160,
+          "y": 0,
+          "w": 280,
+          "h": 900
+        },
+        "tabbar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "pageHead": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "wrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "settingsBody": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "cat": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "srow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "chip": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "btnPrimary": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "ghostRow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      },
+      "styles": {
+        "app": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "rail": {
+          "bg": "color(srgb 1 1 1 / 0.72)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            0,
+            12,
+            0
+          ],
+          "borderTop": 0
+        },
+        "main": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "list": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "paneHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            0,
+            16
+          ],
+          "borderTop": 0
+        },
+        "search": {
+          "bg": "rgb(237, 235, 228)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 400,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            32
+          ],
+          "borderTop": 1
+        },
+        "row": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        },
+        "avatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 50,
+          "fontSize": 13,
+          "fontWeight": 600,
+          "lineHeight": 18.85,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chat": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chatHead": {
+          "bg": "color(srgb 1 1 1 / 0.82)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "chatAvatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 11,
+          "fontWeight": 600,
+          "lineHeight": 15.95,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "msgs": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            48,
+            16,
+            48
+          ],
+          "borderTop": 0
+        },
+        "bubbleIn": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 1
+        },
+        "bubbleOut": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 0
+        },
+        "fileStack": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 1
+        },
+        "transfer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            10,
+            12,
+            10,
+            12
+          ],
+          "borderTop": 1
+        },
+        "composer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            24,
+            12,
+            24
+          ],
+          "borderTop": 1
+        },
+        "composerBox": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            5,
+            6,
+            5,
+            6
+          ],
+          "borderTop": 1
+        },
+        "input": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20,
+          "padding": [
+            7,
+            4,
+            7,
+            4
+          ],
+          "borderTop": 0
+        },
+        "sendBtn": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 10,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            1,
+            6,
+            1,
+            6
+          ],
+          "borderTop": 0
+        },
+        "inspector": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "borderTop": 0
+        },
+        "tabbar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "pageHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            24,
+            8,
+            24
+          ],
+          "borderTop": 0
+        },
+        "wrap": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            24,
+            32,
+            24
+          ],
+          "borderTop": 0
+        },
+        "settingsBody": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            24,
+            32,
+            24
+          ],
+          "borderTop": 0
+        },
+        "cat": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "srow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            16,
+            12,
+            16
+          ],
+          "borderTop": 0
+        },
+        "chip": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 999,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            10,
+            0,
+            10
+          ],
+          "borderTop": 1
+        },
+        "btnPrimary": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 1
+        },
+        "ghostRow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        }
+      }
+    },
+    "1440-dark": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "theme": "dark",
+      "nav": "messages",
+      "chatOpen": false,
+      "boxes": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 72,
+          "h": 900
+        },
+        "main": {
+          "x": 72,
+          "y": 0,
+          "w": 1088,
+          "h": 900
+        },
+        "list": {
+          "x": 72,
+          "y": 0,
+          "w": 320,
+          "h": 900
+        },
+        "paneHead": {
+          "x": 72,
+          "y": 0,
+          "w": 319,
+          "h": 56
+        },
+        "search": {
+          "x": 88,
+          "y": 56,
+          "w": 287,
+          "h": 34
+        },
+        "row": {
+          "x": 80,
+          "y": 131.4,
+          "w": 303,
+          "h": 56.4
+        },
+        "avatar": {
+          "x": 92,
+          "y": 141.6,
+          "w": 36,
+          "h": 36
+        },
+        "chat": {
+          "x": 392,
+          "y": 0,
+          "w": 768,
+          "h": 900
+        },
+        "chatHead": {
+          "x": 392,
+          "y": 0,
+          "w": 768,
+          "h": 56
+        },
+        "chatAvatar": {
+          "x": 404,
+          "y": 13.5,
+          "w": 28,
+          "h": 28
+        },
+        "msgs": {
+          "x": 392,
+          "y": 56,
+          "w": 768,
+          "h": 745.1
+        },
+        "bubbleIn": {
+          "x": 440,
+          "y": 111.9,
+          "w": 166,
+          "h": 41
+        },
+        "bubbleOut": {
+          "x": 976,
+          "y": 183.4,
+          "w": 136,
+          "h": 39
+        },
+        "fileStack": {
+          "x": 892,
+          "y": 324.4,
+          "w": 220,
+          "h": 166
+        },
+        "transfer": {
+          "x": 516,
+          "y": 520.9,
+          "w": 520,
+          "h": 42.1
+        },
+        "composer": {
+          "x": 392,
+          "y": 801.1,
+          "w": 768,
+          "h": 98.9
+        },
+        "composerBox": {
+          "x": 416,
+          "y": 810.1,
+          "w": 720,
+          "h": 56
+        },
+        "input": {
+          "x": 471,
+          "y": 826.1,
+          "w": 618,
+          "h": 34
+        },
+        "sendBtn": {
+          "x": 1093,
+          "y": 824.1,
+          "w": 36,
+          "h": 36
+        },
+        "inspector": {
+          "x": 1160,
+          "y": 0,
+          "w": 280,
+          "h": 900
+        },
+        "tabbar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "pageHead": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "wrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "settingsBody": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "cat": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "srow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "chip": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "btnPrimary": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "ghostRow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      },
+      "styles": {
+        "app": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "rail": {
+          "bg": "color(srgb 0.0666667 0.101961 0.105882 / 0.72)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            0,
+            12,
+            0
+          ],
+          "borderTop": 0
+        },
+        "main": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "list": {
+          "bg": "rgb(17, 26, 27)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "paneHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            0,
+            16
+          ],
+          "borderTop": 0
+        },
+        "search": {
+          "bg": "rgb(25, 37, 38)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 400,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            32
+          ],
+          "borderTop": 1
+        },
+        "row": {
+          "bg": "rgba(79, 211, 210, 0.14)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        },
+        "avatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 50,
+          "fontSize": 13,
+          "fontWeight": 600,
+          "lineHeight": 18.85,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chat": {
+          "bg": "rgb(10, 15, 16)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chatHead": {
+          "bg": "color(srgb 0.0666667 0.101961 0.105882 / 0.82)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "chatAvatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 11,
+          "fontWeight": 600,
+          "lineHeight": 15.95,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "msgs": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            48,
+            16,
+            48
+          ],
+          "borderTop": 0
+        },
+        "bubbleIn": {
+          "bg": "rgb(17, 26, 27)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 1
+        },
+        "bubbleOut": {
+          "bg": "rgb(79, 211, 210)",
+          "color": "rgb(6, 32, 34)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 0
+        },
+        "fileStack": {
+          "bg": "rgb(17, 26, 27)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 1
+        },
+        "transfer": {
+          "bg": "rgb(17, 26, 27)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            10,
+            12,
+            10,
+            12
+          ],
+          "borderTop": 1
+        },
+        "composer": {
+          "bg": "rgb(17, 26, 27)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            24,
+            12,
+            24
+          ],
+          "borderTop": 1
+        },
+        "composerBox": {
+          "bg": "rgb(10, 15, 16)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            5,
+            6,
+            5,
+            6
+          ],
+          "borderTop": 1
+        },
+        "input": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20,
+          "padding": [
+            7,
+            4,
+            7,
+            4
+          ],
+          "borderTop": 0
+        },
+        "sendBtn": {
+          "bg": "rgb(79, 211, 210)",
+          "color": "rgb(6, 32, 34)",
+          "radius": 10,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            1,
+            6,
+            1,
+            6
+          ],
+          "borderTop": 0
+        },
+        "inspector": {
+          "bg": "rgb(17, 26, 27)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "borderTop": 0
+        },
+        "tabbar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "pageHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            24,
+            8,
+            24
+          ],
+          "borderTop": 0
+        },
+        "wrap": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            24,
+            32,
+            24
+          ],
+          "borderTop": 0
+        },
+        "settingsBody": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            24,
+            32,
+            24
+          ],
+          "borderTop": 0
+        },
+        "cat": {
+          "bg": "rgba(79, 211, 210, 0.14)",
+          "color": "rgb(79, 211, 210)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "srow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            16,
+            12,
+            16
+          ],
+          "borderTop": 0
+        },
+        "chip": {
+          "bg": "rgb(17, 26, 27)",
+          "color": "rgb(79, 211, 210)",
+          "radius": 999,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            10,
+            0,
+            10
+          ],
+          "borderTop": 1
+        },
+        "btnPrimary": {
+          "bg": "rgb(79, 211, 210)",
+          "color": "rgb(6, 32, 34)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 1
+        },
+        "ghostRow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(240, 245, 245)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        }
+      }
+    },
+    "1100-light": {
+      "viewport": [
+        1100,
+        900
+      ],
+      "theme": "light",
+      "nav": "messages",
+      "chatOpen": false,
+      "boxes": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 1100,
+          "h": 900
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 72,
+          "h": 900
+        },
+        "main": {
+          "x": 72,
+          "y": 0,
+          "w": 1028,
+          "h": 900
+        },
+        "list": {
+          "x": 72,
+          "y": 0,
+          "w": 320,
+          "h": 900
+        },
+        "paneHead": {
+          "x": 72,
+          "y": 0,
+          "w": 319,
+          "h": 56
+        },
+        "search": {
+          "x": 88,
+          "y": 56,
+          "w": 287,
+          "h": 34
+        },
+        "row": {
+          "x": 80,
+          "y": 131.4,
+          "w": 303,
+          "h": 56.4
+        },
+        "avatar": {
+          "x": 92,
+          "y": 141.6,
+          "w": 36,
+          "h": 36
+        },
+        "chat": {
+          "x": 392,
+          "y": 0,
+          "w": 708,
+          "h": 900
+        },
+        "chatHead": {
+          "x": 392,
+          "y": 0,
+          "w": 708,
+          "h": 56
+        },
+        "chatAvatar": {
+          "x": 404,
+          "y": 13.5,
+          "w": 28,
+          "h": 28
+        },
+        "msgs": {
+          "x": 392,
+          "y": 56,
+          "w": 708,
+          "h": 745.1
+        },
+        "bubbleIn": {
+          "x": 436,
+          "y": 111.9,
+          "w": 166,
+          "h": 41
+        },
+        "bubbleOut": {
+          "x": 920,
+          "y": 183.4,
+          "w": 136,
+          "h": 39
+        },
+        "fileStack": {
+          "x": 836,
+          "y": 324.4,
+          "w": 220,
+          "h": 166
+        },
+        "transfer": {
+          "x": 486,
+          "y": 520.9,
+          "w": 520,
+          "h": 42.1
+        },
+        "composer": {
+          "x": 392,
+          "y": 801.1,
+          "w": 708,
+          "h": 98.9
+        },
+        "composerBox": {
+          "x": 416,
+          "y": 810.1,
+          "w": 660,
+          "h": 56
+        },
+        "input": {
+          "x": 471,
+          "y": 826.1,
+          "w": 558,
+          "h": 34
+        },
+        "sendBtn": {
+          "x": 1033,
+          "y": 824.1,
+          "w": 36,
+          "h": 36
+        },
+        "inspector": {
+          "x": 1116,
+          "y": 0,
+          "w": 320,
+          "h": 900
+        },
+        "tabbar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "pageHead": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "wrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "settingsBody": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "cat": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "srow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "chip": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "btnPrimary": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "ghostRow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      },
+      "styles": {
+        "app": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "rail": {
+          "bg": "color(srgb 1 1 1 / 0.72)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            0,
+            12,
+            0
+          ],
+          "borderTop": 0
+        },
+        "main": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "list": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "paneHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            0,
+            16
+          ],
+          "borderTop": 0
+        },
+        "search": {
+          "bg": "rgb(237, 235, 228)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 400,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            32
+          ],
+          "borderTop": 1
+        },
+        "row": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        },
+        "avatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 50,
+          "fontSize": 13,
+          "fontWeight": 600,
+          "lineHeight": 18.85,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chat": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chatHead": {
+          "bg": "color(srgb 1 1 1 / 0.82)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "chatAvatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 11,
+          "fontWeight": 600,
+          "lineHeight": 15.95,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "msgs": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            44,
+            16,
+            44
+          ],
+          "borderTop": 0
+        },
+        "bubbleIn": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 1
+        },
+        "bubbleOut": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 0
+        },
+        "fileStack": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 1
+        },
+        "transfer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            10,
+            12,
+            10,
+            12
+          ],
+          "borderTop": 1
+        },
+        "composer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            24,
+            12,
+            24
+          ],
+          "borderTop": 1
+        },
+        "composerBox": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            5,
+            6,
+            5,
+            6
+          ],
+          "borderTop": 1
+        },
+        "input": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20,
+          "padding": [
+            7,
+            4,
+            7,
+            4
+          ],
+          "borderTop": 0
+        },
+        "sendBtn": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 10,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            1,
+            6,
+            1,
+            6
+          ],
+          "borderTop": 0
+        },
+        "inspector": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "borderTop": 0
+        },
+        "tabbar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "pageHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            24,
+            8,
+            24
+          ],
+          "borderTop": 0
+        },
+        "wrap": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            24,
+            32,
+            24
+          ],
+          "borderTop": 0
+        },
+        "settingsBody": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            24,
+            32,
+            24
+          ],
+          "borderTop": 0
+        },
+        "cat": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "srow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            16,
+            12,
+            16
+          ],
+          "borderTop": 0
+        },
+        "chip": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 999,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            10,
+            0,
+            10
+          ],
+          "borderTop": 1
+        },
+        "btnPrimary": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 1
+        },
+        "ghostRow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        }
+      }
+    },
+    "900-light": {
+      "viewport": [
+        900,
+        900
+      ],
+      "theme": "light",
+      "nav": "messages",
+      "chatOpen": false,
+      "boxes": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 900,
+          "h": 900
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 72,
+          "h": 900
+        },
+        "main": {
+          "x": 72,
+          "y": 0,
+          "w": 828,
+          "h": 900
+        },
+        "list": {
+          "x": 72,
+          "y": 0,
+          "w": 320,
+          "h": 900
+        },
+        "paneHead": {
+          "x": 72,
+          "y": 0,
+          "w": 319,
+          "h": 56
+        },
+        "search": {
+          "x": 88,
+          "y": 56,
+          "w": 287,
+          "h": 34
+        },
+        "row": {
+          "x": 80,
+          "y": 131.4,
+          "w": 303,
+          "h": 56.4
+        },
+        "avatar": {
+          "x": 92,
+          "y": 141.6,
+          "w": 36,
+          "h": 36
+        },
+        "chat": {
+          "x": 392,
+          "y": 0,
+          "w": 508,
+          "h": 900
+        },
+        "chatHead": {
+          "x": 392,
+          "y": 0,
+          "w": 508,
+          "h": 56
+        },
+        "chatAvatar": {
+          "x": 404,
+          "y": 13.5,
+          "w": 28,
+          "h": 28
+        },
+        "msgs": {
+          "x": 392,
+          "y": 56,
+          "w": 508,
+          "h": 745.1
+        },
+        "bubbleIn": {
+          "x": 428,
+          "y": 111.9,
+          "w": 166,
+          "h": 41
+        },
+        "bubbleOut": {
+          "x": 728,
+          "y": 183.4,
+          "w": 136,
+          "h": 39
+        },
+        "fileStack": {
+          "x": 644,
+          "y": 324.4,
+          "w": 220,
+          "h": 166
+        },
+        "transfer": {
+          "x": 428,
+          "y": 520.9,
+          "w": 436,
+          "h": 42.1
+        },
+        "composer": {
+          "x": 392,
+          "y": 801.1,
+          "w": 508,
+          "h": 98.9
+        },
+        "composerBox": {
+          "x": 416,
+          "y": 810.1,
+          "w": 460,
+          "h": 56
+        },
+        "input": {
+          "x": 471,
+          "y": 826.1,
+          "w": 358,
+          "h": 34
+        },
+        "sendBtn": {
+          "x": 833,
+          "y": 824.1,
+          "w": 36,
+          "h": 36
+        },
+        "inspector": {
+          "x": 916,
+          "y": 0,
+          "w": 320,
+          "h": 900
+        },
+        "tabbar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "pageHead": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "wrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "settingsBody": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "cat": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "srow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "chip": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "btnPrimary": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "ghostRow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      },
+      "styles": {
+        "app": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "rail": {
+          "bg": "color(srgb 1 1 1 / 0.72)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            0,
+            12,
+            0
+          ],
+          "borderTop": 0
+        },
+        "main": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "list": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "paneHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            0,
+            16
+          ],
+          "borderTop": 0
+        },
+        "search": {
+          "bg": "rgb(237, 235, 228)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 400,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            32
+          ],
+          "borderTop": 1
+        },
+        "row": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        },
+        "avatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 50,
+          "fontSize": 13,
+          "fontWeight": 600,
+          "lineHeight": 18.85,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chat": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chatHead": {
+          "bg": "color(srgb 1 1 1 / 0.82)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "chatAvatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 11,
+          "fontWeight": 600,
+          "lineHeight": 15.95,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "msgs": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            36,
+            16,
+            36
+          ],
+          "borderTop": 0
+        },
+        "bubbleIn": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 1
+        },
+        "bubbleOut": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 0
+        },
+        "fileStack": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 1
+        },
+        "transfer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            10,
+            12,
+            10,
+            12
+          ],
+          "borderTop": 1
+        },
+        "composer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            24,
+            12,
+            24
+          ],
+          "borderTop": 1
+        },
+        "composerBox": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            5,
+            6,
+            5,
+            6
+          ],
+          "borderTop": 1
+        },
+        "input": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20,
+          "padding": [
+            7,
+            4,
+            7,
+            4
+          ],
+          "borderTop": 0
+        },
+        "sendBtn": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 10,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            1,
+            6,
+            1,
+            6
+          ],
+          "borderTop": 0
+        },
+        "inspector": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "borderTop": 0
+        },
+        "tabbar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "pageHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            24,
+            8,
+            24
+          ],
+          "borderTop": 0
+        },
+        "wrap": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            24,
+            32,
+            24
+          ],
+          "borderTop": 0
+        },
+        "settingsBody": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            24,
+            32,
+            24
+          ],
+          "borderTop": 0
+        },
+        "cat": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "srow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            16,
+            12,
+            16
+          ],
+          "borderTop": 0
+        },
+        "chip": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 999,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            10,
+            0,
+            10
+          ],
+          "borderTop": 1
+        },
+        "btnPrimary": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 1
+        },
+        "ghostRow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        }
+      }
+    },
+    "420-list": {
+      "viewport": [
+        420,
+        900
+      ],
+      "theme": "light",
+      "nav": "messages",
+      "chatOpen": false,
+      "boxes": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 420,
+          "h": 900
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 420,
+          "h": 844
+        },
+        "list": {
+          "x": 0,
+          "y": 0,
+          "w": 420,
+          "h": 844
+        },
+        "paneHead": {
+          "x": 0,
+          "y": 0,
+          "w": 420,
+          "h": 56
+        },
+        "search": {
+          "x": 16,
+          "y": 56,
+          "w": 388,
+          "h": 34
+        },
+        "row": {
+          "x": 8,
+          "y": 131.4,
+          "w": 404,
+          "h": 56.4
+        },
+        "avatar": {
+          "x": 20,
+          "y": 141.6,
+          "w": 36,
+          "h": 36
+        },
+        "chat": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "chatHead": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "chatAvatar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "msgs": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "bubbleIn": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "bubbleOut": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "fileStack": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "transfer": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "composer": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "composerBox": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "input": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "sendBtn": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "inspector": {
+          "x": 437,
+          "y": 0,
+          "w": 340,
+          "h": 900
+        },
+        "tabbar": {
+          "x": 0,
+          "y": 844,
+          "w": 420,
+          "h": 56
+        },
+        "pageHead": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "wrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "settingsBody": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "cat": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "srow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "chip": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "btnPrimary": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "ghostRow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      },
+      "styles": {
+        "app": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            56,
+            0
+          ],
+          "borderTop": 0
+        },
+        "rail": {
+          "bg": "color(srgb 1 1 1 / 0.72)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            0,
+            12,
+            0
+          ],
+          "borderTop": 0
+        },
+        "main": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "list": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "paneHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            0,
+            16
+          ],
+          "borderTop": 0
+        },
+        "search": {
+          "bg": "rgb(237, 235, 228)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 400,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            32
+          ],
+          "borderTop": 1
+        },
+        "row": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        },
+        "avatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 50,
+          "fontSize": 13,
+          "fontWeight": 600,
+          "lineHeight": 18.85,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chat": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chatHead": {
+          "bg": "color(srgb 1 1 1 / 0.82)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            6,
+            0,
+            6
+          ],
+          "borderTop": 0
+        },
+        "chatAvatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 11,
+          "fontWeight": 600,
+          "lineHeight": 15.95,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "msgs": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            12,
+            16,
+            12
+          ],
+          "borderTop": 0
+        },
+        "bubbleIn": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 1
+        },
+        "bubbleOut": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 0
+        },
+        "fileStack": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 1
+        },
+        "transfer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            10,
+            12,
+            10,
+            12
+          ],
+          "borderTop": 1
+        },
+        "composer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12.6,
+            12,
+            12.6
+          ],
+          "borderTop": 1
+        },
+        "composerBox": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            5,
+            6,
+            5,
+            6
+          ],
+          "borderTop": 1
+        },
+        "input": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20,
+          "padding": [
+            7,
+            4,
+            7,
+            4
+          ],
+          "borderTop": 0
+        },
+        "sendBtn": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 10,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            1,
+            6,
+            1,
+            6
+          ],
+          "borderTop": 0
+        },
+        "inspector": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "borderTop": 0
+        },
+        "tabbar": {
+          "bg": "color(srgb 1 1 1 / 0.88)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 1
+        },
+        "pageHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            16,
+            4,
+            16
+          ],
+          "borderTop": 0
+        },
+        "wrap": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            32,
+            16
+          ],
+          "borderTop": 0
+        },
+        "settingsBody": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            32,
+            16
+          ],
+          "borderTop": 0
+        },
+        "cat": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "srow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            16,
+            12,
+            16
+          ],
+          "borderTop": 0
+        },
+        "chip": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 999,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            10,
+            0,
+            10
+          ],
+          "borderTop": 1
+        },
+        "btnPrimary": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 1
+        },
+        "ghostRow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        }
+      }
+    },
+    "420-chat": {
+      "viewport": [
+        420,
+        900
+      ],
+      "theme": "light",
+      "nav": "messages",
+      "chatOpen": true,
+      "boxes": {
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 420,
+          "h": 900
+        },
+        "rail": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "main": {
+          "x": 0,
+          "y": 0,
+          "w": 420,
+          "h": 844
+        },
+        "list": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "paneHead": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "search": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "row": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "avatar": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "chat": {
+          "x": 0,
+          "y": 0,
+          "w": 420,
+          "h": 844
+        },
+        "chatHead": {
+          "x": 0,
+          "y": 0,
+          "w": 420,
+          "h": 56
+        },
+        "chatAvatar": {
+          "x": 52,
+          "y": 13.5,
+          "w": 28,
+          "h": 28
+        },
+        "msgs": {
+          "x": 0,
+          "y": 56,
+          "w": 420,
+          "h": 711
+        },
+        "bubbleIn": {
+          "x": 12,
+          "y": 111.9,
+          "w": 142.8,
+          "h": 62
+        },
+        "bubbleOut": {
+          "x": 272,
+          "y": 204.4,
+          "w": 117,
+          "h": 60
+        },
+        "fileStack": {
+          "x": 188,
+          "y": 387.4,
+          "w": 220,
+          "h": 166
+        },
+        "transfer": {
+          "x": 12,
+          "y": 583.9,
+          "w": 396,
+          "h": 42.1
+        },
+        "composer": {
+          "x": 0,
+          "y": 767,
+          "w": 420,
+          "h": 77
+        },
+        "composerBox": {
+          "x": 12.6,
+          "y": 776,
+          "w": 394.8,
+          "h": 56
+        },
+        "input": {
+          "x": 67.6,
+          "y": 792,
+          "w": 292.8,
+          "h": 34
+        },
+        "sendBtn": {
+          "x": 364.4,
+          "y": 790,
+          "w": 36,
+          "h": 36
+        },
+        "inspector": {
+          "x": 437,
+          "y": 0,
+          "w": 340,
+          "h": 900
+        },
+        "tabbar": {
+          "x": 0,
+          "y": 844,
+          "w": 420,
+          "h": 56
+        },
+        "pageHead": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "wrap": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "settingsBody": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "cat": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "srow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "chip": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "btnPrimary": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "ghostRow": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      },
+      "styles": {
+        "app": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            56,
+            0
+          ],
+          "borderTop": 0
+        },
+        "rail": {
+          "bg": "color(srgb 1 1 1 / 0.72)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            0,
+            12,
+            0
+          ],
+          "borderTop": 0
+        },
+        "main": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "list": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "paneHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            0,
+            16
+          ],
+          "borderTop": 0
+        },
+        "search": {
+          "bg": "rgb(237, 235, 228)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 400,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            32
+          ],
+          "borderTop": 1
+        },
+        "row": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        },
+        "avatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 50,
+          "fontSize": 13,
+          "fontWeight": 600,
+          "lineHeight": 18.85,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chat": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "chatHead": {
+          "bg": "color(srgb 1 1 1 / 0.82)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            6,
+            0,
+            6
+          ],
+          "borderTop": 0
+        },
+        "chatAvatar": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 11,
+          "fontWeight": 600,
+          "lineHeight": 15.95,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 0
+        },
+        "msgs": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            12,
+            16,
+            12
+          ],
+          "borderTop": 0
+        },
+        "bubbleIn": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 1
+        },
+        "bubbleOut": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 21,
+          "padding": [
+            9,
+            12,
+            9,
+            12
+          ],
+          "borderTop": 0
+        },
+        "fileStack": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 1
+        },
+        "transfer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 12,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            10,
+            12,
+            10,
+            12
+          ],
+          "borderTop": 1
+        },
+        "composer": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12.6,
+            12,
+            12.6
+          ],
+          "borderTop": 1
+        },
+        "composerBox": {
+          "bg": "rgb(247, 246, 242)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 14,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            5,
+            6,
+            5,
+            6
+          ],
+          "borderTop": 1
+        },
+        "input": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20,
+          "padding": [
+            7,
+            4,
+            7,
+            4
+          ],
+          "borderTop": 0
+        },
+        "sendBtn": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 10,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            1,
+            6,
+            1,
+            6
+          ],
+          "borderTop": 0
+        },
+        "inspector": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "borderTop": 0
+        },
+        "tabbar": {
+          "bg": "color(srgb 1 1 1 / 0.88)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "borderTop": 1
+        },
+        "pageHead": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            16,
+            4,
+            16
+          ],
+          "borderTop": 0
+        },
+        "wrap": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            32,
+            16
+          ],
+          "borderTop": 0
+        },
+        "settingsBody": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            0,
+            16,
+            32,
+            16
+          ],
+          "borderTop": 0
+        },
+        "cat": {
+          "bg": "rgba(14, 124, 134, 0.1)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 0
+        },
+        "srow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            12,
+            16,
+            12,
+            16
+          ],
+          "borderTop": 0
+        },
+        "chip": {
+          "bg": "rgb(255, 255, 255)",
+          "color": "rgb(14, 124, 134)",
+          "radius": 999,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            10,
+            0,
+            10
+          ],
+          "borderTop": 1
+        },
+        "btnPrimary": {
+          "bg": "rgb(14, 124, 134)",
+          "color": "rgb(255, 255, 255)",
+          "radius": 8,
+          "fontSize": 12.5,
+          "fontWeight": 600,
+          "lineHeight": 18.125,
+          "padding": [
+            0,
+            12,
+            0,
+            12
+          ],
+          "borderTop": 1
+        },
+        "ghostRow": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(23, 25, 26)",
+          "radius": 0,
+          "fontSize": 14,
+          "fontWeight": 400,
+          "lineHeight": 20.3,
+          "padding": [
+            8,
+            12,
+            8,
+            12
+          ],
+          "borderTop": 0
+        }
+      }
+    }
+  }
+}

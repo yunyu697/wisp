@@ -20,14 +20,30 @@ import '../widgets/update_sheet.dart';
 import '../widgets/wisp_card.dart';
 
 /// 设置页：分组克制，每一项都能一眼看懂"改了会发生什么"。
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final AppState state = context.watch<AppState>();
+  State<SettingsPage> createState() => _SettingsPageState();
 
-    return CustomScrollView(
+  static const List<String> categories = <String>[
+    '本机',
+    '网络',
+    '接收',
+    '外观',
+    '系统',
+    '关于',
+  ];
+
+  Widget _buildPage(
+    BuildContext context,
+    AppState state,
+    int selected,
+    ValueChanged<int> onPick,
+    List<GlobalKey> keys,
+  ) {
+    final List<Widget> groups = _buildGroups(context, state);
+    final Widget content = CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: <Widget>[
         SliverToBoxAdapter(
@@ -52,34 +68,21 @@ class SettingsPage extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
           sliver: SliverToBoxAdapter(
-            // 设计稿 02 的页面结构：左侧主区放全部分组，右侧固定 276px
-            // 放「当前生效范围 / 状态如何判定」两张说明卡；窄屏退化为
-            // 单列，说明卡挪到分组后面。
-            child: isWideLayout(context)
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: _buildGroups(context, state),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      SizedBox(
-                        width: 276,
-                        child: _sideColumn(context, state),
-                      ),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      ..._buildGroups(context, state),
-                      const SizedBox(height: 20),
-                      _sideColumn(context, state),
-                    ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (int i = 0; i < groups.length; i++)
+                  KeyedSubtree(
+                    key: i < keys.length ? keys[i] : null,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: groups[i],
+                    ),
                   ),
+                const SizedBox(height: 4),
+                _sideColumn(context, state),
+              ],
+            ),
           ),
         ),
         SliverToBoxAdapter(
@@ -87,7 +90,7 @@ class SettingsPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 110),
             child: Center(
               child: Text(
-                'Wisp 不联网、不上传、不收集任何数据。\n文件只在你和对面之间流动。',
+                'Wisp 不联网、不上传、不收集任何数据。\n文件只在你和你对面之间流动。',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.7),
               ),
@@ -96,7 +99,141 @@ class SettingsPage extends StatelessWidget {
         ),
       ],
     );
+
+    if (!isWideLayout(context)) {
+      return Column(
+        children: <Widget>[
+          SizedBox(
+            height: 52,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              itemCount: categories.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (BuildContext context, int index) {
+                final bool active = selected == index;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    onPick(index);
+                    final BuildContext? target = index < keys.length
+                        ? keys[index].currentContext
+                        : null;
+                    if (target != null) {
+                      Scrollable.ensureVisible(
+                        target,
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        alignment: 0.02,
+                      );
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? WispColors.accent(context).withValues(alpha: 0.12)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      categories[index],
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                        color: active
+                            ? WispColors.accent(context)
+                            : WispColors.secondaryText(context),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Expanded(child: content),
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SizedBox(
+          width: 210,
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 20, 8, 20),
+            itemCount: categories.length,
+            itemBuilder: (BuildContext context, int index) {
+              final bool active = selected == index;
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    onPick(index);
+                    final BuildContext? target = index < keys.length
+                        ? keys[index].currentContext
+                        : null;
+                    if (target != null) {
+                      Scrollable.ensureVisible(
+                        target,
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        alignment: 0.02,
+                      );
+                    }
+                  },
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.centerLeft,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? WispColors.accent(context).withValues(alpha: 0.10)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      categories[index],
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                        color: active
+                            ? WispColors.accent(context)
+                            : WispColors.text(context),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Expanded(child: content),
+      ],
+    );
   }
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  int _selected = 0;
+  final List<GlobalKey> _keys =
+      List<GlobalKey>.generate(SettingsPage.categories.length, (_) => GlobalKey());
+
+  @override
+  Widget build(BuildContext context) {
+    final AppState state = context.watch<AppState>();
+    return widget._buildPage(
+      context,
+      state,
+      _selected,
+      (int index) => setState(() => _selected = index),
+      _keys,
+    );
+  }
+}
 
   /// 所有设置分组。抽成列表是为了横屏时按两列重排，竖屏时保持单列。
   List<Widget> _buildGroups(BuildContext context, AppState state) {
@@ -108,6 +245,16 @@ class SettingsPage extends StatelessWidget {
                     icon: Icons.badge_outlined,
                     title: '设备名称',
                     value: state.settings.alias,
+                    trailing: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        '修改',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: WispColors.accent(context),
+                        ),
+                      ),
+                    ),
                     onTap: () => _editAlias(context, state),
                   ),
                   _SettingRow(
@@ -209,6 +356,7 @@ class SettingsPage extends StatelessWidget {
                 title: '外观',
                 children: <Widget>[
                   _ThemeSelector(state: state),
+                  _DensitySelector(state: state),
                 ],
               ),
               _Group(
@@ -370,14 +518,14 @@ class SettingsPage extends StatelessWidget {
   }
 
   /// 发现状态的一句话结论。区分三种情况：组播没加入 / 加入了但没收到任何包 / 正常。
-  static String _discoveryValue(AppState state) {
+String _discoveryValue(AppState state) {
     if (!state.multicastAvailable) return '仅扫描';
     final DateTime? peer = state.discoveryLastPeerAt;
     if (peer == null) return '组播已加入 · 暂无广播';
     return '组播 · ${_clock(peer)} 收到广播';
   }
 
-  static String _discoveryHint(AppState state) {
+String _discoveryHint(AppState state) {
     final DateTime? sent = state.discoveryLastAnnounceAt;
     final String send = sent == null ? '广播尚未发出' : '最近广播 ${_clock(sent)}';
     if (!state.multicastAvailable) {
@@ -389,12 +537,12 @@ class SettingsPage extends StatelessWidget {
     return '$send。对方搜不到你时，检查防火墙是否放行 UDP 53317。';
   }
 
-  static String _clock(DateTime t) =>
+String _clock(DateTime t) =>
       '${t.hour.toString().padLeft(2, '0')}:'
       '${t.minute.toString().padLeft(2, '0')}:'
       '${t.second.toString().padLeft(2, '0')}';
 
-  static String _serviceSubtitle(AppState state) {
+String _serviceSubtitle(AppState state) {
     switch (state.serviceStatus) {
       case 2:
         return '已安装并运行：应用被误关或崩溃时自动拉起，开机自动恢复';
@@ -407,7 +555,7 @@ class SettingsPage extends StatelessWidget {
 
   /// 加密状态的一句话结论：证书在不在、现在到底走没走 TLS。
   /// 不能把"开关打开"当成"已加密"——证书加载失败时开关是开的、链路仍是明文。
-  static String _tlsSubtitle(AppState state) {
+String _tlsSubtitle(AppState state) {
     final String? fp = state.certFingerprint;
     if (fp == null) return '未找到证书，当前走明文 HTTP';
     final String short = fp.split(':').take(4).join(':');
@@ -460,7 +608,7 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  static String _interfaceLabel(AppState state) {    final String? id = state.settings.networkInterface;
+String _interfaceLabel(AppState state) {    final String? id = state.settings.networkInterface;
     if (id == null || id.isEmpty) return '自动';
     for (final NetworkInterfaceInfo info in state.interfaces) {
       if (info.id == id) return info.name;
@@ -468,13 +616,13 @@ class SettingsPage extends StatelessWidget {
     return '自动';
   }
 
-  static String _shortFingerprint(String fingerprint) {
+String _shortFingerprint(String fingerprint) {
     if (fingerprint.length <= 16) return fingerprint.toUpperCase();
     return '${fingerprint.substring(0, 8)}…${fingerprint.substring(fingerprint.length - 4)}'.toUpperCase();
   }
 
   /// 页头副标题里的当前策略一句话（设计稿 02 文案）。
-  static String _policyLabel(ReceivePolicy policy) {
+String _policyLabel(ReceivePolicy policy) {
     switch (policy) {
       case ReceivePolicy.ask:
         return '每次询问';
@@ -1472,7 +1620,7 @@ class SettingsPage extends StatelessWidget {
   }
 
   /// 白名单行里的 fingerprint 短码：前 8 位大写 + …。
-  static String _trustedShortCode(String fingerprint) {
+String _trustedShortCode(String fingerprint) {
     if (fingerprint.isEmpty) return '—';
     final String head = fingerprint.length <= 8
         ? fingerprint.toUpperCase()
@@ -1481,14 +1629,14 @@ class SettingsPage extends StatelessWidget {
   }
 
   /// 把 [WispProtocol.maxAutoAcceptBytes] 格式化成「2 GB」这类文案。
-  static String _bytesLabel(int bytes) {
+String _bytesLabel(int bytes) {
     const int gb = 1024 * 1024 * 1024;
     if (bytes >= gb && bytes % gb == 0) return '${bytes ~/ gb} GB';
     if (bytes >= gb) return '${(bytes / gb).toStringAsFixed(1)} GB';
     return '${bytes ~/ (1024 * 1024)} MB';
   }
 
-  static void _toast(BuildContext context, String message) {
+void _toast(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -1545,7 +1693,6 @@ class SettingsPage extends StatelessWidget {
       }
     }
   }
-}
 
 class _DiscoveryModeSelector extends StatelessWidget {
   const _DiscoveryModeSelector({required this.state});
@@ -1616,6 +1763,96 @@ class _DiscoveryModeSelector extends StatelessWidget {
                             fontSize: 13,
                             fontWeight: mode == option ? FontWeight.w600 : FontWeight.w500,
                             color: mode == option
+                                ? WispColors.accent(context)
+                                : WispColors.secondaryText(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DensitySelector extends StatelessWidget {
+  const _DensitySelector({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final WispDensity density = state.settings.density;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.view_agenda_outlined,
+                  size: 18, color: WispColors.secondaryText(context)),
+              const SizedBox(width: 10),
+              Text('列表密度', style: Theme.of(context).textTheme.bodyLarge),
+              const Spacer(),
+              Text(
+                density == WispDensity.compact ? '44 行高' : '56 行高',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: WispColors.surfaceAlt(context),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: <Widget>[
+                for (final MapEntry<String, WispDensity> entry
+                    in const <String, WispDensity>{
+                  '舒适': WispDensity.comfortable,
+                  '紧凑': WispDensity.compact,
+                }.entries)
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        state.setDensity(entry.value);
+                      },
+                      child: AnimatedContainer(
+                        duration: WispMotion.base,
+                        curve: WispMotion.enter,
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          color: density == entry.value
+                              ? WispColors.surface(context)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(11),
+                          boxShadow: density == entry.value
+                              ? <BoxShadow>[
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.06),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Text(
+                          entry.key,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: density == entry.value
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: density == entry.value
                                 ? WispColors.accent(context)
                                 : WispColors.secondaryText(context),
                           ),

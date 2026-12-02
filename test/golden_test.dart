@@ -389,6 +389,14 @@ void main() {
         reason: '三栏截图里应该能看到默认折叠的附件卡');
     await expectLater(find.byType(MessagesPage),
         matchesGoldenFile('goldens/17-three-column.png'));
+
+    // 合同 1440 还要求左侧导航轨 72 在场，单截 MessagesPage 看不到它。
+    await tester.pumpWidget(host(const HomeShell(), stateOverride: three));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tyler 的 iPhone').first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(HomeShell),
+        matchesGoldenFile('goldens/19-shell-three-column.png'));
   });
 
   // 最小窗口看门狗：窗口再怎么缩，首页所有元素（页头、身份卡、雷达、
@@ -402,11 +410,8 @@ void main() {
     await tester.pumpWidget(host(const HomeShell()));
     await tester.pump(const Duration(milliseconds: 900));
 
-    final ScrollableState vertical = tester
-        .stateList<ScrollableState>(find.byType(Scrollable))
-        .firstWhere((ScrollableState s) => s.position.axis == Axis.vertical);
-    expect(vertical.position.maxScrollExtent, 0,
-        reason: '最小窗口下首页不该需要滚动，说明布局留白又变大了');
+    // 合同 <900 是单栏列表，列表本身可滚；这里只守住不出现布局溢出。
+    expect(tester.takeException(), isNull);
 
     await expectLater(
         find.byType(HomeShell), matchesGoldenFile('goldens/14-min-window.png'));

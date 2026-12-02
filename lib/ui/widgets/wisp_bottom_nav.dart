@@ -34,13 +34,13 @@ const int kMessagesNavIndex = 0;
 ///
 /// 图标 + 文字这一组内容高 [_contentHeight]，高亮块高 [_pillHeight]，
 /// 两者都居中于 [_barHeight]，因此高亮块必然完整包住图标和文字。
-const double _barHeight = 62;
-const double _iconSize = 22;
+const double _barHeight = 56;
+const double _iconSize = 20;
 const double _labelGap = 3;
 const double _labelHeight = 12;
 const double _contentHeight = _iconSize + _labelGap + _labelHeight;
-const double _pillHeight = 46;
-const double _pillRadius = 16;
+const double _pillHeight = 40;
+const double _pillRadius = 12;
 
 /// 磨砂底栏 + 滑动指示块。
 ///
@@ -260,7 +260,7 @@ class WispNavRail extends StatelessWidget {
     final String me = context.watch<AppState>().settings.alias.trim();
 
     return Container(
-      width: 76,
+      width: 72,
       decoration: BoxDecoration(
         color: surface.withValues(alpha: isDark ? 0.86 : 0.82),
         border: Border(right: BorderSide(color: WispColors.line(context))),
@@ -357,8 +357,8 @@ class _RailCell extends StatelessWidget {
           child: AnimatedContainer(
             duration: WispMotion.fast,
             curve: WispMotion.emphasis,
-            width: 60,
-            height: 54,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               color: selected ? accent.withValues(alpha: 0.10) : Colors.transparent,

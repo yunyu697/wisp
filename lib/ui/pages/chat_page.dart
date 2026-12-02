@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/t1_icons.dart';
+import '../../core/design/wisp_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/open_file.dart';
 import '../../core/utils/pickers.dart';
@@ -18,9 +19,9 @@ import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../flows/send_flow.dart';
 import '../widgets/attachment_bundle.dart';
+import '../widgets/contact_inspector.dart';
 import '../widgets/device_sheets.dart';
 import '../widgets/device_tile.dart';
-import '../widgets/gradient_button.dart';
 import '../widgets/transfer_banner.dart';
 import 'transfer_page.dart';
 
@@ -51,14 +52,18 @@ class ChatPage extends StatefulWidget {
     super.key,
     required this.peerKey,
     this.embedded = false,
+    this.showBack = false,
     this.onClose,
   });
 
   final String peerKey;
 
-  /// true = 嵌在分栏主场的消息流里：不包 Scaffold、不显示返回键。
-  /// 窄屏仍走 MaterialPageRoute，保持「退出会话 = pop」的语义。
+  /// true = 嵌在分栏主场的消息流里：不包 Scaffold。
   final bool embedded;
+
+  /// <900 单栏里聊天占满宽度，头部左侧给一个返回键回到列表；
+  /// ≥900 两栏时不显示（列表一直在）。
+  final bool showBack;
 
   /// 三栏里点「关闭会话」：清空选中态，下次进来默认折叠。
   final VoidCallback? onClose;
@@ -348,7 +353,10 @@ class _ChatPageState extends State<ChatPage> {
         _composer(context, state, device),
       ],
     );
-    if (widget.embedded) return body;
+    // 嵌进壳里时外面不再有 Scaffold，补一层 Material，否则输入框拿不到墨水层。
+    if (widget.embedded) {
+      return Material(color: Theme.of(context).scaffoldBackgroundColor, child: body);
+    }
     return Scaffold(body: body);
   }
 
@@ -369,11 +377,14 @@ class _ChatPageState extends State<ChatPage> {
       ),
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 6, 8, 8),
-          child: _searching
-              ? _searchBar(context, conversation)
-              : _titleRow(context, state, conversation, device),
+        child: SizedBox(
+          height: WispMetrics.head,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 8, 0),
+            child: _searching
+                ? _searchBar(context, conversation)
+                : _titleRow(context, state, conversation, device),
+          ),
         ),
       ),
     );
@@ -396,18 +407,24 @@ class _ChatPageState extends State<ChatPage> {
 
     return Row(
       children: <Widget>[
-        if (!widget.embedded)
+        if (widget.showBack || !widget.embedded)
           IconButton(
             tooltip: '返回会话列表',
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back_rounded, size: 22),
+            onPressed: () {
+              if (widget.onClose != null) {
+                widget.onClose!.call();
+              } else {
+                Navigator.of(context).maybePop();
+              }
+            },
+            icon: const Icon(Icons.arrow_back_rounded, size: 20),
             color: WispColors.secondaryText(context),
           )
         else
           const SizedBox(width: 4),
         DeviceAvatar(
           kind: device?.kind ?? contact?.kind ?? DeviceKind.unknown,
-          size: 34,
+          size: 32,
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -449,7 +466,7 @@ class _ChatPageState extends State<ChatPage> {
         _HeaderAction(
           icon: Icons.people_alt_outlined,
           tooltip: '联系人资料',
-          onTap: () => _showProfile(state, conversation, device),
+          onTap: () => _showInspector(state),
         ),
         const SizedBox(width: 6),
         _moreMenu(context, state, device),
@@ -565,123 +582,38 @@ class _ChatPageState extends State<ChatPage> {
     }).toList();
   }
 
-  /// 联系人资料：在线离线都能看，在线才给「发文件」。
-  Future<void> _showProfile(
-    AppState state,
-    Conversation? conversation,
-    WispDevice? device,
-  ) {
-    final Contact? contact = state.contactOf(widget.peerKey);
-    final String alias = conversation?.peerAlias ?? contact?.alias ?? '未知设备';
-    final String fingerprint = contact?.id ?? device?.fingerprint ?? '';
-    final bool trusted = fingerprint.trim().isNotEmpty &&
-        state.settings.trustedFingerprints.contains(fingerprint);
-    final String status = device == null
-        ? '不在线 · 等它重新出现在附近'
-        : '在线 · ${device.modelLabel} · ${device.ip}';
-
+  /// 资料：全应用唯一入口。≥1200 由会话页常驻，这里在窄窗口用右侧
+  /// 浮层呈现同一份 [ContactInspector]（宽 320、圆角 18），不再是另一套资料卡。
+  Future<void> _showInspector(AppState state) {
+    final Conversation fallback =
+        Conversation(peerKey: widget.peerKey, peerAlias: '', peerIp: '');
+    final WispDevice? device = state.deviceForConversation(
+      state.conversationOf(widget.peerKey) ?? fallback,
+    );
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: WispColors.surface(context),
-      constraints: const BoxConstraints(maxWidth: 480),
-      // 默认弹层最高只到屏高 9/16，资料卡有五六行 + 两个按钮，会被压到只剩
-      // 滚动条；放开高度后仍受下面的 82% 限高与 SingleChildScrollView 兜底。
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      constraints: const BoxConstraints(maxWidth: 360),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(WispMetrics.radiusSheet),
       ),
-      // 矮窗口（800×600 或手机横屏）里内容会超过弹层高度，底部「删除」会被
-      // 挤出屏幕点不到。限高 + 可滚动，别让按钮够不着。
       builder: (BuildContext sheetContext) => ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.82,
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              DeviceAvatar(
-                kind: device?.kind ?? contact?.kind ?? DeviceKind.unknown,
-                size: 62,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                alias,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(sheetContext).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(status, style: Theme.of(sheetContext).textTheme.bodySmall),
-              const SizedBox(height: 18),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  color: WispColors.surfaceAlt(sheetContext),
-                  border: Border.all(color: WispColors.line(sheetContext)),
-                ),
-                child: Column(
-                  children: <Widget>[
-                    _ProfileRow(
-                      label: '稳定标识',
-                      value: fingerprint.isEmpty
-                          ? '未识别'
-                          : device?.shortFingerprint ?? _shortId(fingerprint),
-                    ),
-                    const SizedBox(height: 10),
-                    // 以前这里只有一行只读的「已开启 / 未开启」，设成免问得退回
-                    // 设置页手动加设备。常传的就那几台，开关放这儿才顺手。
-                    _TrustToggle(
-                      fingerprint: fingerprint,
-                      initial: trusted,
-                    ),
-                    if (device != null) ...<Widget>[
-                      const SizedBox(height: 10),
-                      _ProfileRow(label: '协议版本', value: device.version),
-                      const SizedBox(height: 10),
-                      _ProfileRow(
-                        label: '传输加密',
-                        value: device.https ? '已开启' : '未开启',
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              if (device != null)
-                GradientButton(
-                  label: '给 ${conversation?.peerAlias ?? '这台设备'} 发文件',
-                  t1Icon: const WispT1Icon(T1Glyph.send, size: 19),
-                  onPressed: () async {
-                    Navigator.of(sheetContext).pop();
-                    await startSendFlow(context, state, device);
-                  },
-                ),
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: () {
+        child: ContactInspector(
+          peerKey: widget.peerKey,
+          // 离线只读历史，不给发送入口。
+          onSendFiles: device == null
+              ? null
+              : () async {
                   Navigator.of(sheetContext).pop();
-                  _confirmDelete(state);
+                  await startSendFlow(context, state, device);
                 },
-                child: const Text(
-                  '删除这段对话',
-                  style: TextStyle(color: WispColors.danger, fontSize: 13),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
-  }
-
-  /// 指纹只展示前 8 位：64 位十六进制在一行里既读不出也记不住。
-  String _shortId(String fingerprint) {
-    final String flat = fingerprint.replaceAll(':', '').toUpperCase();
-    return flat.length <= 8 ? flat : flat.substring(0, 8);
   }
 
   Widget _messageList(
@@ -818,10 +750,9 @@ class _ChatPageState extends State<ChatPage> {
     Conversation? conversation,
   ) {
     final bool outgoing = message.isOutgoing;
-    // 宽窗口上限 560：只按屏宽的 72% 算，2000px 的窗口上气泡会拉成一条
-    // 1400px 的长条，眼睛根本跟不上换行。
-    final double room = MediaQuery.sizeOf(context).width * 0.72;
-    final double maxWidth = room > 560 ? 560 : room;
+    // 合同：气泡最大 min(520, 78%)，连续文件合并为单卡多行。
+    final double room = MediaQuery.sizeOf(context).width * 0.78;
+    final double maxWidth = room > 520 ? 520 : room;
     final bool hasText = message.text.trim().isNotEmpty;
     final bool expanded = _expandedBundles.contains(message.id);
     final Color textColor = outgoing
@@ -863,8 +794,9 @@ class _ChatPageState extends State<ChatPage> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        gradient: outgoing ? WispColors.brandGradient : null,
-                        color: outgoing ? null : WispColors.surfaceAlt(context),
+                        color: outgoing
+                            ? WispColors.accent(context)
+                            : WispColors.surfaceAlt(context),
                         borderRadius: BorderRadius.only(
                           topLeft: const Radius.circular(18),
                           topRight: const Radius.circular(18),
@@ -875,7 +807,7 @@ class _ChatPageState extends State<ChatPage> {
                       child: Text(
                         message.text,
                         style: TextStyle(
-                            fontSize: 14.5, height: 1.45, color: textColor),
+                            fontSize: 14, height: 20 / 14, color: textColor),
                       ),
                     ),
                   ),
@@ -1295,20 +1227,6 @@ class _ChatPageState extends State<ChatPage> {
                   _sendButton(context, canSend),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: 6, left: 4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '「+」发文件 · 剪贴板图标发文字 · Ctrl + Enter 发送',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: WispColors.secondaryText(context)
-                          .withValues(alpha: 0.8),
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -1320,8 +1238,8 @@ class _ChatPageState extends State<ChatPage> {
     return GestureDetector(
       onTap: enabled ? _send : null,
       child: Container(
-        width: 44,
-        height: 44,
+        width: 36,
+        height: 36,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: enabled ? WispColors.brandGradient : null,
@@ -1330,7 +1248,7 @@ class _ChatPageState extends State<ChatPage> {
         // 渐变底上用浅描边版；禁用态降透明度而不是换回 Material 图标。
         child: WispT1Icon(
           T1Glyph.send,
-          size: 20,
+          size: 18,
           forceDark: true,
           opacity: enabled ? 1 : 0.38,
         ),
@@ -1348,13 +1266,13 @@ class _HeaderActionBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 34,
-      height: 34,
+      width: 44,
+      height: 44,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: WispColors.line(context)),
       ),
-      child: Icon(icon, size: 18, color: WispColors.secondaryText(context)),
+      child: Icon(icon, size: 20, color: WispColors.secondaryText(context)),
     );
   }
 }
@@ -1484,19 +1402,3 @@ class _TrustToggleState extends State<_TrustToggle> {
   }
 }
 
-class _ProfileRow extends StatelessWidget {
-  const _ProfileRow({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        const Spacer(),
-        Text(value, style: Theme.of(context).textTheme.bodyMedium),
-      ],
-    );
-  }
-}

@@ -127,7 +127,7 @@ void main() {
     expect(find.byType(ContactInspector), findsNothing);
   });
 
-  testWidgets('手机竖屏：全屏聊天 + 顶部返回键，返回回到会话列表',
+  testWidgets('手机竖屏：壳内聊天 + 顶部返回键 + 底栏常驻，返回回到会话列表',
       (WidgetTester tester) async {
     viewport(tester, const Size(390, 844));
     await tester.pumpWidget(host(stateWithChats()));
@@ -136,8 +136,10 @@ void main() {
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
 
-    expect(chatOf(tester).embedded, isFalse);
+    // 合同 420-chat：main 高 844 + 底栏 56，聊天在壳内换页而不是盖掉底栏。
+    expect(chatOf(tester).embedded, isTrue);
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    expect(find.byType(WispBottomNav), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
@@ -154,9 +156,10 @@ void main() {
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
 
-    expect(chatOf(tester).embedded, isFalse);
+    expect(chatOf(tester).embedded, isTrue);
     expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
     expect(find.text('搜索联系人、文件或内容'), findsNothing);
+    expect(find.byType(WispBottomNav), findsOneWidget);
   });
 
   /// 曾经的 bug：会话页是 fullBleed（PageView 直接挂 SafeArea 下），从它切

@@ -16,6 +16,10 @@ import 'update_service.dart';
 /// PIN / 用户名范围 / 证书指纹校验仍照常生效。
 enum ReceivePolicy { ask, trusted, all }
 
+/// 列表密度。舒适 56px 行高，紧凑 44px；只影响行高与列表内距，
+/// 不改字号与热区（`按合同 A-16`）。
+enum WispDensity { comfortable, compact }
+
 /// 可持久化的用户偏好。不可变对象，改动一律 copyWith 后整体落盘。
 @immutable
 class WispSettings {
@@ -31,6 +35,7 @@ class WispSettings {
     this.trustedFingerprints = const <String>[],
     this.saveDirectory,
     this.themeMode = ThemeMode.system,
+    this.density = WispDensity.comfortable,
     this.deviceKind = DeviceKind.desktop,
     this.username = '',
     this.port = 53317,
@@ -69,6 +74,10 @@ class WispSettings {
 
   final String? saveDirectory;
   final ThemeMode themeMode;
+  final WispDensity density;
+
+  /// 列表行高：舒适 56 / 紧凑 44（合同 row / rowCompact）。
+  double get rowHeight => density == WispDensity.compact ? 44 : 56;
   final DeviceKind deviceKind;
 
   /// 识别用户名。留空表示不设限，能发现局域网里所有设备；
@@ -161,6 +170,7 @@ class WispSettings {
     List<String>? trustedFingerprints,
     String? saveDirectory,
     ThemeMode? themeMode,
+    WispDensity? density,
     DeviceKind? deviceKind,
     String? username,
     int? port,
@@ -192,6 +202,7 @@ class WispSettings {
         trustedFingerprints: trustedFingerprints ?? this.trustedFingerprints,
         saveDirectory: saveDirectory ?? this.saveDirectory,
         themeMode: themeMode ?? this.themeMode,
+        density: density ?? this.density,
         deviceKind: deviceKind ?? this.deviceKind,
         username: username ?? this.username,
         port: port ?? this.port,
@@ -224,6 +235,7 @@ class WispSettings {
         'trustedFingerprints': trustedFingerprints,
         'saveDirectory': saveDirectory,
         'themeMode': themeMode.name,
+        'density': density.name,
         'deviceKind': deviceKind.name,
         'username': username,
         'port': port,
@@ -269,6 +281,10 @@ class WispSettings {
         themeMode: ThemeMode.values.firstWhere(
           (ThemeMode m) => m.name == json['themeMode'],
           orElse: () => ThemeMode.system,
+        ),
+        density: WispDensity.values.firstWhere(
+          (WispDensity d) => d.name == json['density'],
+          orElse: () => WispDensity.comfortable,
         ),
         deviceKind: DeviceKind.parse(json['deviceKind'] as String?),
         username: (json['username'] as String?) ?? '',

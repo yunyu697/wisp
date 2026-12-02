@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wisp 主壳交互稿 · Apple HIG</title>
+<style>
+/* ================= 令牌（唯一来源：本文件 :root，自检读同一份） ================= */
+:root{
+  --bg:#F7F6F2; --surface:#FFFFFF; --surface-2:#EDEBE4;
+  --text:#17191A; --text-2:#6B7170; --line:#E5E2DA;
+  --accent:#0E7C86; --accent-soft:rgba(14,124,134,.10); --on-accent:#FFFFFF;
+  --success:#2E9E52; --warn:#B26A00; --danger:#C7362C;
+  --rail:72px; --list:320px; --insp:280px; --chat-min:480px;
+  --row:56px; --row-compact:44px; --head:56px;
+  --r-ctrl:8px; --r-card:12px; --r-sheet:18px; --r-pill:999px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --fs-title:22px; --fs-head:17px; --fs-body:14px; --fs-small:12.5px; --fs-label:12px;
+  --shadow:0 8px 24px rgba(0,0,0,.12);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html[data-theme="dark"]{
+  --bg:#0A0F10; --surface:#111A1B; --surface-2:#192526;
+  --text:#F0F5F5; --text-2:#93A5A6; --line:#233032;
+  --accent:#4FD3D2; --accent-soft:rgba(79,211,210,.14); --on-accent:#062022;
+  --success:#4ED27A; --warn:#FFB340; --danger:#FF6B61;
+  --shadow:0 8px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:var(--fs-body);line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+::selection{background:var(--accent-soft)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+
+.app{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--insp);height:100vh;overflow:hidden}
+.app.no-insp{grid-template-columns:var(--rail) minmax(0,1fr)}
+main{min-width:0;display:flex;flex-direction:column;overflow:hidden}
+
+/* ================= 导航轨 ================= */
+.rail{display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);padding:var(--sp-3) 0;background:color-mix(in srgb,var(--surface) 72%,transparent);backdrop-filter:blur(20px);border-right:1px solid var(--line);z-index:30}
+.brand{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#0E7C86,#23A2A9);color:#fff;font-weight:700;display:grid;place-items:center;margin-bottom:var(--sp-3);font-size:15px;letter-spacing:.5px}
+.navbtn{width:48px;height:48px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);position:relative}
+.navbtn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.navbtn:hover{background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text)}
+.navbtn.active{background:var(--accent-soft);color:var(--accent)}
+.navbtn .dot{position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--text-2)}
+.live{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px color-mix(in srgb,var(--success) 18%,transparent)}
+.tooltip{position:absolute;left:56px;top:50%;transform:translateY(-50%) scale(.96);background:var(--text);color:var(--bg);font-size:var(--fs-label);padding:4px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.12s;z-index:60}
+.navbtn:hover .tooltip,.icon:hover .tooltip{opacity:1;transform:translateY(-50%) scale(1)}
+
+/* ================= 会话列表 ================= */
+.messages{display:grid;grid-template-columns:var(--list) minmax(0,1fr);height:100%;min-height:0}
+.list-pane{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--surface)}
+.pane-head{height:var(--head);display:flex;align-items:center;justify-content:space-between;padding:0 var(--sp-4)}
+.pane-head h1{font-size:var(--fs-title);font-weight:700;letter-spacing:-.3px;margin:0}
+.head-actions{display:flex;gap:var(--sp-1)}
+.icon{width:44px;height:44px;border-radius:var(--r-ctrl);display:grid;place-items:center;color:var(--text-2);position:relative;flex:none}
+.icon:hover{background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text)}
+.icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.search{padding:0 var(--sp-4) var(--sp-2)}
+.search input{width:100%;height:34px;border-radius:var(--r-ctrl);border:1px solid transparent;background:var(--surface-2);padding:0 var(--sp-3) 0 32px;font-size:var(--fs-small);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%236B7170' stroke-width='1.8'><circle cx='6' cy='6' r='4.5'/><path d='M9.5 9.5L13 13'/></svg>");background-repeat:no-repeat;background-position:10px center}
+.search input::placeholder{color:var(--text-2)}
+.list-scroll{flex:1;overflow:auto;padding:0 var(--sp-2) var(--sp-4);min-height:0}
+.group-head{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-3) var(--sp-1);font-size:var(--fs-label);font-weight:600;color:var(--text-2);position:sticky;top:0;background:var(--surface);z-index:2}
+.group-head .count{margin-left:auto;font-weight:500;color:var(--text-2)}
+.group-head .hint{font-weight:400;color:var(--text-2);opacity:.85}
+.group-head button{display:flex;align-items:center;gap:2px;color:var(--text-2);font-size:var(--fs-label);padding:2px 4px;border-radius:4px}
+.group-head button:hover{background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text)}
+.row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:var(--sp-3);align-items:center;min-height:var(--row);padding:8px var(--sp-3);border-radius:var(--r-card);cursor:pointer;position:relative}
+.row:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
+.row.selected{background:var(--accent-soft)}
+.row.selected::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--accent)}
+.row.archived{opacity:.62}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:600;flex:none;position:relative}
+.avatar.lg{width:56px;height:56px;border-radius:14px;font-size:20px}
+.avatar.sm{width:28px;height:28px;font-size:11px;border-radius:8px}
+.avatar.dev{background:linear-gradient(135deg,#5C6670,#8A949C)}
+.avatar.ph{background:linear-gradient(135deg,#0E7C86,#23A2A9)}
+.avatar.pc{background:linear-gradient(135deg,#2E6B7A,#4E9AA8)}
+.avatar .presence{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:var(--success);border:2px solid var(--surface)}
+.avatar .presence.off{background:var(--text-2)}
+.row-main{min-width:0}
+.row-name{display:flex;align-items:center;gap:6px;font-size:var(--fs-body);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{font-size:var(--fs-small);color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.row-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:var(--text-2)}
+.unread{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:600;display:grid;place-items:center}
+.pill{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:var(--r-pill);font-size:10px;font-weight:500;border:1px solid var(--line);color:var(--text-2);background:var(--surface)}
+.pill.kept{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent);background:var(--accent-soft)}
+.pill.arch{color:var(--text-2)}
+.row-menu{opacity:0;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--text-2)}
+.row:hover .row-menu,.row.selected .row-menu,.row-menu:focus-visible{opacity:1}
+.row-menu:hover{background:color-mix(in srgb,var(--text) 10%,transparent)}
+.empty{padding:var(--sp-6) var(--sp-4);text-align:center;color:var(--text-2);font-size:var(--fs-small)}
+.empty b{display:block;color:var(--text);font-size:var(--fs-body);margin-bottom:4px}
+
+/* ================= 聊天 ================= */
+.chat-pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.chat-head{height:var(--head);flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-3);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(16px)}
+.chat-head .back{display:none}
+.peer{display:flex;align-items:center;gap:var(--sp-2);min-width:0;flex:1}
+.peer .who{min-width:0}
+.peer .name{display:flex;align-items:center;gap:6px;font-size:var(--fs-body);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peer .sub{font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-actions{display:flex;gap:2px;flex:none}
+.msgs{flex:1;overflow:auto;padding:var(--sp-4) clamp(16px,4vw,48px) var(--sp-4);min-height:0}
+.day{text-align:center;font-size:11px;color:var(--text-2);margin:var(--sp-3) 0}
+.msg{display:flex;gap:var(--sp-2);margin-bottom:var(--sp-3);max-width:100%}
+.msg>div{min-width:0;max-width:min(520px,78%)}
+.msg.in{justify-content:flex-start}
+.msg.out{justify-content:flex-end}
+.bubble{max-width:100%;width:fit-content;padding:9px 12px;border-radius:14px;font-size:var(--fs-body);line-height:1.5;word-break:break-word}
+.msg.in .bubble{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.out .bubble{background:var(--accent);color:var(--on-accent);border-bottom-right-radius:5px}
+.msg-time{font-size:10px;color:var(--text-2);margin-top:4px;text-align:right}
+.msg.in .msg-time{text-align:left}
+.filecard{display:flex;align-items:center;gap:var(--sp-3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:10px var(--sp-3);max-width:340px}
+.filecard.stack{display:block;padding:0;min-width:220px}
+.filecard .frow{display:flex;align-items:center;gap:var(--sp-3);padding:9px var(--sp-3)}
+.filecard .frow+.frow{border-top:1px solid var(--line)}
+.filecard .fi{width:36px;height:36px;border-radius:9px;background:var(--surface-2);display:grid;place-items:center;font-size:15px;flex:none}
+.filecard .fname{font-size:var(--fs-small);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filecard .fsize{font-size:11px;color:var(--text-2)}
+.transfer{margin:0 auto var(--sp-3);max-width:520px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-card);padding:10px var(--sp-3);display:flex;align-items:center;gap:var(--sp-3)}
+.transfer .bar{flex:1;height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden}
+.transfer .bar i{display:block;height:100%;width:38%;background:var(--accent);border-radius:2px}
+.transfer .t{font-size:var(--fs-small)}
+.transfer .eta{font-size:11px;color:var(--text-2)}
+.transfer button{font-size:var(--fs-small);color:var(--accent);font-weight:600}
+.composer{flex:none;padding:var(--sp-2) clamp(12px,3vw,24px) var(--sp-3);border-top:1px solid var(--line);background:var(--surface)}
+.composer .box{display:flex;align-items:flex-end;gap:var(--sp-1);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:5px 6px}
+.composer textarea{flex:1;min-width:0;height:34px;max-height:120px;resize:none;border:0;background:transparent;padding:7px 4px;font:inherit;line-height:20px;color:inherit;outline:none;overflow-y:hidden;scrollbar-width:none}
+.composer textarea::-webkit-scrollbar{display:none;width:0;height:0}
+.composer .send{width:36px;height:36px;border-radius:10px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.composer .send:disabled{opacity:.4;cursor:default}
+.composer .hint{font-size:11px;color:var(--text-2);padding:6px 4px 0;min-height:18px}
+.composer .hint kbd{font-family:var(--font);background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+
+/* ================= 右侧资料栏 ================= */
+.inspector{background:var(--surface);border-left:1px solid var(--line);padding:var(--sp-4);overflow:auto;min-height:0}
+.insp-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:var(--sp-2) 0 var(--sp-4)}
+.insp-head .n{font-size:var(--fs-head);font-weight:600}
+.insp-head .s{font-size:var(--fs-small);color:var(--text-2)}
+.insp-section{border-top:1px solid var(--line);padding:var(--sp-3) 0}
+.insp-section h3{font-size:var(--fs-label);font-weight:600;color:var(--text-2);margin:0 0 var(--sp-2)}
+.kv{display:flex;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-small);padding:5px 0}
+.kv span:first-child{color:var(--text-2);flex:none}
+.kv span:last-child{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.btn{height:36px;border-radius:var(--r-ctrl);padding:0 var(--sp-3);font-size:var(--fs-small);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(.95)}
+.btn.wide{width:100%}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+.btn.text{border-color:transparent;background:transparent;color:var(--accent)}
+
+/* ================= 联系人 / 文件 / 设置 ================= */
+.page{flex:1;overflow:auto;min-height:0}
+.page-head{max-width:760px;margin:0 auto;padding:var(--sp-4) var(--sp-5) var(--sp-2);display:flex;align-items:center;gap:var(--sp-3)}
+#view-settings .page-head{max-width:1040px}
+.page-head h1{font-size:26px;font-weight:700;letter-spacing:-.4px;margin:0}
+.page-head .sub{font-size:var(--fs-small);color:var(--text-2);margin-top:2px}
+.page-head .grow{flex:1}
+.wrap{max-width:760px;margin:0 auto;padding:0 var(--sp-5) var(--sp-6)}
+.near{margin:var(--sp-2) 0 var(--sp-4)}
+.near h2,.sec h2{font-size:var(--fs-label);font-weight:600;color:var(--text-2);margin:0 0 var(--sp-2);display:flex;align-items:center;gap:var(--sp-2)}
+.near h2 .tag{font-weight:400;color:var(--text-2)}
+.near-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:var(--sp-2)}
+.near-card{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3);border:1px dashed var(--line);border-radius:var(--r-card);background:color-mix(in srgb,var(--surface) 60%,transparent);min-height:64px}
+.near-card .nm{font-size:var(--fs-body);font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.near-card .st{font-size:11px;color:var(--text-2)}
+.near-card .go{margin-left:auto;color:var(--accent);font-size:var(--fs-small);font-weight:600;white-space:nowrap;flex:none}
+.sec{margin-top:var(--sp-5)}
+.card-list{border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);overflow:hidden}
+.crow{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--row);padding:8px var(--sp-3);border-top:1px solid var(--line);cursor:pointer;position:relative}
+.crow:first-child{border-top:0}
+.crow:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+.crow.arch{opacity:.62}
+.pin{width:12px;height:12px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.crow .cm{min-width:0;flex:1}
+.crow .cn{font-size:var(--fs-body);font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .cs{font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .act{display:flex;align-items:center;gap:var(--sp-1);flex:none}
+.chip{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);font-size:var(--fs-small);font-weight:600;color:var(--accent);background:var(--surface);display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+.chip:hover{background:var(--accent-soft)}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:9px;padding:3px;gap:2px}
+.seg button{height:28px;padding:0 12px;border-radius:7px;font-size:var(--fs-small);color:var(--text-2)}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.filerow{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3);border-top:1px solid var(--line)}
+.filerow:first-child{border-top:0}
+.filerow .fi{width:40px;height:40px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center}
+.filerow .fm{flex:1;min-width:0}
+.filerow .fn{font-size:var(--fs-body);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filerow .fs{font-size:11px;color:var(--text-2)}
+.filerow .fmeta{font-size:11px;color:var(--text-2);text-align:right;flex:none}
+
+/* 设置 */
+.settings-body{display:grid;grid-template-columns:210px minmax(0,1fr);gap:var(--sp-5);padding:0 var(--sp-5) var(--sp-6);max-width:1040px;margin:0 auto;width:100%}
+.cats{display:flex;flex-direction:column;gap:2px;padding-top:var(--sp-2)}
+.cat{height:36px;display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-3);border-radius:8px;font-size:var(--fs-small);font-weight:500;color:var(--text-2);text-align:left}
+.cat.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cat:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
+.detail{padding-top:var(--sp-2);min-width:0}
+.detail h2{font-size:var(--fs-head);margin:0 0 var(--sp-3)}
+.group{border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);overflow:hidden;margin-bottom:var(--sp-4)}
+.srow{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--line);min-height:56px}
+.srow:first-child{border-top:0}
+.srow .sm{flex:1;min-width:0}
+.srow .st{font-size:var(--fs-body);font-weight:500}
+.srow .ss{font-size:11px;color:var(--text-2);margin-top:2px}
+.srow .sc{flex:none;display:flex;align-items:center;gap:var(--sp-2)}
+.sw{width:42px;height:26px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);position:relative;transition:.15s;flex:none}
+.sw i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.15s}
+.sw.on{background:var(--accent);border-color:var(--accent)}
+.sw.on i{left:18px;background:#fff}
+.state{font-size:var(--fs-small);color:var(--text-2);display:flex;align-items:center;gap:4px}
+.state.ok{color:var(--success)}
+.state.warn{color:var(--warn)}
+.note{font-size:11px;color:var(--text-2);line-height:1.5;padding:var(--sp-2) var(--sp-4);background:var(--surface-2);border-top:1px solid var(--line)}
+
+/* ================= 底部导航（<900） ================= */
+.tabbar{display:none}
+
+/* ================= 弹层 / 抽屉 ================= */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:80;display:grid;place-items:center;padding:var(--sp-4)}
+.sheet{width:min(560px,100%);max-height:86vh;overflow:auto;background:var(--surface);border-radius:var(--r-sheet);box-shadow:var(--shadow);padding:var(--sp-5)}
+.sheet h2{font-size:var(--fs-head);margin:0 0 var(--sp-2)}
+.sheet .lead{font-size:var(--fs-small);color:var(--text-2);margin:0 0 var(--sp-4)}
+.sheet-actions{display:flex;gap:var(--sp-2);margin-top:var(--sp-4)}
+.sheet-actions .btn{flex:1;height:44px}
+.drop{border:1.5px dashed var(--line);border-radius:var(--r-card);padding:var(--sp-5) var(--sp-4);text-align:center;color:var(--text-2);font-size:var(--fs-small);background:var(--bg)}
+.drop b{display:block;color:var(--text);font-size:var(--fs-body);margin-bottom:2px}
+.draft{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-2)}
+.dchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--surface-2);font-size:var(--fs-small)}
+.dchip button{color:var(--text-2)}
+.targets{display:flex;flex-direction:column;gap:2px;margin-top:var(--sp-2)}
+.trow{display:flex;align-items:center;gap:var(--sp-3);min-height:52px;padding:6px var(--sp-2);border-radius:10px;cursor:pointer;border:1px solid transparent}
+.trow:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
+.trow.on{border-color:var(--accent);background:var(--accent-soft)}
+.trow .tm{flex:1;min-width:0}
+.trow .tn{font-size:var(--fs-body);font-weight:600}
+.trow .ts{font-size:11px;color:var(--text-2)}
+.radio{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);flex:none;display:grid;place-items:center}
+.trow.on .radio{border-color:var(--accent)}
+.trow.on .radio::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.manual{display:flex;gap:var(--sp-2);margin-top:var(--sp-2)}
+.manual input{flex:1;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 var(--sp-3);font-size:var(--fs-small)}
+
+/* 说明抽屉 */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow);z-index:90;transform:translateX(100%);transition:.2s;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer header{padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:var(--sp-2)}
+.drawer header h2{font-size:var(--fs-head);margin:0;flex:1}
+.tabs{display:flex;gap:2px;padding:var(--sp-2) var(--sp-3) 0;flex-wrap:wrap}
+.tabs button{height:30px;padding:0 10px;border-radius:7px;font-size:var(--fs-small);color:var(--text-2)}
+.tabs button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.drawer .body{padding:var(--sp-3) var(--sp-4) var(--sp-6);overflow:auto;font-size:var(--fs-small);color:var(--text)}
+.drawer .body h3{font-size:var(--fs-body);margin:var(--sp-4) 0 var(--sp-2)}
+.drawer .body p{margin:0 0 var(--sp-2);color:var(--text-2)}
+.drawer table{width:100%;border-collapse:collapse;font-size:11px}
+.drawer th,.drawer td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.drawer th{color:var(--text-2);font-weight:600}
+.drawer code{font-family:"Cascadia Mono",Consolas,monospace;font-size:10.5px;background:var(--surface-2);padding:1px 4px;border-radius:4px}
+.drawer .issue{padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.drawer .issue:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+.drawer .issue .id{font-weight:700;color:var(--accent);font-size:11px;margin-right:6px}
+.drawer .issue .fix{color:var(--text-2);font-size:11px;margin-top:2px}
+.drawer .issue.flash{animation:flash 1.2s}
+@keyframes flash{0%{background:var(--accent-soft)}100%{background:transparent}}
+.fab{position:fixed;right:18px;bottom:126px;height:40px;padding:0 14px;border-radius:999px;background:var(--text);color:var(--bg);font-size:var(--fs-small);font-weight:600;box-shadow:var(--shadow);z-index:70}
+.fab:hover{filter:brightness(1.1)}
+.audit{padding:8px 0;font-size:11px}
+.audit div{display:flex;gap:8px;padding:2px 0}
+.audit .pass{color:var(--success);font-weight:700}
+.audit .fail{color:var(--danger);font-weight:700}
+
+/* 对照标注 */
+body.annotate [data-issue]{outline:1.5px dashed var(--accent);outline-offset:2px;position:relative}
+body.annotate [data-issue]::after{content:attr(data-issue);position:absolute;top:-9px;left:-4px;background:var(--accent);color:var(--on-accent);font-size:9px;font-weight:700;padding:1px 4px;border-radius:4px;z-index:20;pointer-events:none}
+body.annotate .fab{background:var(--accent);color:var(--on-accent)}
+
+/* ================= 断点 ================= */
+@media (max-width:1199px){
+  .app{grid-template-columns:var(--rail) minmax(0,1fr)}
+  .inspector{position:fixed;top:0;right:0;bottom:0;width:min(320px,86vw);z-index:85;box-shadow:var(--shadow);transform:translateX(105%);transition:.2s}
+  .inspector.open{transform:none}
+  .settings-body{grid-template-columns:180px minmax(0,1fr)}
+}
+@media (max-width:899px){
+  .app{display:block;height:auto;min-height:100vh;padding-bottom:56px}
+  .rail{display:none}
+  .messages{grid-template-columns:1fr;height:calc(100vh - 56px)}
+  .list-pane{border-right:0}
+  .chat-pane{display:none}
+  .messages.mobile-chat .list-pane{display:none}
+  .messages.mobile-chat .chat-pane{display:flex}
+  .chat-head .back{display:grid}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;height:56px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(18px);border-top:1px solid var(--line);z-index:60;padding-bottom:env(safe-area-inset-bottom)}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;color:var(--text-2);position:relative}
+  .tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tab.on{color:var(--accent)}
+  .tab .dot{position:absolute;top:8px;right:calc(50% - 14px);width:7px;height:7px;border-radius:50%;background:var(--danger)}
+  .page{height:calc(100vh - 56px)}
+  .settings-body{grid-template-columns:1fr;padding:0 var(--sp-4) var(--sp-6)}
+  .cats{flex-direction:row;overflow:auto;padding-top:0;gap:4px}
+  .cat{flex:none}
+  .inspector{width:min(340px,92vw)}
+  .fab{bottom:128px}
+  .page-head{padding:var(--sp-3) var(--sp-4) var(--sp-1)}
+  .wrap{padding:0 var(--sp-4) var(--sp-6)}
+}
+@media (max-width:559px){
+  .chat-head{gap:2px;padding:0 6px}
+  .chat-actions .opt-hide{display:none}
+  .msgs{padding-left:12px;padding-right:12px}
+  .bubble{max-width:86%}
+  .settings-body{grid-template-columns:1fr}
+  .cats{border-bottom:1px solid var(--line);padding-bottom:var(--sp-2)}
+  .detail{padding-top:var(--sp-3)}
+  .composer .hint{display:none}
+  .fab{width:36px;height:36px;padding:0;border-radius:50%;font-size:0;bottom:128px;right:12px}
+  .fab::after{content:"?";font-size:15px;font-weight:700}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ================= 导航轨 ================= -->
+  <nav class="rail" aria-label="主导航">
+    <div class="brand" title="Wisp">W</div>
+    <button class="navbtn active" data-navto="messages" aria-label="会话" title="会话（⌘1）">
+      <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z"/></svg><span class="tooltip">会话 ⌘1</span>
+    </button>
+    <button class="navbtn" data-navto="contacts" aria-label="联系人" title="联系人（⌘2）">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg><span class="tooltip">联系人 ⌘2</span>
+    </button>
+    <button class="navbtn" data-navto="files" aria-label="文件" title="文件（⌘3）">
+      <svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2.5h5.5A2.5 2.5 0 0 1 20 10v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17Z"/></svg><span class="tooltip">文件 ⌘3</span>
+    </button>
+    <button class="navbtn" data-navto="settings" aria-label="设置" title="设置（⌘4）">
+      <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="tooltip">设置 ⌘4</span>
+    </button>
+    <div class="rail-foot"><span class="live"></span><span>在线</span></div>
+  </nav>
+
+  <main id="main">
+    <!-- ================= 会话 ================= -->
+    <section class="view messages" id="view-messages" data-issue="A-01">
+      <div class="list-pane">
+        <header class="pane-head">
+          <h1>会话</h1>
+          <div class="head-actions">
+            <button class="icon" data-action="new-send" aria-label="新消息" title="新消息 ⌘N">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="tooltip">新消息 ⌘N</span>
+            </button>
+          </div>
+        </header>
+        <div class="search"><input id="convSearch" type="search" placeholder="搜索联系人或消息" aria-label="搜索会话"></div>
+        <div class="list-scroll" id="convList" data-issue="A-05"></div>
+      </div>
+
+      <section class="chat-pane" id="chatPane">
+        <header class="chat-head" data-issue="A-02">
+          <button class="icon back" data-action="back" aria-label="返回会话列表">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div class="peer">
+            <div class="avatar sm ph" id="chatAvatar">T<span class="presence"></span></div>
+            <div class="who">
+              <div class="name" id="chatName">Tyler 的 iPhone <span class="pill kept">已保留</span></div>
+              <div class="sub" id="chatSub">在线 · 192.168.1.31</div>
+            </div>
+          </div>
+          <div class="chat-actions">
+            <button class="icon opt-hide" data-action="search-msg" aria-label="搜索消息" title="搜索消息 ⌘F">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><span class="tooltip">搜索消息 ⌘F</span>
+            </button>
+            <button class="icon" data-action="toggle-inspector" aria-label="联系人资料" title="联系人资料">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg><span class="tooltip">联系人资料</span>
+            </button>
+            <button class="icon" data-action="conv-menu" aria-label="更多" title="更多">
+              <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="msgs" id="msgs"></div>
+        <div class="composer" data-issue="A-17">
+          <div class="box">
+            <button class="icon" data-action="attach" aria-label="添加文件" title="添加文件">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <textarea id="input" placeholder="发消息、粘贴图片…" rows="1"></textarea>
+            <button class="send" id="sendBtn" data-action="send" aria-label="发送" disabled>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            </button>
+          </div>
+          <div class="hint" id="composerHint">Ctrl / ⌘ + Enter 发送 · 拖文件到窗口即可发送</div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= 联系人 ================= -->
+    <section class="view page" id="view-contacts" hidden data-issue="A-08">
+      <header class="page-head">
+        <div><h1>联系人</h1><div class="sub" id="contactsSub">2 位联系人 · 2 台附近设备</div></div>
+        <div class="grow"></div>
+        <button class="btn" data-action="scan">立即扫描</button>
+      </header>
+      <div class="wrap">
+        <div class="near">
+          <h2>附近设备 <span class="tag">没说过话，发一条就进联系人</span></h2>
+          <div class="near-row" id="nearby"></div>
+        </div>
+        <div class="sec"><h2>保留 <span class="tag" id="keptCount">2</span></h2><div class="card-list" id="keptList"></div></div>
+        <div class="sec"><h2>未保留 <span class="tag" id="unkeptCount">1</span></h2><div class="card-list" id="unkeptList"></div></div>
+        <div class="sec"><h2>已归档 <span class="tag" id="archCount">1</span></h2><div class="card-list" id="archList"></div></div>
+      </div>
+    </section>
+
+    <!-- ================= 文件 ================= -->
+    <section class="view page" id="view-files" hidden>
+      <header class="page-head">
+        <div><h1>文件</h1><div class="sub">本机与局域网之间的记录，只存在这台设备上</div></div>
+      </header>
+      <div class="wrap">
+        <div style="display:flex;align-items:center;gap:8px;margin:12px 0">
+          <div class="seg" id="fileSeg">
+            <button class="on" data-filter="all">全部</button>
+            <button data-filter="out">发送</button>
+            <button data-filter="in">接收</button>
+          </div>
+          <div class="grow"></div>
+          <span class="state" id="fileStats">共 4 条</span>
+        </div>
+        <div class="card-list" id="fileList"></div>
+      </div>
+    </section>
+
+    <!-- ================= 设置 ================= -->
+    <section class="view page" id="view-settings" hidden data-issue="A-03">
+      <header class="page-head">
+        <div><h1>设置</h1><div class="sub" id="settingsSub">接收服务已启动 · 当前策略：需要确认</div></div>
+      </header>
+      <div class="settings-body">
+        <nav class="cats" id="cats" aria-label="设置分类">
+          <button class="cat on" data-cat="local">本机</button>
+          <button class="cat" data-cat="network">网络</button>
+          <button class="cat" data-cat="receive">接收</button>
+          <button class="cat" data-cat="look">外观</button>
+          <button class="cat" data-cat="system">系统</button>
+          <button class="cat" data-cat="about">关于</button>
+        </nav>
+        <div class="detail" id="settingsDetail"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= 资料栏 ================= -->
+  <aside class="inspector" id="inspector" aria-label="联系人资料"></aside>
+
+  <!-- ================= 底部导航 ================= -->
+  <nav class="tabbar" aria-label="主导航">
+    <button class="tab on" data-navto="messages"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 0 1 13 4a8 8 0 0 1 8 8Z"/></svg><span>会话</span></button>
+    <button class="tab" data-navto="contacts"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg><span>联系人</span></button>
+    <button class="tab" data-navto="files"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2.5h5.5A2.5 2.5 0 0 1 20 10v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17Z"/></svg><span>文件</span></button>
+    <button class="tab" data-navto="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>设置</span></button>
+  </nav>
+</div>
+
+<button class="fab" data-action="open-spec">交互说明 · 对照 19 条</button>
+
+<!-- ================= 发送 ================= -->
+<div class="scrim" id="sendScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="发送">
+    <h2>发送</h2>
+    <p class="lead">内容和目标在同一页里选完，不再有第二套设备选择器。</p>
+    <div style="font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px">1 内容</div>
+    <div class="drop" data-action="add-demo-file" role="button" tabindex="0"><b>拖文件到这里，或点击添加</b>文件、文件夹、一段文字都走同一条路</div>
+    <div class="draft" id="draft"></div>
+    <div style="font-size:12px;font-weight:600;color:var(--text-2);margin:16px 0 0">2 发给谁 <span id="targetCount" style="font-weight:400"></span></div>
+    <div class="targets" id="targets"></div>
+    <button class="btn text" data-action="manual-ip" style="margin-top:4px;padding:0">手动输入 IP</button>
+    <div class="manual" id="manualIp" hidden><input placeholder="192.168.1.31"><button class="btn" data-action="manual-connect">连接</button></div>
+    <div class="sheet-actions">
+      <button class="btn" data-action="close-send">取消</button>
+      <button class="btn primary" id="sendNow" data-action="send-now" disabled>发送</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 接收确认 ================= -->
+<div class="scrim" id="incomingScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="接收请求" style="max-width:460px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <div class="avatar lg pc">M</div>
+      <div><div style="font-size:17px;font-weight:600">客厅的 Mac mini</div><div style="font-size:12px;color:var(--text-2)">在线 · 192.168.1.42</div></div>
+    </div>
+    <div class="group" style="margin:0 0 8px">
+      <div class="filerow"><div class="fi">🖼</div><div class="fm"><div class="fn">周末露营-01.jpg</div><div class="fs">3.2 MB</div></div></div>
+      <div class="filerow"><div class="fi">🖼</div><div class="fm"><div class="fn">周末露营-02.jpg</div><div class="fs">2.8 MB</div></div></div>
+    </div>
+    <div class="note" style="border:1px solid var(--line);border-radius:8px">对方请求发来 2 个文件，共 6.0 MB。<br>接收后会保存到「下载 / Wisp」。</div>
+    <div class="sheet-actions">
+      <button class="btn" data-action="reject">拒绝</button>
+      <button class="btn primary" data-action="accept">接收</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 说明抽屉 ================= -->
+<div class="drawer" id="spec" aria-label="交互说明">
+  <header>
+    <h2>Wisp 主壳交互稿</h2>
+    <button class="icon" data-action="close-spec" aria-label="关闭">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <div class="tabs" id="specTabs">
+    <button class="on" data-tab="changes">改了什么</button>
+    <button data-tab="layouts">断点</button>
+    <button data-tab="keys">键盘</button>
+    <button data-tab="words">术语</button>
+    <button data-tab="tokens">令牌 · 自检</button>
+    <button data-tab="map">实现映射</button>
+  </div>
+  <div class="body" id="specBody"></div>
+</div>
+
+<pre id="probe" hidden></pre>
+
+<script>
+/* ================= 数据（示例数据，不是真实记录） ================= */
+const ISSUES = [
+  {id:'A-01',t:'会话分组与联系人状态互否',fix:'分组只读 contact.state：保留 / 未保留 / 已归档，删掉「最近会话」「临时会话」两套口径'},
+  {id:'A-02',t:'420 宽消息区只剩 154px、两处溢出',fix:'900 以下改成单栏；420 时消息区占满整宽，头部与输入区都按最小宽验算'},
+  {id:'A-03',t:'加密开关与「明文 HTTP」互否',fix:'接收页写成三态：未开启 / 已开启但无证书（当前明文）/ 已加密，并给出「生成证书」动作'},
+  {id:'A-04',t:'置顶全链无入口',fix:'会话行 ⋯ 菜单提供置顶 / 取消置顶，行上显示图钉，不再有永远空的置顶组'},
+  {id:'A-05',t:'窄屏会话页丢搜索与分组',fix:'搜索框和分组移到列表骨架里，所有宽度共用；窄屏也保留'},
+  {id:'A-06',t:'取消保留不清 pinned',fix:'取消保留时同时解除置顶，状态只有一处写入口'},
+  {id:'A-07',t:'同一动作叫「拒绝 / 忽略」',fix:'统一为「拒绝」，设置、弹层、通知卡三处同词'},
+  {id:'A-08',t:'三处分组口径不一',fix:'会话与联系人都按保留状态分组；联系人页去掉字母导览与置顶组'},
+  {id:'A-09',t:'次级动作不可发现',fix:'行尾常显 ⋯（悬停加深），长按 / 右键仍保留'},
+  {id:'A-10',t:'两套设备选择器',fix:'只保留一个目标列表组件，会话页「新消息」与发送页共用'},
+  {id:'A-11',t:'无多语言',fix:'本稿不涉及，属实现阶段事项（l10n + 中英先行）'},
+  {id:'A-12',t:'macOS 拖放无落点',fix:'本稿不涉及，属原生层；交互上要求拖到哪一行就发给谁'},
+  {id:'A-13',t:'Linux 缺单实例',fix:'本稿不涉及，属进程层'},
+  {id:'A-14',t:'Android 无分享入口',fix:'本稿不涉及，属清单层'},
+  {id:'A-15',t:'接收组五张并列卡',fix:'合并成一张卡 + 分隔线，策略 / 白名单 / 保存位置 / 护栏在同一组内'},
+  {id:'A-16',t:'外观只有主题三段',fix:'外观补主题（跟随 / 浅 / 深）与密度（舒适 / 紧凑），配色固定品牌青'},
+  {id:'A-17',t:'底部常驻快捷键文案',fix:'提示只在输入框聚焦时出现，常驻行删除；快捷键集中到设置「键盘」'},
+  {id:'A-18',t:'身份卡与头部资料双入口',fix:'≥1200 只留右栏；900–1199 头部按钮开浮层；窄屏走底部抽屉，同一时刻只有一个入口'},
+  {id:'A-19',t:'传输详情两处观感、ETA 长期「估算中」',fix:'进度只在会话内横幅一处呈现；10 秒后仍无样本就显示「即将完成」而不是「估算中」'}
+];
+
+const DB = {
+  convs: [
+    {id:'iphone',name:'Tyler 的 iPhone',kind:'ph',initial:'T',state:'kept',pinned:true,online:true,ip:'192.168.1.31',first:'2026-11-02',preview:'好，三张一起发，注意查收',time:'10:32',unread:2,
+     msgs:[{dir:'in',text:'昨天那份原图还在吗？',time:'10:28'},{dir:'out',text:'在，我把原图发你',time:'10:29'},{dir:'in',text:'好，三张一起发，注意查收',time:'10:31'},{dir:'out',files:[{n:'海边-01.jpg',s:'4.2 MB'},{n:'海边-02.jpg',s:'3.8 MB'},{n:'海边-03.jpg',s:'5.1 MB'}],time:'10:32'}]},
+    {id:'mac',name:'客厅的 Mac mini',kind:'pc',initial:'M',state:'kept',pinned:false,online:true,ip:'192.168.1.42',first:'2026-10-18',preview:'构建跑完了，全绿',time:'昨天',unread:0,
+     msgs:[{dir:'out',text:'帮我把安装包传过来',time:'昨天 18:02'},{dir:'in',text:'构建跑完了，全绿',time:'昨天 18:40'},{dir:'in',files:[{n:'wisp-windows-x64-2.2.9-setup.exe',s:'12.1 MB'}],time:'昨天 18:41'}]},
+    {id:'win',name:'书房 Windows',kind:'pc',initial:'W',state:'temporary',pinned:false,online:false,ip:'192.168.1.77',first:'2026-11-24',preview:'那份报价单我改好了',time:'周一',unread:0,
+     msgs:[{dir:'in',text:'那份报价单我改好了',time:'周一 09:12'}]},
+    {id:'oldip',name:'192.168.1.90',kind:'dev',initial:'?',state:'none',pinned:false,online:false,ip:'192.168.1.90',first:'2026-11-28',preview:'老版本设备发来的文件',time:'11月28日',unread:0,
+     msgs:[{dir:'in',text:'（这台设备没有稳定标识，只按地址记了会话）',time:'11月28日 20:10'}]},
+    {id:'pad',name:'旧 iPad',kind:'dev',initial:'i',state:'archived',pinned:false,online:false,ip:'192.168.1.66',first:'2026-09-06',preview:'照片 12 张',time:'11月20日',unread:0,
+     msgs:[{dir:'in',files:[{n:'照片合集.zip',s:'248 MB'}],time:'11月20日 15:00'}]}
+  ],
+  contacts: [
+    {id:'iphone',name:'Tyler 的 iPhone',kind:'ph',initial:'T',state:'kept',online:true,ip:'192.168.1.31'},
+    {id:'mac',name:'客厅的 Mac mini',kind:'pc',initial:'M',state:'kept',online:true,ip:'192.168.1.42'},
+    {id:'win',name:'书房 Windows',kind:'pc',initial:'W',state:'temporary',online:false,ip:'192.168.1.77'},
+    {id:'pad',name:'旧 iPad',kind:'dev',initial:'i',state:'archived',online:false,ip:'192.168.1.66'}
+  ],
+  nearby: [
+    {id:'tv',name:'会议室电视',kind:'dev',initial:'T',online:true,ip:'192.168.1.51'},
+    {id:'mbp',name:'邻居的 MacBook',kind:'pc',initial:'N',online:true,ip:'192.168.1.88'}
+  ]
+};
+
+const state = {
+  theme:'light', nav:'messages', active:'iphone', mobileChat:false, inspector:false,
+  query:'', archivedOpen:false, annotate:false, specTab:'changes', specOpen:false,
+  cat:'local', fileFilter:'all', sendOpen:false, draft:[{n:'海边-01.jpg',s:'4.2 MB'}], target:null,
+  density:'comfortable'
+};
+
+/* ================= 小工具 ================= */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const convState = id => { const c = DB.contacts.find(c=>c.id===id); return c?c.state:'none'; };
+const convOf = id => DB.convs.find(c=>c.id===id);
+const contactOf = id => DB.contacts.find(c=>c.id===id);
+const stateLabel = s => s==='kept'?'已保留':s==='archived'?'已归档':'未保留';
+
+/* ================= 会话列表 ================= */
+function grouped(){
+  const q = state.query.trim().toLowerCase();
+  const match = c => !q || c.name.toLowerCase().includes(q) || c.preview.toLowerCase().includes(q);
+  const list = DB.convs.filter(match);
+  const kept = list.filter(c=>convState(c.id)==='kept');
+  kept.sort((a,b)=> (b.pinned?1:0)-(a.pinned?1:0));
+  return {
+    kept,
+    unkept: list.filter(c=>{const s=convState(c.id);return s==='temporary'||s==='none';}),
+    archived: list.filter(c=>convState(c.id)==='archived')
+  };
+}
+
+function renderConvList(){
+  const g = grouped();
+  let html = '';
+  if(!g.kept.length && !g.unkept.length && !g.archived.length){
+    html = '<div class="empty"><b>没有匹配的会话</b>换一个关键词，或按 ⌘N 发起新的发送</div>';
+  } else {
+    html += section('保留', g.kept.length, g.kept.map(convRow).join(''), false);
+    html += section('未保留', g.unkept.length, g.unkept.map(convRow).join(''), false);
+    if(g.archived.length){
+      html += '<div class="group-head"><button data-action="toggle-arch">'+(state.archivedOpen?'▾':'▸')+' 已归档</button><span class="count">'+g.archived.length+'</span></div>';
+      if(state.archivedOpen) html += g.archived.map(convRow).join('');
+    }
+  }
+  $('#convList').innerHTML = html;
+}
+
+function section(title,count,rows,fold){
+  return '<div class="group-head"><span>'+title+'</span><span class="count">'+count+'</span></div>'+rows;
+}
+
+function convRow(c){
+  const s = convState(c.id);
+  const sel = state.active===c.id;
+  const pill = s==='none' ? '<span class="pill">无稳定标识</span>' : s==='temporary' ? '<span class="pill">未保留</span>' : '';
+  return '<div class="row '+(sel?'selected ':'')+(s==='archived'?'archived':'')+'" data-conv="'+c.id+'" role="button" tabindex="0">'
+    + '<div class="avatar '+c.kind+'">'+esc(c.initial)+'<span class="presence '+(c.online?'':'off')+'"></span></div>'
+    + '<div class="row-main"><div class="row-name">'+esc(c.name)+(c.pinned?' <svg class="pin" viewBox="0 0 24 24" aria-label="已置顶"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6Z"/><path d="M12 13v7"/></svg>':'')+pill+'</div>'
+    + '<div class="row-sub">'+esc(c.preview)+'</div></div>'
+    + '<div class="row-meta"><span>'+esc(c.time)+'</span>'+(c.unread?'<span class="unread">'+c.unread+'</span>':'<button class="row-menu" data-menu="'+c.id+'" aria-label="会话操作">⋯</button>')+'</div></div>';
+}
+
+/* ================= 聊天 ================= */
+function renderChat(){
+  const c = convOf(state.active) || DB.convs[0];
+  const s = convState(c.id);
+  $('#chatAvatar').className = 'avatar sm '+c.kind;
+  $('#chatAvatar').innerHTML = esc(c.initial)+'<span class="presence '+(c.online?'':'off')+'"></span>';
+  $('#chatName').innerHTML = esc(c.name)+' <span class="pill '+(s==='kept'?'kept':'')+'">'+stateLabel(s)+'</span>';
+  $('#chatSub').textContent = (c.online?'在线':'离线')+' · '+c.ip;
+  let html = '<div class="day">今天 10:28</div>';
+  c.msgs.forEach(m=>{
+    const inner = m.files
+      ? (m.files.length>1
+          ? '<div class="filecard stack">'+m.files.map(f=>'<div class="frow"><div class="fi">📄</div><div style="min-width:0"><div class="fname">'+esc(f.n)+'</div><div class="fsize">'+esc(f.s)+'</div></div></div>').join('')+'</div>'
+          : '<div class="filecard"><div class="fi">📄</div><div style="min-width:0"><div class="fname">'+esc(m.files[0].n)+'</div><div class="fsize">'+esc(m.files[0].s)+'</div></div></div>')
+      : '<div class="bubble">'+esc(m.text)+'</div>';
+    html += '<div class="msg '+m.dir+'"><div>'+inner+'<div class="msg-time">'+esc(m.time)+'</div></div></div>';
+  });
+  if(c.id==='iphone') html += '<div class="transfer"><span class="t">正在发送 3 个文件</span><span class="bar"><i></i></span><span class="eta">约 6 秒</span><button data-action="cancel-transfer">取消</button></div>';
+  $('#msgs').innerHTML = html;
+  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+}
+
+/* ================= 资料栏 ================= */
+function renderInspector(){
+  const c = convOf(state.active);
+  const s = convState(c.id);
+  const contact = contactOf(c.id);
+  $('#inspector').innerHTML =
+    '<div class="insp-head"><div class="avatar lg '+c.kind+'">'+esc(c.initial)+'</div>'
+    + '<div class="n">'+esc(c.name)+'</div><div class="s">'+(c.online?'在线 · 可直达':'离线 · 下次出现时可达')+'</div></div>'
+    + '<div class="insp-section"><h3>会话状态</h3>'
+    + '<div class="kv"><span>当前</span><span>'+stateLabel(s)+'</span></div>'
+    + '<div class="kv"><span>当前地址</span><span>'+c.ip+'</span></div>'
+    + '<div class="kv"><span>首次互动</span><span>'+c.first+'</span></div>'
+    + (contact?'<div class="kv"><span>置顶</span><span>'+(contact.pinned?'已置顶':'未置顶')+'</span></div>':'')
+    + '</div>'
+    + '<div class="insp-section"><button class="btn wide '+(s==='kept'?'':'primary')+'" data-action="toggle-keep">'+(s==='kept'?'取消保留':'保留为联系人')+'</button>'
+    + '<div style="height:8px"></div><button class="btn wide" data-action="toggle-arch">'+(s==='archived'?'移到未保留':'归档会话')+'</button></div>'
+    + '<div class="insp-section"><h3>共享内容</h3><div class="kv"><span>文件</span><span>4 个</span></div><div class="kv"><span>图片</span><span>3 张</span></div><div class="kv"><span>最近一次</span><span>今天 10:32</span></div></div>'
+    + '<div class="insp-section"><h3>身份</h3><div class="kv"><span>稳定标识</span><span title="按指纹识别，换 Wi-Fi 不变">a1b2…9f</span></div>'
+    + (contact?'<div class="kv"><span>曾用网络</span><span>2 个</span></div>':'')
+    + '</div>'
+    + '<div class="insp-section"><button class="btn wide danger" data-action="clear-history">删除聊天记录</button><div class="note" style="border:0;background:transparent;padding:8px 0 0">只删本机记录，对方那份不动。</div></div>';
+}
+
+/* ================= 联系人页 ================= */
+function renderContacts(){
+  const kept = DB.contacts.filter(c=>c.state==='kept');
+  const unkept = DB.contacts.filter(c=>c.state==='temporary');
+  const arch = DB.contacts.filter(c=>c.state==='archived');
+  $('#keptCount').textContent = kept.length;
+  $('#unkeptCount').textContent = unkept.length;
+  $('#archCount').textContent = arch.length;
+  $('#contactsSub').textContent = kept.length+' 位联系人 · '+DB.nearby.length+' 台附近设备';
+  $('#nearby').innerHTML = DB.nearby.map(d=>'<div class="near-card" data-near="'+d.id+'"><div class="avatar '+d.kind+'">'+esc(d.initial)+'<span class="presence"></span></div><div style="min-width:0"><div class="nm">'+esc(d.name)+'</div><div class="st">在线 · '+d.ip+'</div></div><button class="go" data-action="near-send" data-id="'+d.id+'">发消息</button></div>').join('');
+  const row = c => '<div class="crow '+(c.state==='archived'?'arch':'')+'" data-contact="'+c.id+'" role="button" tabindex="0"><div class="avatar '+c.kind+'">'+esc(c.initial)+'<span class="presence '+(c.online?'':'off')+'"></span></div>'
+    + '<div class="cm"><div class="cn">'+esc(c.name)+(c.state==='temporary'?' <span class="pill">未保留</span>':'')+'</div><div class="cs">'+(c.online?'在线':'离线')+' · '+c.ip+'</div></div>'
+    + '<div class="act"><button class="chip" data-action="msg" data-id="'+c.id+'">发消息</button><button class="row-menu" style="opacity:1" data-contact-menu="'+c.id+'" aria-label="更多">⋯</button></div></div>';
+  $('#keptList').innerHTML = kept.map(row).join('') || '<div class="empty">还没有保留的联系人</div>';
+  $('#unkeptList').innerHTML = unkept.map(row).join('') || '<div class="empty">没有未保留的联系人</div>';
+  $('#archList').innerHTML = arch.map(row).join('') || '<div class="empty">没有归档的联系人</div>';
+}
+
+/* ================= 文件页 ================= */
+const FILES = [
+  {n:'wisp-windows-x64-2.2.9-setup.exe',s:'12.1 MB',d:'out',peer:'客厅的 Mac mini',t:'昨天 18:41'},
+  {n:'海边-01.jpg',s:'4.2 MB',d:'out',peer:'Tyler 的 iPhone',t:'今天 10:32'},
+  {n:'报价单-修订.docx',s:'86 KB',d:'in',peer:'书房 Windows',t:'周一 09:12'},
+  {n:'照片合集.zip',s:'248 MB',d:'in',peer:'旧 iPad',t:'11月20日 15:00'}
+];
+function renderFiles(){
+  const list = FILES.filter(f=>state.fileFilter==='all'||f.d===state.fileFilter);
+  $('#fileStats').textContent = '共 '+list.length+' 条';
+  $('#fileList').innerHTML = list.map(f=>'<div class="filerow"><div class="fi">'+(f.n.endsWith('.jpg')?'🖼':f.n.endsWith('.zip')?'🗜':'📄')+'</div>'
+    + '<div class="fm"><div class="fn">'+esc(f.n)+'</div><div class="fs">'+(f.d==='out'?'发送给':'来自')+' '+esc(f.peer)+'</div></div>'
+    + '<div class="fmeta">'+esc(f.s)+'<br>'+esc(f.t)+'</div></div>').join('') || '<div class="empty">这一类还没有记录</div>';
+  $$('#fileSeg button').forEach(b=>b.classList.toggle('on',b.dataset.filter===state.fileFilter));
+}
+
+/* ================= 设置页 ================= */
+const SETTINGS = {
+  local:{
+    title:'本机',
+    groups:[
+      {rows:[
+        {t:'设备名称',s:'别人在局域网里看到的名字',c:'<span class="state">Tyler 的 PC</span><button class="btn text" data-action="rename">修改</button>'},
+        {t:'识别用户名',s:'只与同名用户互相可见；留空则不限制',c:'<span class="state">不限制</span>'},
+        {t:'在局域网中可见',s:'关闭后别人看不到这台设备，但你仍可主动发送',c:switchOn(true)},
+        {t:'PIN 保护',s:'接收文件前需要输入 4 位 PIN',c:switchOn(false)}
+      ]}
+    ]
+  },
+  network:{
+    title:'网络',
+    groups:[
+      {rows:[
+        {t:'本机地址',s:'组播发现可用',c:'<span class="state ok">192.168.1.20</span>'},
+        {t:'网络接口',s:'多网卡时指定用哪一块发组播',c:'<span class="state">自动</span>'},
+        {t:'监听端口',s:'同机跑多个 LocalSend 时改成别的端口',c:'<span class="state">53317</span>'},
+        {t:'周期扫描',s:'组播不通时的兜底，扫描整个网段',c:'<span class="state">每 30 秒</span>'}
+      ]},
+      {note:'发现状态：组播已加入 · 10:32 收到广播'}
+    ]
+  },
+  receive:{
+    title:'接收',
+    groups:[
+      {rows:[
+        {t:'接收策略',s:'陌生设备发来文件时先问一句',c:'<span class="state">需要确认</span>'},
+        {t:'已信任的设备',s:'这些设备发来的文件不再询问',c:'<span class="state">2 台</span>'},
+        {t:'保存位置',s:'接收的文件默认落到这里',c:'<button class="btn" data-action="open-folder">下载 / Wisp</button>'},
+        {t:'加密传输',s:'已开启，但本机还没有证书，当前以明文发送',c:'<span class="state warn">待生成证书</span>'},
+        {t:'接收后打开文件夹',s:'收到文件后自动跳到保存位置',c:switchOn(false)}
+      ]},
+      {note:'加密说明按真实状态写：开关打开不等于已经加密。点「待生成证书」可直接生成。'}
+    ]
+  },
+  look:{
+    title:'外观',
+    groups:[
+      {rows:[
+        {t:'主题',s:'跟随系统时随系统切换，不改内容层材质',c:'<div class="seg" id="themeSeg"><button data-theme-set="system">跟随</button><button data-theme-set="light">浅色</button><button data-theme-set="dark">深色</button></div>'},
+        {t:'密度',s:'舒适 56px 行高；紧凑 44px，热区仍不小于 44px',c:'<div class="seg" id="densitySeg"><button data-density="comfortable">舒适</button><button data-density="compact">紧凑</button></div>'},
+        {t:'品牌色',s:'青绿是 Wisp 的主色，不提供紫色主题',c:'<span class="state">青绿</span>'}
+      ]}
+    ]
+  },
+  system:{
+    title:'系统',
+    groups:[
+      {rows:[
+        {t:'关闭时最小化到托盘',s:'点关闭只收进托盘，后台继续接收文件',c:switchOn(true)},
+        {t:'静默启动',s:'启动时不显示主窗口，只在托盘里等文件',c:switchOn(false)},
+        {t:'开机自启',s:'登录后自动在托盘待命',c:switchOn(true)}
+      ]},
+      {note:'服务守护、重启守护放在「系统 → 高级」，默认折叠，避免和日常开关混在一起。'}
+    ]
+  },
+  about:{
+    title:'关于',
+    groups:[
+      {rows:[
+        {t:'版本',s:'2.2.9（45）',c:'<button class="btn" data-action="check-update">检查更新</button>'},
+        {t:'协议',s:'与官方 LocalSend 客户端互通',c:'<span class="state">LocalSend v2.2</span>'},
+        {t:'本机指纹',s:'换网络也不变，用来认人',c:'<button class="btn" data-action="copy-fp">复制</button>'}
+      ]},
+      {note:'Wisp 不联网、不上传、不收集任何数据。文件只在你和对面之间流动。'}
+    ]
+  }
+};
+function switchOn(on){return '<button class="sw '+(on?'on':'')+'" role="switch" aria-checked="'+on+'" data-action="toggle-switch"><i></i></button>';}
+function renderSettings(){
+  const d = SETTINGS[state.cat];
+  $('#settingsSub').textContent = '接收服务已启动 · 当前策略：需要确认';
+  $$('#cats .cat').forEach(b=>b.classList.toggle('on',b.dataset.cat===state.cat));
+  let html = '<h2>'+d.title+'</h2>';
+  d.groups.forEach(g=>{
+    if(g.rows){
+      html += '<div class="group">'+g.rows.map(r=>'<div class="srow"><div class="sm"><div class="st">'+r.t+'</div><div class="ss">'+r.s+'</div></div><div class="sc">'+r.c+'</div></div>').join('')+'</div>';
+    }
+    if(g.note) html += '<div class="note" style="border-radius:8px;margin-bottom:16px">'+g.note+'</div>';
+  });
+  $('#settingsDetail').innerHTML = html;
+  $$('#themeSeg button').forEach(b=>b.classList.toggle('on', (b.dataset.themeSet==='light'&&state.theme==='light')||(b.dataset.themeSet==='dark'&&state.theme==='dark')));
+  $$('#densitySeg button').forEach(b=>b.classList.toggle('on',b.dataset.density===state.density));
+}
+
+/* ================= 发送 ================= */
+function renderSend(){
+  $('#draft').innerHTML = state.draft.map((f,i)=>'<span class="dchip">'+esc(f.n)+' <button data-action="drop-draft" data-i="'+i+'" aria-label="移除">×</button></span>').join('') || '<div class="state" style="padding:8px 0">还没有内容</div>';
+  const targets = DB.contacts.filter(c=>c.state!=='archived').map(c=>({...c,kindLabel:stateLabel(c.state)}))
+    .concat(DB.nearby.map(d=>({...d,state:'none',kindLabel:'附近设备'})));
+  $('#targets').innerHTML = targets.map(t=>'<div class="trow '+(state.target===t.id?'on':'')+'" data-target="'+t.id+'" role="radio" tabindex="0" aria-checked="'+(state.target===t.id)+'"><div class="avatar sm '+t.kind+'">'+esc(t.initial)+'</div><div class="tm"><div class="tn">'+esc(t.name)+'</div><div class="ts">'+t.kindLabel+' · '+(t.online?'在线':'离线')+' · '+t.ip+'</div></div><div class="radio"></div></div>').join('');
+  $('#targetCount').textContent = '· '+targets.length+' 个可选';
+  const label = state.target ? ('发送到 '+(targets.find(t=>t.id===state.target)||{}).name) : '发送';
+  $('#sendNow').textContent = label;
+  $('#sendNow').disabled = !(state.draft.length && state.target);
+}
+
+/* ================= 外壳切换 ================= */
+function renderNav(){
+  $$('[data-navto]').forEach(b=>b.classList.toggle(b.classList.contains('tab')?'on':'active', b.dataset.navto===state.nav));
+  ['messages','contacts','files','settings'].forEach(v=>{ $('#view-'+v).hidden = v!==state.nav; });
+  $('#inspector').hidden = state.nav!=='messages';
+  $('#app').classList.toggle('no-insp', state.nav!=='messages');
+  $('#inspector').classList.toggle('open', state.inspector);
+  document.body.classList.toggle('annotate', state.annotate);
+  $('#view-messages').classList.toggle('mobile-chat', state.mobileChat && state.nav==='messages');
+  if(state.nav==='messages') $('#main').style.removeProperty('display');
+}
+
+function renderAll(){
+  renderNav(); renderConvList(); renderChat(); renderInspector(); renderContacts(); renderFiles(); renderSettings(); renderSend();
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click',e=>{
+  const nav = e.target.closest('[data-navto]');
+  if(nav){ state.nav = nav.dataset.navto; if(state.nav!=='messages') state.mobileChat=false; renderAll(); return; }
+  const row = e.target.closest('[data-conv]');
+  if(row && !e.target.closest('[data-menu]')){ openConv(row.dataset.conv); return; }
+  const menu = e.target.closest('[data-menu]');
+  if(menu){ convMenu(menu.dataset.menu, menu); return; }
+  const near = e.target.closest('[data-near]');
+  if(near && !e.target.closest('[data-action]')){ toast('拖文件或点「发消息」都走同一个发送页'); return; }
+  const cr = e.target.closest('[data-contact]');
+  if(cr && !e.target.closest('[data-action]')){ openConv(cr.dataset.contact); return; }
+  const cm = e.target.closest('[data-contact-menu]');
+  if(cm){ contactMenu(cm.dataset.contactMenu, cm); return; }
+  const cat = e.target.closest('[data-cat]');
+  if(cat){ state.cat = cat.dataset.cat; renderSettings(); return; }
+  const f = e.target.closest('[data-filter]');
+  if(f){ state.fileFilter = f.dataset.filter; renderFiles(); return; }
+  const ts = e.target.closest('[data-theme-set]');
+  if(ts){ setTheme(ts.dataset.themeSet); return; }
+  const dn = e.target.closest('[data-density]');
+  if(dn){ state.density = dn.dataset.density; document.documentElement.style.setProperty('--row', state.density==='compact'?'44px':'56px'); renderSettings(); return; }
+  const tr = e.target.closest('[data-target]');
+  if(tr){ state.target = tr.dataset.target; renderSend(); return; }
+  const act = e.target.closest('[data-action]');
+  if(act){ doAction(act, e); return; }
+});
+
+document.addEventListener('keydown',e=>{
+  const meta = e.metaKey||e.ctrlKey;
+  if(meta && ['1','2','3','4'].includes(e.key)){
+    e.preventDefault(); state.nav = ['messages','contacts','files','settings'][+e.key-1]; renderAll(); return;
+  }
+  if(meta && e.key.toLowerCase()==='n'){ e.preventDefault(); openSend(); return; }
+  if(meta && e.key.toLowerCase()==='f'){
+    e.preventDefault();
+    const box = state.nav==='messages' ? $('#convSearch') : null;
+    if(box){ box.focus(); box.select(); } else toast('这个页面还没有搜索'); return;
+  }
+  if(meta && e.key==='Enter'){ if(state.nav==='messages' && document.activeElement===$('#input')) sendText(); return; }
+  if(e.key==='Escape'){
+    if(!$('#incomingScrim').hidden){ $('#incomingScrim').hidden = true; return; }
+    if(!$('#sendScrim').hidden){ closeSend(); return; }
+    if(state.specOpen){ toggleSpec(false); return; }
+    if(state.inspector){ state.inspector=false; renderNav(); return; }
+  }
+  if(e.key==='?' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ toggleSpec(true); }
+});
+
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const item = e.target.closest ? e.target.closest('[data-conv],[data-contact]') : null;
+  if(item && (e.key==='Enter'||e.key===' ')){
+    e.preventDefault();
+    openConv(item.dataset.conv || item.dataset.contact);
+    return;
+  }
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    const rows=$$('.row,.crow').filter(r=>r.offsetParent!==null);
+    const i=rows.indexOf(document.activeElement);
+    if(i>-1){
+      e.preventDefault();
+      const n=rows[i+(e.key==='ArrowDown'?1:-1)];
+      if(n) n.focus();
+    }
+  }
+});
+
+$('#input').addEventListener('input',e=>{
+  $('#sendBtn').disabled = !e.target.value.trim();
+  const ta=e.target; ta.style.height='0px';
+  const sh=ta.scrollHeight;
+  ta.style.height=Math.max(34,Math.min(120,sh+2))+'px';
+  $('#composerHint').textContent = e.target.value ? 'Ctrl / ⌘ + Enter 发送' : 'Ctrl / ⌘ + Enter 发送 · 拖文件到窗口即可发送';
+});
+$('#input').addEventListener('keydown',e=>{ if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){ e.preventDefault(); sendText(); }});
+$('#convSearch').addEventListener('input',e=>{ state.query=e.target.value; renderConvList(); });
+
+function openConv(id){
+  state.active = id; state.mobileChat = true;
+  const c = convOf(id); if(c) c.unread = 0;
+  renderConvList(); renderChat(); renderInspector(); renderNav();
+}
+function sendText(){
+  const box = $('#input'); const text = box.value.trim(); if(!text) return;
+  const c = convOf(state.active);
+  c.msgs.push({dir:'out',text:esc(text),time:'刚刚'});
+  c.preview = text; c.time = '刚刚';
+  box.value=''; box.style.height='34px'; $('#sendBtn').disabled=true;
+  renderConvList(); renderChat(); renderInspector();
+}
+function toggleKeep(){
+  const c = convOf(state.active); const ct = contactOf(c.id);
+  if(!ct){ DB.contacts.push({id:c.id,name:c.name,kind:c.kind,initial:c.initial,state:'kept',online:c.online,ip:c.ip}); }
+  else if(ct.state==='kept'){ ct.state='temporary'; ct.pinned=false; }
+  else { ct.state='kept'; }
+  renderAll();
+}
+function toggleArchive(){
+  const c = convOf(state.active); let ct = contactOf(c.id);
+  if(!ct){ DB.contacts.push({id:c.id,name:c.name,kind:c.kind,initial:c.initial,state:'archived',online:c.online,ip:c.ip}); }
+  else ct.state = ct.state==='archived' ? 'temporary' : 'archived';
+  renderAll();
+}
+function convMenu(id, anchor){
+  closeMenus();
+  const c = convOf(id); const s = convState(id);
+  const m = document.createElement('div'); m.className='menu';
+  m.innerHTML = '<button data-m="pin">'+(c.pinned?'取消置顶':'置顶')+'</button>'
+    + '<button data-m="keep">'+(s==='kept'?'取消保留':'保留为联系人')+'</button>'
+    + '<button data-m="arch">'+(s==='archived'?'移到未保留':'归档')+'</button>'
+    + '<button data-m="del" class="danger">删除会话</button>';
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.min(window.innerWidth-180, r.left-140)+'px';
+  m.style.top = (r.bottom+6)+'px';
+  m.addEventListener('click',ev=>{
+    const b = ev.target.closest('[data-m]'); if(!b) return;
+    const act = b.dataset.m;
+    if(act==='pin'){ c.pinned=!c.pinned; if(c.pinned && s!=='kept'){ let ct=contactOf(id); if(!ct){DB.contacts.push({id:c.id,name:c.name,kind:c.kind,initial:c.initial,state:'kept',online:c.online,ip:c.ip});} else ct.state='kept'; } }
+    if(act==='keep') toggleKeep();
+    if(act==='arch') toggleArchive();
+    if(act==='del'){ const i=DB.convs.findIndex(x=>x.id===id); if(i>-1) DB.convs.splice(i,1); state.active=(DB.convs[0]||{}).id; }
+    closeMenus(); renderAll();
+  });
+}
+function contactMenu(id, anchor){
+  closeMenus();
+  const ct = contactOf(id); if(!ct) return;
+  const m = document.createElement('div'); m.className='menu';
+  m.innerHTML = '<button data-m="keep">'+(ct.state==='kept'?'取消保留':'保留为联系人')+'</button>'
+    + '<button data-m="arch">'+(ct.state==='archived'?'移到未保留':'归档')+'</button>'
+    + '<button data-m="msg">发消息</button>';
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.min(window.innerWidth-180, r.left-120)+'px'; m.style.top=(r.bottom+6)+'px';
+  m.addEventListener('click',ev=>{
+    const b=ev.target.closest('[data-m]'); if(!b) return;
+    if(b.dataset.m==='keep'){ ct.state = ct.state==='kept'?'temporary':'kept'; if(ct.state!=='kept') ct.pinned=false; }
+    if(b.dataset.m==='arch'){ ct.state = ct.state==='archived'?'temporary':'archived'; }
+    if(b.dataset.m==='msg'){ openConv(id); }
+    closeMenus(); renderAll();
+  });
+}
+function closeMenus(){ $$('.menu').forEach(m=>m.remove()); }
+document.addEventListener('mousedown',e=>{ if(!e.target.closest('.menu') && !e.target.closest('[data-menu]') && !e.target.closest('[data-contact-menu]')) closeMenus(); });
+
+function doAction(el){
+  const a = el.dataset.action;
+  if(a==='back'){ state.mobileChat=false; renderNav(); }
+  if(a==='toggle-inspector'){ state.inspector=!state.inspector; renderNav(); }
+  if(a==='toggle-keep') toggleKeep();
+  if(a==='toggle-arch') toggleArchive();
+  if(a==='conv-menu') convMenu(state.active, el);
+  if(a==='new-send') openSend();
+  if(a==='close-send') closeSend();
+  if(a==='add-demo-file'){ state.draft.push({n:'演示文件-'+(state.draft.length+1)+'.png',s:'1.2 MB'}); renderSend(); }
+  if(a==='drop-draft'){ state.draft.splice(+el.dataset.i,1); renderSend(); }
+  if(a==='manual-ip'){ const m=$('#manualIp'); m.hidden=!m.hidden; }
+  if(a==='manual-connect'){ toast('演示稿：这里会去连 192.168.1.x'); }
+  if(a==='send-now'){ closeSend(); toast('已加入发送队列（演示）'); }
+  if(a==='attach'){ $('#input').focus(); toast('演示稿：附件走发送页，不在这里再开一套选择器'); }
+  if(a==='send') sendText();
+  if(a==='toggle-arch') toggleArchive();
+  if(a==='open-spec') toggleSpec(true);
+  if(a==='close-spec') toggleSpec(false);
+  if(a==='toggle-switch'){ const on=el.classList.toggle('on'); el.setAttribute('aria-checked',on); }
+  if(a==='scan') toast('扫描中…（演示）');
+  if(a==='msg'||a==='near-send'){ const id=el.dataset.id; if(convOf(id)) openConv(id); else { toast('这台设备还没有会话，先发一条就会进来'); openSend(); } }
+  if(a==='cancel-transfer') toast('已取消传输');
+  if(a==='clear-history') toast('演示稿：删除前会二次确认');
+  if(a==='accept'||a==='reject'){ $('#incomingScrim').hidden=true; toast(a==='accept'?'开始接收':'已拒绝'); }
+  if(a==='open-folder'||a==='copy-fp'||a==='rename'||a==='check-update') toast('演示稿：'+el.textContent.trim());
+}
+
+function openSend(){
+  state.sendOpen=true; $('#sendScrim').hidden=false;
+  const c = convOf(state.active);
+  state.target = state.target || (c?c.id:null);
+  renderSend();
+}
+function closeSend(){ state.sendOpen=false; $('#sendScrim').hidden=true; }
+
+function setTheme(t){
+  state.theme = t;
+  const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = t==='system' ? (sysDark?'dark':'light') : t;
+  renderSettings();
+}
+function toast(msg){
+  let t=$('#toast');
+  if(!t){ t=document.createElement('div'); t.id='toast'; document.body.appendChild(t); }
+  t.textContent=msg; t.className='show';
+  clearTimeout(t._h); t._h=setTimeout(()=>t.className='',1800);
+}
+
+/* ================= 说明抽屉 ================= */
+function toggleSpec(open){ state.specOpen=open; $('#spec').classList.toggle('open',open); if(open) renderSpec(); }
+function renderSpec(){
+  const map = {
+    changes: ()=>'<h3>这一版只解决结构问题</h3>'
+      +'<p>1. 列宽按内容定：导航 72 / 会话 320 / 消息区最小 480 / 资料 280；三栏门槛从 1100 提到 1200，因为 1100 时消息区只剩 430。</p>'
+      +'<p>2. 900 以下不再保留分栏：会话列表与聊天是两页，返回键回列表，420 宽消息区占满。</p>'
+      +'<p>3. 分组只回答「有没有保留」，会话与联系人共用一套：保留 / 未保留 / 已归档。</p>'
+      +'<p>4. 每个行尾都有 ⋯，置顶、保留、归档、删除全部可见；不再有死功能。</p>'
+      +'<p>5. 身份信息同一时刻只有一个入口：宽屏右栏、中屏浮层、窄屏抽屉。</p>'
+      +'<p>6. 快捷键只在提示与设置里出现，不再常驻一行。</p>'
+      +'<h3>逐条对照（点一条会高亮对应区域）</h3>'
+      +'<div>'+ISSUES.map(i=>'<div class="issue" data-jump="'+i.id+'"><span class="id">'+i.id+'</span>'+esc(i.t)+'<div class="fix">'+esc(i.fix)+'</div></div>').join('')+'</div>',
+    layouts: ()=>'<h3>断点与列宽</h3>'
+      +'<table><tr><th>窗口</th><th>结构</th><th>实测要求</th></tr>'
+      +'<tr><td>≥1200</td><td>导航 72 + 列表 320 + 消息 ≥480 + 资料 280</td><td>1440 下消息区 768</td></tr>'
+      +'<tr><td>900–1199</td><td>导航 + 列表 + 消息；资料改右侧浮层 320</td><td>1100 下消息区 708</td></tr>'
+      +'<tr><td>&lt;900</td><td>列表 / 聊天两页 + 底部导航</td><td>420 下聊天 420，无横向溢出</td></tr></table>'
+      +'<p>行高 56（紧凑 44），可点区域不小于 44；搜索框在列表骨架上，所有宽度都有。</p>'
+      +'<p>自检按钮会按当前窗口实测这四档的列宽、行高、横向溢出与二级文字对比度。</p>',
+    keys: ()=>'<h3>键盘路径</h3>'
+      +'<table><tr><th>键</th><th>行为</th></tr>'
+      +'<tr><td>⌘1–4</td><td>会话 / 联系人 / 文件 / 设置</td></tr>'
+      +'<tr><td>⌘F</td><td>聚焦会话搜索（联系人页同理）</td></tr>'
+      +'<tr><td>⌘N</td><td>打开发送页</td></tr>'
+      +'<tr><td>↑ ↓ / Enter</td><td>在列表内移动 / 打开选中会话</td></tr>'
+      +'<tr><td>⌘↵</td><td>发送输入框内容</td></tr>'
+      +'<tr><td>Esc</td><td>关闭弹层 / 浮层 / 说明抽屉</td></tr>'
+      +'<tr><td>?</td><td>打开这份说明</td></tr></table>'
+      +'<p>Tab 顺序：导航 → 列表 → 聊天头部 → 消息区 → 输入框。焦点环 2px 品牌青，偏移 2px。</p>',
+    words: ()=>'<h3>术语表（全稿同词）</h3>'
+      +'<table><tr><th>概念</th><th>用词</th><th>不再使用</th></tr>'
+      +'<tr><td>接收请求的否定</td><td>拒绝</td><td>忽略</td></tr>'
+      +'<tr><td>联系人状态</td><td>保留 / 未保留 / 已归档</td><td>临时会话、最近会话</td></tr>'
+      +'<tr><td>设备未被保留</td><td>未保留</td><td>陌生设备、临时设备</td></tr>'
+      +'<tr><td>附近但没往来</td><td>附近设备</td><td>发现设备</td></tr></table>'
+      +'<p>「保留」是动词也是状态；按钮写「保留为联系人 / 取消保留」，状态写「已保留」。</p>',
+    tokens: ()=>'<h3>令牌（与 CSS :root 同源）</h3>'
+      +'<table><tr><th>类</th><th>值</th></tr>'
+      +'<tr><td>间距</td><td>4 / 8 / 12 / 16 / 24 / 32</td></tr>'
+      +'<tr><td>圆角</td><td>8 控件 / 12 卡片 / 18 弹层</td></tr>'
+      +'<tr><td>字号</td><td>22 标题 / 17 小标题 / 14 正文 / 12.5 辅助 / 12 标签</td></tr>'
+      +'<tr><td>行高</td><td>56 舒适 / 44 紧凑</td></tr>'
+      +'<tr><td>颜色</td><td>浅底 #F7F6F2 / 深底 #0A0F10；主色 #0E7C86，深色 #4FD3D2</td></tr>'
+      +'<tr><td>导航层</td><td>半透明 + 模糊，只用于导航；内容层哑光</td></tr></table>'
+      +'<button class="btn primary" data-action="run-audit" style="margin-top:12px">按当前窗口跑自检</button>'
+      +'<div class="audit" id="auditOut"></div>',
+    map: ()=>'<h3>实现映射（Flutter）</h3>'
+      +'<table><tr><th>稿</th><th>代码落点</th></tr>'
+      +'<tr><td>壳层列宽 / 断点</td><td><code>lib/ui/responsive.dart</code>：新增 <code>kThreeColumnMinWidth=1200</code>；<code>isWideLayout</code> 去掉桌面恒真，改按宽度</td></tr>'
+      +'<tr><td>导航 72 + 底部导航</td><td><code>wisp_bottom_nav.dart</code>（rail 宽 76→72）；<code>home_shell.dart</code></td></tr>'
+      +'<tr><td>会话三组</td><td><code>messages_page.dart</code> 分组读 <code>contact.state</code>（本轮已改）＋ 搜索移入列表骨架</td></tr>'
+      +'<tr><td>行尾 ⋯ 与菜单</td><td><code>messages_page.dart</code> 行组件；<code>AppState.pinContact()</code> 接上 UI</td></tr>'
+      +'<tr><td>资料栏单入口</td><td><code>chat_page.dart</code> 头部「资料」按宽度决定开右栏还是浮层；<code>contact_inspector.dart</code></td></tr>'
+      +'<tr><td>发送单选择器</td><td>删 <code>messages_page.dart</code> 的 <code>_DevicePicker</code>；统一走 <code>send_page.dart</code></td></tr>'
+      +'<tr><td>设置两栏 + 三态加密</td><td><code>settings_page.dart</code> 分类 + 详情；<code>_tlsSubtitle</code> 改三态</td></tr></table>'
+      +'<p>这一稿是交互基准，不是最终视觉稿；数值以本页 <code>:root</code> 为准，落地前再按 DPP-1.0 生成合同。</p>'
+  };
+  $('#specBody').innerHTML = map[state.specTab]();
+  $$('#specTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===state.specTab));
+  if(state.specTab==='changes'){
+    $$('#specBody .issue').forEach(el=>el.addEventListener('click',()=>{
+      const id = el.dataset.jump;
+      const target = document.querySelector('[data-issue="'+id+'"]');
+      if(target){
+        target.scrollIntoView({behavior:'smooth',block:'center'});
+        target.animate([{background:'var(--accent-soft)'},{background:'transparent'}],{duration:1200});
+        el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),1200);
+      } else toast(id+' 不在界面层，已在说明里注明');
+    }));
+  }
+  if(state.specTab==='tokens'){
+    const btn = $('[data-action="run-audit"]'); if(btn) btn.addEventListener('click',runAudit);
+  }
+}
+
+/* ================= 自检（同一份令牌） ================= */
+function contrast(fg,bg){
+  const lum = hex => {
+    const n = hex.replace('#',''); const v = [0,2,4].map(i=>parseInt(n.slice(i,i+2),16)/255)
+      .map(c=>c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4));
+    return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2];
+  };
+  const a=lum(fg),b=lum(bg); return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+}
+function runAudit(){
+  const css = getComputedStyle(document.documentElement);
+  const px = n => parseFloat(css.getPropertyValue(n));
+  const out = [];
+  const add = (name, ok, got, want) => out.push({name,ok,got,want});
+  const w = innerWidth;
+  const rail = $('.rail'), list = $('.list-pane'), insp = $('#inspector');
+  const vis = el => el && el.offsetParent !== null;
+  if(w>=900) add('导航轨宽', Math.round(rail.getBoundingClientRect().width)===px('--rail'), Math.round(rail.getBoundingClientRect().width)+'px', px('--rail')+'px');
+  if(w>=900 && state.nav==='messages') add('会话栏宽', Math.round(list.getBoundingClientRect().width)===px('--list'), Math.round(list.getBoundingClientRect().width)+'px', px('--list')+'px');
+  if(w>=1200 && state.nav==='messages') add('资料栏宽', Math.round(insp.getBoundingClientRect().width)===px('--insp'), Math.round(insp.getBoundingClientRect().width)+'px', px('--insp')+'px');
+  const rows = $$('.row,.crow').filter(vis);
+  const minRow = rows.length?Math.min(...rows.map(r=>r.getBoundingClientRect().height)):0;
+  add('行高 ≥44', !rows.length || minRow>=44, rows.length?Math.round(minRow)+'px':'无行', '≥44px');
+  add('无横向溢出', document.documentElement.scrollWidth<=w+1, document.documentElement.scrollWidth+' / '+w, '≤窗口宽');
+  const chat = $('#chatPane');
+  if(w<900 && state.mobileChat) add('420 档聊天区占满', Math.round(chat.getBoundingClientRect().width)>=w-2, Math.round(chat.getBoundingClientRect().width)+'px', '≈'+w+'px');
+  if(w>=900) add('消息区 ≥480', Math.round(chat.getBoundingClientRect().width)>=480, Math.round(chat.getBoundingClientRect().width)+'px', '≥480px');
+  const fg = css.getPropertyValue('--text-2').trim(), bg = css.getPropertyValue('--surface').trim();
+  const cr = contrast(fg,bg);
+  add('二级文字对比度 (--text-2/--surface)', cr>=4.5, cr.toFixed(2), '≥4.50');
+  const fg2 = css.getPropertyValue('--text').trim();
+  const cr2 = contrast(fg2,bg);
+  add('正文对比度 (--text/--surface)', cr2>=7, cr2.toFixed(2), '≥7.00');
+  const pass = out.filter(o=>o.ok).length;
+  window.__audit = {viewport:w, pass, total:out.length, items:out};
+  const box = $('#auditOut');
+  if(box) box.innerHTML = out.map(o=>'<div><span class="'+(o.ok?'pass':'fail')+'">'+(o.ok?'PASS':'FAIL')+'</span><span>'+o.name+'</span><span style="margin-left:auto">'+o.got+' / '+o.want+'</span></div>').join('')
+    + '<div style="margin-top:6px;font-weight:600">'+pass+' / '+out.length+' 项通过 · 视口 '+w+'px</div>';
+  return window.__audit;
+}
+
+/* ================= 交互走查（?selftest=1） ================= */
+async function runSelfTest(){
+  const R=[]; const ok=(n,c)=>R.push({n,ok:!!c});
+  const click=el=>el&&el.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  const sleep=()=>new Promise(r=>setTimeout(r,40));
+  click($('[data-navto="contacts"]')); await sleep(); ok('导航：联系人', !$('#view-contacts').hidden);
+  click($('[data-navto="messages"]')); await sleep(); ok('导航：会话', !$('#view-messages').hidden);
+  click($('.row[data-conv="win"]')); await sleep(); ok('打开未保留会话', state.active==='win' && $('#chatName').textContent.indexOf('书房')>-1);
+  const macRow=$('.row[data-conv="mac"]'); macRow.focus();
+  macRow.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sleep(); ok('键盘 Enter 打开会话', state.active==='mac');
+  macRow.focus(); macRow.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})); await sleep(); ok('键盘 ↓ 移动焦点', document.activeElement!==macRow);
+  click($('.row[data-conv="oldip"]')); await sleep();
+  click($('.row.selected .row-menu')); await sleep(); click($('.menu [data-m="keep"]')); await sleep();
+  ok('无标识会话可保留为联系人', contactOf('oldip').state==='kept');
+  const before = contactOf(state.active).state;
+  click($('.row.selected .row-menu')); await sleep(); ok('行尾 ⋯ 可打开菜单', !!$('.menu'));
+  click($('.menu [data-m="keep"]')); await sleep(); ok('菜单可改变保留状态', contactOf(state.active).state!==before);
+  click($('[data-action="new-send"]')); await sleep(); ok('打开发送页', !$('#sendScrim').hidden);
+  click($$('.trow')[1]); await sleep(); ok('选中目标后可发送', !$('#sendNow').disabled);
+  click($('[data-action="close-send"]')); await sleep(); ok('关闭发送页', $('#sendScrim').hidden);
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'3',metaKey:true,bubbles:true})); await sleep(); ok('⌘3 到文件', !$('#view-files').hidden);
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'4',metaKey:true,bubbles:true})); await sleep(); ok('⌘4 到设置', !$('#view-settings').hidden);
+  click($('[data-cat="look"]')); await sleep(); click($('[data-theme-set="dark"]')); await sleep(); ok('深色主题生效', document.documentElement.dataset.theme==='dark');
+  click($('[data-theme-set="light"]')); await sleep(); ok('浅色主题生效', document.documentElement.dataset.theme==='light');
+  if(innerWidth<1200){
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'1',metaKey:true,bubbles:true})); await sleep();
+    click($('[data-action="toggle-inspector"]')); await sleep(); ok('中/窄屏资料浮层可开', $('#inspector').classList.contains('open'));
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(); ok('Esc 关闭资料浮层', !$('#inspector').classList.contains('open'));
+  }
+  click($('[data-navto="messages"]')); await sleep(); click($('[data-conv="iphone"]')); await sleep();
+  return R;
+}
+
+/* ================= 量化导出（?dump=1，供 design-audit.mjs 读取） ================= */
+function dumpAll(){
+  const cs=getComputedStyle(document.documentElement);
+  const v=n=>cs.getPropertyValue(n).trim();
+  const num=n=>{ const x=parseFloat(v(n)); return isNaN(x)?v(n):x; };
+  const tokens={
+    colors:{bg:v('--bg'),surface:v('--surface'),surface2:v('--surface-2'),text:v('--text'),text2:v('--text-2'),line:v('--line'),accent:v('--accent'),onAccent:v('--on-accent'),success:v('--success'),warn:v('--warn'),danger:v('--danger')},
+    sizes:{rail:num('--rail'),list:num('--list'),inspector:num('--insp'),chatMin:num('--chat-min'),row:num('--row'),rowCompact:num('--row-compact'),head:num('--head')},
+    radii:{control:num('--r-ctrl'),card:num('--r-card'),sheet:num('--r-sheet'),pill:num('--r-pill')},
+    space:{inline:num('--sp-1'),control:num('--sp-2'),field:num('--sp-3'),block:num('--sp-4'),region:num('--sp-5'),page:num('--sp-6')},
+    type:{title:num('--fs-title'),heading:num('--fs-head'),body:num('--fs-body'),small:num('--fs-small'),label:num('--fs-label')}
+  };
+  const sel={
+    app:'#app', rail:'.rail', main:'#main', list:'.list-pane', paneHead:'.pane-head', search:'.search input',
+    row:'.row.selected', avatar:'.row.selected .avatar', chat:'.chat-pane', chatHead:'.chat-head',
+    chatAvatar:'.chat-head .avatar', msgs:'.msgs', bubbleIn:'.msg.in .bubble', bubbleOut:'.msg.out .bubble',
+    fileStack:'.filecard.stack', transfer:'.transfer', composer:'.composer', composerBox:'.composer .box',
+    input:'#input', sendBtn:'.composer .send', inspector:'#inspector', tabbar:'.tabbar',
+    pageHead:'.page-head', wrap:'.wrap', settingsBody:'.settings-body', cat:'.cat.on', srow:'.srow',
+    chip:'.chip', btnPrimary:'.btn.primary', ghostRow:'.crow'
+  };
+  const root=document.getElementById('app').getBoundingClientRect();
+  const boxes={}, styles={};
+  Object.keys(sel).forEach(k=>{
+    const el=document.querySelector(sel[k]);
+    if(!el) return;
+    const r=el.getBoundingClientRect(), s=getComputedStyle(el);
+    const r1=x=>Math.round(x*10)/10;
+    boxes[k]={x:r1(r.left-root.left),y:r1(r.top-root.top),w:r1(r.width),h:r1(r.height)};
+    styles[k]={bg:s.backgroundColor,color:s.color,radius:parseFloat(s.borderTopLeftRadius)||0,
+      fontSize:parseFloat(s.fontSize)||0,fontWeight:parseInt(s.fontWeight)||400,
+      lineHeight:parseFloat(s.lineHeight)||0,
+      padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft].map(x=>parseFloat(x)||0),
+      borderTop:parseFloat(s.borderTopWidth)||0};
+  });
+  return {viewport:[innerWidth,innerHeight],theme:document.documentElement.dataset.theme,
+    nav:state.nav,chatOpen:!!state.mobileChat,tokens,boxes,styles};
+}
+
+/* ================= 演示入口：收到请求 ================= */
+window.addEventListener('load',()=>{
+  const nm = location.search.match(/nav=(\w+)/); if(nm) state.nav = nm[1];
+  const cm = location.search.match(/cat=(\w+)/); if(cm) state.cat = cm[1];
+  if(location.search.includes('theme=dark')){ document.documentElement.dataset.theme='dark'; state.theme='dark'; }
+  renderAll();
+  if(location.search.includes('incoming=1')) $('#incomingScrim').hidden=false;
+  if(location.search.includes('send=1')) openSend();
+  if(location.search.includes('draft=1')){ const i=$('#input'); i.value='三张原图一起发，注意查收。'; i.dispatchEvent(new Event('input',{bubbles:true})); }
+  if(location.search.includes('annotate=1')){ state.annotate=true; renderNav(); }
+  if(location.search.includes('chat=1')){ state.mobileChat=true; renderNav(); }
+  if(location.search.includes('selftest=1')){
+    runSelfTest().then(r=>{
+      const pass = r.filter(x=>x.ok).length;
+      $('#probe').hidden=false;
+      $('#probe').textContent = JSON.stringify({viewport:innerWidth,pass,total:r.length,items:r});
+    });
+  }
+  if(location.search.includes('dump=1')){
+    $('#probe').hidden=false;
+    $('#probe').textContent = JSON.stringify(dumpAll());
+  }
+  if(location.search.includes('diag=1')){
+    const g = s => { const el=$(s); if(!el) return null; const r=el.getBoundingClientRect(); return {top:Math.round(r.top),bottom:Math.round(r.bottom),h:Math.round(r.height)}; };
+    const ta=$('#input');
+    $('#probe').hidden=false;
+    $('#probe').textContent = JSON.stringify({vh:innerHeight, app:g('#app'), messages:g('#view-messages'), chat:g('#chatPane'), msgs:g('#msgs'), composer:g('.composer'), box:g('.composer .box'), ta:g('#input'), taScroll:ta?ta.scrollHeight:null, taClient:ta?ta.clientHeight:null, taStyle:ta?ta.getAttribute('style'):null, taCss:ta?getComputedStyle(ta).height:null, tabbar:g('.tabbar')});
+  }
+  if(location.search.includes('audit=1')){
+    try{
+      const r = runAudit();
+      $('#probe').hidden = false;
+      $('#probe').textContent = JSON.stringify(r);
+    }catch(err){
+      $('#probe').hidden = false;
+      $('#probe').textContent = 'ERR:'+err.message;
+    }
+  }
+});
+window.addEventListener('resize',()=>{ if(state.specOpen) renderSpec(); });
+</script>
+<style>
+/* 运行期补丁：菜单与 toast（避免与上面令牌混在一起） */
+.menu{position:fixed;z-index:120;min-width:168px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px}
+.menu button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:6px;font-size:12.5px}
+.menu button:hover{background:var(--accent-soft)}
+.menu button.danger{color:var(--danger)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--text);color:var(--bg);font-size:12.5px;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:.18s;z-index:200;max-width:80vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:899px){#toast{bottom:72px}}
+</style>
+</body>
+</html>
+
+
+

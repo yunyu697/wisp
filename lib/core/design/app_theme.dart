@@ -2,11 +2,11 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'wisp_tokens.dart';
 
-/// 全局主题。
-///
-/// 排版走 Apple 的路子：大标题紧、正文松、行高偏大，
-/// 圆角统一 20/24/28 三档，阴影极浅（靠描边和色阶分层，而不是重投影）。
+/// 全局主题。排版、圆角、间距按合同（DPP-1.0 / Apple HIG）：
+/// 标题 22/28·700、小标题 17/24·600、正文 14/20·400、辅助 12.5/18、
+/// 标签 12/16·600；圆角 8 / 12 / 18 / 999。
 class WispTheme {
   const WispTheme._();
 
@@ -32,15 +32,16 @@ class WispTheme {
       seedColor: WispColors.teal,
       brightness: brightness,
     ).copyWith(
-      primary: isDark ? const Color(0xFF4FD3D2) : WispColors.teal,
+      primary: isDark ? WispColorsDark.accent : WispColorsLight.accent,
+      onPrimary: isDark ? WispColorsDark.onAccent : WispColorsLight.onAccent,
       secondary: WispColors.tealLight,
-      surface: isDark ? WispColors.darkSurface : WispColors.lightSurface,
-      error: WispColors.danger,
+      surface: isDark ? WispColorsDark.surface : WispColorsLight.surface,
+      error: isDark ? WispColorsDark.danger : WispColorsLight.danger,
     );
 
-    final Color text = isDark ? WispColors.darkText : WispColors.lightText;
-    final Color secondary = isDark ? WispColors.darkTextSecondary : WispColors.lightTextSecondary;
-    final Color bg = isDark ? WispColors.darkBg : WispColors.lightBg;
+    final Color text = isDark ? WispColorsDark.text : WispColorsLight.text;
+    final Color secondary = isDark ? WispColorsDark.text2 : WispColorsLight.text2;
+    final Color bg = isDark ? WispColorsDark.bg : WispColorsLight.bg;
 
     TextStyle t(double size, FontWeight w, {double height = 1.25, double? spacing}) => TextStyle(
           fontSize: size,
@@ -64,22 +65,24 @@ class WispTheme {
       visualDensity: VisualDensity.standard,
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamily != null ? null : kFontFallback,
+      // 行高按合同换算成倍数：22/28=1.27，17/24=1.41，14/20=1.43，12.5/18=1.44，12/16=1.33。
       textTheme: TextTheme(
         displayLarge: t(34, FontWeight.w700, height: 1.15, spacing: -0.8),
         displayMedium: t(28, FontWeight.w700, height: 1.18, spacing: -0.6),
-        headlineMedium: t(22, FontWeight.w700, height: 1.2, spacing: -0.3),
-        titleLarge: t(18, FontWeight.w600, height: 1.25),
-        titleMedium: t(16, FontWeight.w600, height: 1.3),
-        bodyLarge: t(15.5, FontWeight.w400, height: 1.45),
-        bodyMedium: t(14, FontWeight.w400, height: 1.45),
-        bodySmall: t(12.5, FontWeight.w400, height: 1.35),
-        labelLarge: t(15, FontWeight.w600, height: 1.2),
+        headlineMedium: t(22, FontWeight.w700, height: 1.27, spacing: -0.3),
+        headlineSmall: t(17, FontWeight.w600, height: 1.41),
+        titleLarge: t(17, FontWeight.w600, height: 1.41),
+        titleMedium: t(14, FontWeight.w600, height: 1.43),
+        bodyLarge: t(14, FontWeight.w400, height: 1.43),
+        bodyMedium: t(14, FontWeight.w400, height: 1.43),
+        bodySmall: t(12.5, FontWeight.w400, height: 1.44),
+        labelLarge: t(14, FontWeight.w600, height: 1.43),
       ).apply(
         bodyColor: text,
         displayColor: text,
       ).copyWith(
-        bodySmall: t(12.5, FontWeight.w400, height: 1.35).copyWith(color: secondary),
-        labelMedium: t(12, FontWeight.w500, height: 1.2).copyWith(color: secondary),
+        bodySmall: t(12.5, FontWeight.w400, height: 1.44).copyWith(color: secondary),
+        labelMedium: t(12, FontWeight.w600, height: 1.33).copyWith(color: secondary),
       ),
       dividerTheme: DividerThemeData(
         color: isDark ? WispColors.darkLine : WispColors.lightLine,
@@ -136,6 +139,23 @@ class WispTheme {
           return isDark ? WispColors.darkSurfaceAlt : const Color(0xFFDEDBD2);
         }),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      cardTheme: CardThemeData(
+        color: isDark ? WispColorsDark.surface : WispColorsLight.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(WispMetrics.radiusCard),
+          side: BorderSide(color: isDark ? WispColorsDark.line : WispColorsLight.line),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: isDark ? WispColorsDark.surface : WispColorsLight.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(WispMetrics.radiusSheet),
+        ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{

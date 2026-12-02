@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "project": "wisp",
+  "platform": "web",
+  "appPlatform": "flutter-windows",
+  "platformNote": "DPP-1.0 v1.2.1 的 platform 枚举不含 Flutter 桌面，暂按 web 记录设计侧基线；Flutter 产物侧选择器与实测待标准增补后转 active。",
+  "state": "pending-adopt",
+  "design": {
+    "dir": ".",
+    "viewport": [
+      1440,
+      900
+    ],
+    "root": "#app",
+    "files": {
+      "hig": "design/prototype/Wisp 主壳交互稿.html"
+    }
+  },
+  "app": {
+    "build": "flutter build windows --release",
+    "dist": "build/windows/x64/runner/Release",
+    "viewport": [
+      1440,
+      900
+    ],
+    "root": "[wisp:shell]",
+    "url": "wisp.exe"
+  },
+  "selectors": {
+    "shell": {
+      "design": "#app",
+      "app": "[wisp:shell]"
+    },
+    "rail": {
+      "design": ".rail",
+      "app": "[wisp:rail]"
+    },
+    "list": {
+      "design": ".list-pane",
+      "app": "[wisp:conversation-list]"
+    },
+    "search": {
+      "design": ".search input",
+      "app": "[wisp:conversation-search]"
+    },
+    "row": {
+      "design": ".row.selected",
+      "app": "[wisp:conversation-row][selected]"
+    },
+    "chat": {
+      "design": ".chat-pane",
+      "app": "[wisp:chat]"
+    },
+    "chatHead": {
+      "design": ".chat-head",
+      "app": "[wisp:chat-header]"
+    },
+    "bubbleIn": {
+      "design": ".msg.in .bubble",
+      "app": "[wisp:bubble][in]"
+    },
+    "bubbleOut": {
+      "design": ".msg.out .bubble",
+      "app": "[wisp:bubble][out]"
+    },
+    "composer": {
+      "design": ".composer",
+      "app": "[wisp:composer]"
+    },
+    "input": {
+      "design": "#input",
+      "app": "[wisp:composer-input]"
+    },
+    "sendBtn": {
+      "design": ".composer .send",
+      "app": "[wisp:composer-send]"
+    },
+    "inspector": {
+      "design": "#inspector",
+      "app": "[wisp:contact-inspector]"
+    },
+    "tabbar": {
+      "design": ".tabbar",
+      "app": "[wisp:tabbar]"
+    },
+    "settingsBody": {
+      "design": ".settings-body",
+      "app": "[wisp:settings-body]"
+    },
+    "settingsRow": {
+      "design": ".srow",
+      "app": "[wisp:settings-row]"
+    }
+  },
+  "gate": {
+    "command": "node e2e/design-audit.mjs --verify",
+    "script": "e2e/design-audit.mjs",
+    "geometryTolerancePx": 2,
+    "radiusTolerancePx": 0.5,
+    "paddingTolerancePx": 1,
+    "rowWidthTolerancePx": 0,
+    "skipHeight": [],
+    "colorComposite": "opaque"
+  },
+  "artifacts": {
+    "contract": "design/design-contract.json",
+    "report": "design/render-audit/audit.md",
+    "deviations": "design/DEVIATIONS.md"
+  }
+}

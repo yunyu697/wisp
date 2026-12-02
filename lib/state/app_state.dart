@@ -453,6 +453,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> setThemeMode(ThemeMode mode) => updateSettings(settings.copyWith(themeMode: mode));
 
+  /// 列表密度：舒适 56 / 紧凑 44。
+  Future<void> setDensity(WispDensity density) =>
+      updateSettings(settings.copyWith(density: density));
+
   Future<void> setAlias(String alias) =>
       updateSettings(settings.copyWith(alias: alias.trim().isEmpty ? settings.alias : alias.trim()),
           restartNetwork: true);
