@@ -96,12 +96,20 @@ void main() {
     testWidgets('点「更新日志」弹出全部版本，当前版本有高亮', (WidgetTester tester) async {
       await tester.pumpWidget(host());
 
-      // 「关于」分组在页面底部，先滚到可见再点。
+      // 「关于」分组在页面底部，先滚到可见再点。必须用设置页的竖向滚动容器：
+      // 窄窗下分类条也是一个 Scrollable，取 first 会滚错轴。
+      final Finder settingsScroll = find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       await tester.scrollUntilVisible(
         find.text('更新日志'),
         300,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: settingsScroll,
       );
+      await tester.ensureVisible(find.text('更新日志'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('更新日志'));
       await tester.pumpAndSettle();
