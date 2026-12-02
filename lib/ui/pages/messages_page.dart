@@ -197,6 +197,7 @@ class _MessagesPageState extends State<MessagesPage> {
     final double rowHeight = state.settings.rowHeight;
 
     return Container(
+      key: const ValueKey<String>('messages-list'),
       decoration: BoxDecoration(
         color: WispColors.surface(context),
         border: fullWidth

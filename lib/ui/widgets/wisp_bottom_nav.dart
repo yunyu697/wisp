@@ -69,7 +69,7 @@ class WispBottomNav extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
         child: Container(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom > 0 ? 0.0 : 8.0),
+          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
           decoration: BoxDecoration(
             color: surface.withValues(alpha: isDark ? 0.86 : 0.82),
             border: Border(top: BorderSide(color: WispColors.line(context))),

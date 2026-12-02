@@ -155,7 +155,7 @@ class _HomeShellState extends State<HomeShell> {
       isDismissible: false,
       enableDrag: false,
       isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: 480),
+      constraints: const BoxConstraints(maxWidth: 460),
       builder: (BuildContext sheetContext) => _IncomingSheet(request: request),
     );
     _sheetOpen = false;

@@ -371,6 +371,7 @@ class _ChatPageState extends State<ChatPage> {
     WispDevice? device,
   ) {
     return Container(
+      key: const ValueKey<String>('chat-head'),
       decoration: BoxDecoration(
         color: WispColors.surface(context).withValues(alpha: 0.92),
         border: Border(bottom: BorderSide(color: WispColors.line(context))),
@@ -1110,6 +1111,7 @@ class _ChatPageState extends State<ChatPage> {
     final bool canSend = online && !_sending;
 
     return Container(
+      key: const ValueKey<String>('composer'),
       decoration: BoxDecoration(
         color: WispColors.surface(context),
         border: Border(top: BorderSide(color: WispColors.line(context))),
@@ -1238,6 +1240,7 @@ class _ChatPageState extends State<ChatPage> {
     return GestureDetector(
       onTap: enabled ? _send : null,
       child: Container(
+        key: const ValueKey<String>('send-button'),
         width: 36,
         height: 36,
         decoration: BoxDecoration(

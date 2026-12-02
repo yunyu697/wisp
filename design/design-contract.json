@@ -494,12 +494,12 @@
     {
       "contract": "send",
       "flutter": "lib/ui/pages/send_page.dart",
-      "note": "删除 messages_page 内 _DevicePicker，统一目标列表"
+      "note": "共享目标列表 target_picker 已用于会话页；发送页仍用旧 _PickerPanel 与自有目标行，560 弹层未落地，列入 2.3.1"
     },
     {
       "contract": "settings",
       "flutter": "lib/ui/pages/settings_page.dart",
-      "note": "210 分类 + 详情；接收组合并为单卡；TLS 三态"
+      "note": "左侧 210 分类 + 详情、密度 56/44 已落地；接收组仍分散在多张卡片，单卡合并与 TLS 三态未落地"
     },
     {
       "contract": "theme",
