@@ -38,12 +38,14 @@ UninstallDisplayIcon={app}\wisp.exe
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-; Keep this on the "Select Additional Tasks" page and check it by default:
+; Keep this on the "Select Additional Tasks" page and checked by default:
 ; an unchecked-only entry reads as "the installer does not offer a desktop icon".
-; `checked` (not `checkedonce`): an upgrade from a build where the task was
-; unchecked must still create the shortcut. The in-app updater overrides this
-; explicitly with /TASKS=desktopicon or /TASKS=!desktopicon from its checkbox.
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checked
+; Inno's [Tasks] default is checked, so do NOT add `Flags: checked` -- that is
+; not a valid task flag (compile fails on Inno 6.7). `checkedonce` is also wrong:
+; it would inherit the unchecked state saved by the 2.4.0 upgrade.
+; The in-app updater overrides this explicitly with /TASKS=desktopicon or
+; /TASKS=!desktopicon from its own checkbox.
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 ; Relative to this .iss file (packaging/windows/), not to the working directory.
