@@ -9,10 +9,14 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.3.1';
+  static const String currentVersion = '2.3.2';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.3.2', changes: <String>[
+      'Android 自适应图标前景四周各收 10%：图形从占可见圆约 98% 收到约 75%，不再顶到桌面遮罩边缘，底色仍是品牌绿 #0FA85C',
+      '图标门禁同时锁住底色与前景 inset，避免生成器只改一处、下次换图标又出现比例或底色偏差',
+    ]),
     WispReleaseEntry(version: '2.3.1', changes: <String>[
       '修复 Android 8+ 启动图标：自适应图标底色资源仍是旧米白，白色消息卡几乎融进背景，只剩绿色文件图标和三个点；现在改为品牌绿 #0FA85C，与 1024 源图和桌面图标一致',
       '新增图标底色一致性门禁，锁住 pubspec 的 adaptive_icon_background 与 Android colors.xml，避免下次换图标只换前景、不换底色',

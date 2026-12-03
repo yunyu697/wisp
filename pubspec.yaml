@@ -1,7 +1,7 @@
 name: wisp
 description: "Wisp — 只在近处发生的文件传递。局域网点对点互传，不经过任何服务器。"
 publish_to: "none"
-version: 2.3.1+47
+version: 2.3.2+48
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -39,11 +39,11 @@ flutter_launcher_icons:
   # t1 图标：绿色 squircle + 白色消息卡 + 浅绿文件卡。自适应图标用深绿纯色底
   # 承接 squircle 的主色，前景只放两张卡（wisp_icon_adaptive_foreground.svg）。
   adaptive_icon_background: "#0FA85C"
-  # 前景用预排版主图：图形已占画布 67%（安全区 66%）。
-  # 之前直接用 wisp_icon_foreground.png（图形只有 39%）再叠默认 16% inset，
-  # 图形最终只占两成多，被反馈"图形部分占图标的比例太小"。
+  # 前景用预排版主图：图形占画布约 62.5%。Android 8+ 的可见安全区只有
+  # 72/108（约 67%），直接铺满会顶到遮罩边缘；四周再收 10%，图形约占
+  # 可见圆的 75%，和桌面图标、启动页保持同一呼吸感。
   adaptive_icon_foreground: "assets/icon/wisp_icon_adaptive_foreground.png"
-  adaptive_icon_foreground_inset: 0
+  adaptive_icon_foreground_inset: 10
   windows:
     generate: true
     image_path: "assets/icon/wisp_icon_1024.png"
