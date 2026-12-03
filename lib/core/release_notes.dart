@@ -9,10 +9,16 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.3.3';
+  static const String currentVersion = '2.4.0';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.4.0', changes: <String>[
+      '桌面端按微信 PC 重做：56 纯图标侧栏、280 会话栏、聊天区，列表行 64、聊天头 50，不再用手机底栏与单栏壳',
+      '手机端按微信重做：44 标题栏、64 会话行、56 底部四栏；会话页恢复微信式选中灰与红色未读角标，聊天页全屏',
+      '聊天页改用微信气泡配色：自己发浅绿底黑字，对方白底黑字；输入区收紧到 56，发送按钮 32',
+      '主色统一为品牌绿 #0FA85C，桌面首次启动 1280×800，最小窗口 900×600，不再出现 440×820 竖屏桌面',
+    ]),
     WispReleaseEntry(version: '2.3.3', changes: <String>[
       '修复 Android 应用内点「安装」不弹系统安装页：系统在需要用户确认时会回传 STATUS_PENDING_USER_ACTION，真正的安装页放在 EXTRA_INTENT 里，必须由应用自己拉起；现在补上这一步，安装确认页会正常出现',
     ]),

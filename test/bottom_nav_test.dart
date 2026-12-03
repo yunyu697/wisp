@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:wisp/core/design/app_colors.dart';
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/core/design/t1_icons.dart';
 import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
@@ -46,31 +48,30 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  /// 找到高亮块：底栏里唯一一个带渐变的容器。
-  Finder pill() => find.byWidgetPredicate(
-    (Widget w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).gradient != null,
-  );
-
-  testWidgets('高亮块完整包住图标与文字', (WidgetTester tester) async {
+  /// 底栏改成微信式之后不再有填充胶囊：选中只改图标和文字颜色。
+  /// 这里仍然量几何，防止图标/文字被 56 的底栏裁掉。
+  testWidgets('选中项内容完整落在底栏内且文字变绿', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(0));
     await tester.pump(const Duration(milliseconds: 600));
 
-    final Rect pillRect = tester.getRect(pill());
+    final Rect barRect = tester.getRect(find.byType(WispBottomNav));
     final Rect iconRect = tester.getRect(
       find.byWidgetPredicate(
         (Widget w) => w is WispT1Icon && w.glyph == T1Glyph.chat,
       ).first,
     );
     final Rect labelRect = tester.getRect(find.text('会话'));
+    expect(barRect.contains(iconRect.topLeft), isTrue, reason: '图标顶部被裁');
+    expect(barRect.contains(labelRect.bottomRight), isTrue, reason: '文字底部被裁');
 
-    expect(pillRect.contains(iconRect.topLeft), isTrue, reason: '高亮块没盖住图标顶部');
-    expect(pillRect.contains(iconRect.bottomRight), isTrue, reason: '高亮块没盖住图标底部');
-    expect(pillRect.contains(labelRect.topLeft), isTrue, reason: '高亮块没盖住文字顶部');
-    expect(pillRect.contains(labelRect.bottomRight), isTrue, reason: '高亮块没盖住文字底部');
+    final RenderParagraph paragraph =
+        tester.renderObject<RenderParagraph>(find.text('会话'));
+    expect(paragraph.text.style?.color, WispColors.teal,
+        reason: '选中标签应为品牌绿');
   });
 
-  testWidgets('每个标签页的高亮块都完整包住内容', (WidgetTester tester) async {
+  testWidgets('每个标签页的内容都完整落在底栏内', (WidgetTester tester) async {
     usePhone(tester);
     const List<String> labels = <String>['会话', '联系人', '文件', '设置'];
 
@@ -78,27 +79,28 @@ void main() {
       await tester.pumpWidget(host(i));
       await tester.pump(const Duration(milliseconds: 600));
 
-      final Rect pillRect = tester.getRect(pill());
+      final Rect barRect = tester.getRect(find.byType(WispBottomNav));
       final Rect labelRect = tester.getRect(find.text(labels[i]));
       expect(
-        pillRect.contains(labelRect.topLeft) && pillRect.contains(labelRect.bottomRight),
+        barRect.contains(labelRect.topLeft) &&
+            barRect.contains(labelRect.bottomRight),
         isTrue,
-        reason: '「${labels[i]}」的高亮块没盖住文字',
+        reason: '「${labels[i]}」的文字被底栏裁掉',
       );
     }
   });
 
-  testWidgets('高亮块随选中项滑动', (WidgetTester tester) async {
+  testWidgets('切换选中项只移动颜色，不移动布局', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(0));
     await tester.pump(const Duration(milliseconds: 600));
-    final double leftBefore = tester.getRect(pill()).left;
+    final Rect before = tester.getRect(find.text('会话'));
 
     await tester.pumpWidget(host(3));
     await tester.pump(const Duration(milliseconds: 600));
-    final double leftAfter = tester.getRect(pill()).left;
+    final Rect after = tester.getRect(find.text('会话'));
 
-    expect(leftAfter, greaterThan(leftBefore), reason: '切到「设置」后高亮块应该往右滑');
+    expect(after, before, reason: '底栏是四等分固定格，不该有滑动指示块推内容');
   });
 
   testWidgets('导航项是设计稿的四项，顺序固定', (WidgetTester tester) async {

@@ -31,7 +31,7 @@ void main() {
         ),
       );
 
-  testWidgets('桌面窄窗口（<900）落到单栏：底栏常驻，点开是壳内聊天',
+  testWidgets('桌面窄窗口 800 仍保持侧栏两栏，不降级成手机',
       (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     tester.view.physicalSize = const Size(800, 900);
@@ -62,20 +62,17 @@ void main() {
 
     await tester.pumpWidget(host(const HomeShell(), state));
     await tester.pumpAndSettle();
-    // 合同断点 900：不足 900 收成单栏 + 底栏，导航不再常驻。
-    expect(find.byType(WispNavRail), findsNothing);
-    expect(find.byType(WispBottomNav), findsOneWidget);
+    // 微信化之后桌面端由平台护栏恒走侧栏；800 也不进手机底栏。
+    expect(find.byType(WispNavRail), findsOneWidget);
+    expect(find.byType(WispBottomNav), findsNothing);
 
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
 
     expect(find.byType(ChatPage), findsOneWidget);
-    expect(find.byType(WispBottomNav), findsOneWidget);
-    // 返回键回到列表，不是整页 pop。
-    await tester.tap(find.byTooltip('返回会话列表'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ChatPage), findsNothing);
-    expect(find.byType(WispBottomNav), findsOneWidget);
+    expect(find.byType(WispBottomNav), findsNothing);
+    // 两栏里列表常驻，不显示返回键；这是桌面与手机的分界。
+    expect(find.byTooltip('返回会话列表'), findsNothing);
     // 必须在测试体里还原：放到 addTearDown 会在 foundation 不变量检查之后。
     debugDefaultTargetPlatformOverride = null;
   });

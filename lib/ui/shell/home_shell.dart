@@ -205,7 +205,8 @@ class _HomeShellState extends State<HomeShell> {
       ],
     );
 
-    // 竖屏：底部导航 + 单栏，和手机一致。
+    // 仅移动端：底部导航 + 单栏。桌面端被 responsive.dart 的平台护栏
+    // 直接排除，不会走到这里。
     if (!isWideLayout(context)) {
       return Scaffold(
         body: SafeArea(bottom: false, child: pages),
@@ -222,7 +223,12 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: Row(
         children: <Widget>[
-          WispNavRail(index: _index, onChanged: _select, unread: _unread),
+          WispNavRail(
+            index: _index,
+            onChanged: _select,
+            unread: _unread,
+            onProfile: () => _select(3),
+          ),
           Expanded(
             child: SafeArea(
               // PageView 必须始终待在同一棵树位置。旧写法用

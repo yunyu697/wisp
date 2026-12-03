@@ -10,6 +10,7 @@ import '../../models/message.dart';
 import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
+import '../wechat_metrics.dart';
 import '../widgets/contact_inspector.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/drop_target.dart';
@@ -33,13 +34,13 @@ bool _matchesQuery(Conversation conversation, String query) {
   return false;
 }
 
-/// 会话页。按合同三档：
-/// - ≥1200 三栏：320 列表 + 聊天 + 280 资料；
+/// 会话页。按微信两端：
+/// - ≥1200 三栏：280 列表 + 聊天 + 280 资料；
 /// - 900–1199 两栏：列表 + 聊天，资料浮层；
-/// - <900 单栏：列表与聊天二选一，底部导航仍在（不 push 全屏路由）。
+/// - <900 手机单栏：列表与聊天二选一，底部导航仍在（不 push 全屏路由）。
 ///
-/// 分组只读 `contact.state`：保留 / 未保留 / 已归档。行高 56（紧凑 44），
-/// 头像 36，行尾 ⋯ 常显，菜单固定为 置顶 / 保留 / 归档 / 删除。
+/// 分组只读 `contact.state`：保留 / 未保留 / 已归档。行高 64（紧凑 52），
+/// 头像 40，整行无卡片圆角，悬停才露出 ⋯，菜单仍是 置顶 / 保留 / 归档 / 删除。
 class MessagesPage extends StatefulWidget {
   const MessagesPage({super.key});
 
@@ -134,7 +135,7 @@ class _MessagesPageState extends State<MessagesPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SizedBox(
-          width: WispMetrics.list,
+          width: WechatMetrics.chatList,
           child: _listPanel(
             context,
             state,
@@ -150,7 +151,7 @@ class _MessagesPageState extends State<MessagesPage> {
             width: WispMetrics.inspector,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: WispColors.surfaceAlt(context).withValues(alpha: 0.35),
+                color: WispColors.surface(context),
                 border: Border(left: BorderSide(color: WispColors.line(context))),
               ),
               child: ContactInspector(
@@ -202,7 +203,9 @@ class _MessagesPageState extends State<MessagesPage> {
     bool fullWidth = false,
   }) {
     final int total = kept.length + unkept.length + archived.length;
-    final double rowHeight = state.settings.rowHeight;
+    // 微信的会话行固定 64；设置里的紧凑档只在这个基准上减 12。
+    final double rowHeight =
+        state.settings.rowHeight >= WispMetrics.row ? WechatMetrics.listRow : 52;
 
     return Container(
       key: const ValueKey<String>('messages-list'),
@@ -218,30 +221,34 @@ class _MessagesPageState extends State<MessagesPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             SizedBox(
-              height: WispMetrics.head,
+              height: isWideLayout(context)
+                  ? WechatMetrics.listHead
+                  : WechatMetrics.mobileHead,
               child: Padding(
-                padding: const EdgeInsets.only(left: 16, right: 10),
+                padding: const EdgeInsets.only(left: 14, right: 8),
                 child: Row(
                   children: <Widget>[
                     Expanded(
                       child: Text(
                         '会话',
-                        style: Theme.of(context).textTheme.titleLarge,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
                     ),
-                    SizedBox(
-                      height: 36,
-                      child: FilledButton.icon(
+                    Tooltip(
+                      message: '新消息',
+                      child: IconButton(
                         onPressed: () => _pickDevice(context, state),
-                        icon: const Icon(Icons.add_comment_outlined, size: 16),
-                        label: const Text('新消息'),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          textStyle: Theme.of(context).textTheme.labelLarge,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(WispMetrics.radiusControl),
-                          ),
+                        icon: const Icon(Icons.add_rounded, size: 20),
+                        color: WispColors.secondaryText(context),
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints.tightFor(
+                          width: WechatMetrics.smallControl,
+                          height: WechatMetrics.smallControl,
                         ),
+                        padding: EdgeInsets.zero,
                       ),
                     ),
                   ],
@@ -251,7 +258,7 @@ class _MessagesPageState extends State<MessagesPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: SizedBox(
-                height: 34,
+                height: 32,
                 child: TextField(
                   controller: _search,
                   onChanged: (String value) => setState(() => _query = value),
@@ -266,14 +273,14 @@ class _MessagesPageState extends State<MessagesPage> {
                       color: WispColors.secondaryText(context),
                     ),
                     prefixIconConstraints:
-                        const BoxConstraints(minWidth: 34, minHeight: 34),
+                        const BoxConstraints(minWidth: 32, minHeight: 32),
                     isDense: true,
                     filled: true,
                     fillColor: WispColors.surfaceAlt(context),
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 8),
+                        horizontal: 8, vertical: 6),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(WispMetrics.radiusControl),
+                      borderRadius: BorderRadius.circular(4),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -287,7 +294,7 @@ class _MessagesPageState extends State<MessagesPage> {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 24),
                             child: Text(
-                              '还没有会话。点「新消息」选一台附近的设备，\n'
+                              '还没有会话。点右上角 + 选一台附近的设备，\n'
                               '文字、图片、文件都会留在这里。',
                               textAlign: TextAlign.center,
                               style: Theme.of(context)
@@ -308,7 +315,7 @@ class _MessagesPageState extends State<MessagesPage> {
                           ),
                         ))
                   : ListView(
-                      padding: EdgeInsets.fromLTRB(8, 0, 8, fullWidth ? 16 : 12),
+                      padding: EdgeInsets.only(bottom: fullWidth ? 16 : 12),
                       children: <Widget>[
                         if (kept.isNotEmpty) ...<Widget>[
                           _section(context, '保留', kept.length),
@@ -518,8 +525,8 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 }
 
-/// 会话行。56 高、36 头像、行尾 28×28 ⋯；悬停/选中时底色加一层，
-/// ⋯ 在悬停或选中时满不透明，其余时候仍可见（不是"藏起来只有右键"）。
+/// 会话行。微信 PC 的 64 高整行：40 头像、名称 14、摘要 12、时间 11，
+/// 选中是浅灰整行而不是圆角卡片；未读角标用微信红。
 class ConversationRow extends StatefulWidget {
   const ConversationRow({
     super.key,
@@ -578,22 +585,32 @@ class _ConversationRowState extends State<ConversationRow> {
               widget.onMenu(details.globalPosition),
           child: Container(
             height: widget.height,
-            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: widget.selected
-                  ? WispColors.accent(context).withValues(alpha: 0.10)
+                  ? (Theme.of(context).brightness == Brightness.dark
+                      ? WispColors.surfaceAlt(context)
+                      : const Color(0xFFE9E9E9))
                   : (_hover
-                      ? WispColors.surfaceAlt(context).withValues(alpha: 0.6)
+                      ? WispColors.surfaceAlt(context).withValues(alpha: 0.56)
                       : null),
-              borderRadius: BorderRadius.circular(WispMetrics.radiusCard),
+              border: Border(
+                bottom: BorderSide(
+                  color: WispColors.line(context).withValues(alpha: 0.7),
+                ),
+              ),
             ),
             child: Row(
               children: <Widget>[
                 Stack(
                   clipBehavior: Clip.none,
                   children: <Widget>[
-                    DeviceAvatar(kind: widget.kind, size: 36),
+                    DeviceAvatar(
+                      kind: widget.kind,
+                      size: isWideLayout(context)
+                          ? WechatMetrics.listAvatar
+                          : WechatMetrics.mobileAvatar,
+                    ),
                     if (widget.online)
                       Positioned(
                         right: -1,
@@ -629,14 +646,22 @@ class _ConversationRowState extends State<ConversationRow> {
                               widget.conversation.peerAlias,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium,
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                             ),
                           ),
                           if (last != null) ...<Widget>[
                             const SizedBox(width: 6),
                             Text(
                               Format.relative(last.time),
-                              style: Theme.of(context).textTheme.labelMedium,
+                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w400,
+                                    color: WispColors.secondaryText(context)
+                                        .withValues(alpha: 0.8),
+                                  ),
                             ),
                           ],
                         ],
@@ -668,7 +693,7 @@ class _ConversationRowState extends State<ConversationRow> {
                               height: 18,
                               padding: const EdgeInsets.symmetric(horizontal: 5),
                               decoration: BoxDecoration(
-                                color: WispColors.accent(context),
+                                color: const Color(0xFFFA5151),
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               alignment: Alignment.center,
@@ -733,19 +758,22 @@ class _RowMenuButtonState extends State<_RowMenuButton> {
         child: Tooltip(
           message: '会话操作',
           waitDuration: const Duration(milliseconds: 500),
-          child: Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _hover ? WispColors.surfaceAlt(context) : Colors.transparent,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(
-              Icons.more_horiz_rounded,
-              size: 16,
-              color: WispColors.secondaryText(context)
-                  .withValues(alpha: widget.dimmed && !_hover ? 0.55 : 1),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 120),
+            opacity: widget.dimmed && !_hover ? 0 : 1,
+            child: Container(
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _hover ? WispColors.surfaceAlt(context) : Colors.transparent,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Icon(
+                Icons.more_horiz_rounded,
+                size: 16,
+                color: WispColors.secondaryText(context),
+              ),
             ),
           ),
         ),

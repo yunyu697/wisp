@@ -114,23 +114,19 @@ bool WriteAutoStart(bool enabled) {
   return status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND;
 }
 
-// Minimum window size in logical pixels. Below this the layout starts to
-// break, so the window refuses to shrink any further.
+// Minimum window size in logical pixels. Below this the desktop shell loses
+// its two-pane structure and starts to look like a phone app, so the window
+// refuses to shrink any further.
 //
-// 高度 690 不是随手取的：最窄宽度下首页（页头 + 身份卡 + 雷达 + 说明 +
-// 「输入 IP 直接连接」按钮）内容高 617，加上底部导航栏 71，正好 688。
-// 也就是说 690 是「所有元素一屏放得下、不需要滚动」的下限，
-// 再矮就会把按钮挤出首屏。改动这两处布局时记得同步回来。
-constexpr LONG kMinWindowWidth = 420;
-constexpr LONG kMinWindowHeight = 690;
+// 900 是两栏的下限：导航轨 56 + 会话栏 280 + 聊天区 564。桌面端不再提供
+// 「底部导航 + 单栏」的手机壳；那套只属于 Android/iOS。
+constexpr LONG kMinWindowWidth = 900;
+constexpr LONG kMinWindowHeight = 600;
 
-// 首次启动（没有记忆位置）时的窗口尺寸：竖屏比例，居中打开。
-//
-// 竖屏是这套界面的设计意图（底部导航 + 单栏，和手机一致），横屏那套侧边栏
-// 是"窗口被拉宽之后"的适配。所以第一次见面给一个竖屏窗口，而不是随手 1280×720。
-// 高度按工作区夹过（见 ApplyWindowPlacement），小屏笔记本上也放得下。
-constexpr int kDefaultWindowWidth = 440;
-constexpr int kDefaultWindowHeight = 820;
+// 首次启动（没有记忆位置）时的窗口尺寸：横向桌面窗口，默认直接进三栏。
+// 之前这里是 440×820 的竖屏，等于把桌面软件当成手机来开，是产品判断错误。
+constexpr int kDefaultWindowWidth = 1280;
+constexpr int kDefaultWindowHeight = 800;
 
 // 首帧画好之后等 Dart 表态的上限。超时就当"要显示"——把窗口永久藏起来
 // 比多弹一次窗口糟糕得多。
@@ -1184,18 +1180,43 @@ void FlutterWindow::ApplyWindowPlacement() {
       rec.magic == kPlacementMagic) {
     const RECT saved{rec.left, rec.top, rec.right, rec.bottom};
     if (RectOnAnyMonitor(saved)) {
-      const int w = static_cast<int>(saved.right - saved.left);
-      const int h = static_cast<int>(saved.bottom - saved.top);
-      SetWindowPos(hwnd, nullptr, static_cast<int>(saved.left),
-                   static_cast<int>(saved.top), w, h,
+      // 旧版本把窗口按 440×820 的竖屏存进注册表；升级后必须把这份记忆
+      // 拉回桌面下限，否则用户打开还是手机壳。
+      int x = static_cast<int>(saved.left);
+      int y = static_cast<int>(saved.top);
+      int w = static_cast<int>(saved.right - saved.left);
+      int h = static_cast<int>(saved.bottom - saved.top);
+      const int min_w = ScaleFor(hwnd, kMinWindowWidth);
+      const int min_h = ScaleFor(hwnd, kMinWindowHeight);
+      if (w < min_w) w = min_w;
+      if (h < min_h) h = min_h;
+
+      RECT work{};
+      HMONITOR mon = MonitorFromRect(&saved, MONITOR_DEFAULTTOPRIMARY);
+      MONITORINFO mi{sizeof(MONITORINFO)};
+      if (mon != nullptr && GetMonitorInfoW(mon, &mi)) {
+        work = mi.rcWork;
+      } else {
+        SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+      }
+      const int work_w = static_cast<int>(work.right - work.left);
+      const int work_h = static_cast<int>(work.bottom - work.top);
+      if (w > work_w) w = work_w;
+      if (h > work_h) h = work_h;
+      if (x + w > work.right) x = static_cast<int>(work.right) - w;
+      if (y + h > work.bottom) y = static_cast<int>(work.bottom) - h;
+      if (x < work.left) x = static_cast<int>(work.left);
+      if (y < work.top) y = static_cast<int>(work.top);
+
+      SetWindowPos(hwnd, nullptr, x, y, w, h,
                    SWP_NOZORDER | SWP_NOACTIVATE);
-      last_normal_rect_ = saved;
+      last_normal_rect_ = RECT{x, y, x + w, y + h};
       placement_maximized_ = rec.maximized != 0;
       return;
     }
   }
 
-  // 没有记忆（首次安装）：竖屏、居中。
+  // 没有记忆（首次安装）：横向桌面窗口、居中。
   RECT work{};
   HMONITOR mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
   MONITORINFO mi{sizeof(MONITORINFO)};
@@ -1208,14 +1229,19 @@ void FlutterWindow::ApplyWindowPlacement() {
   const int work_h = static_cast<int>(work.bottom - work.top);
   int w = ScaleFor(hwnd, kDefaultWindowWidth);
   int h = ScaleFor(hwnd, kDefaultWindowHeight);
-  // 小屏兜底：留出约 8% 的余量，并且保证仍然是竖屏（高 > 宽）。
+  // 小屏兜底：留出约 8% 的余量；但不再把宽窗口压成竖屏。
   const int cap_w = work_w - work_w / 12;
   const int cap_h = work_h - work_h / 12;
   if (w > cap_w) w = cap_w;
   if (h > cap_h) h = cap_h;
-  if (w >= h) w = h * 5 / 8;
-  const int x = static_cast<int>(work.left) + (work_w - w) / 2;
-  const int y = static_cast<int>(work.top) + (work_h - h) / 2;
+  const int min_w = ScaleFor(hwnd, kMinWindowWidth);
+  const int min_h = ScaleFor(hwnd, kMinWindowHeight);
+  if (w < min_w) w = min_w;
+  if (h < min_h) h = min_h;
+  int x = static_cast<int>(work.left) + (work_w - w) / 2;
+  int y = static_cast<int>(work.top) + (work_h - h) / 2;
+  if (x < work.left) x = static_cast<int>(work.left);
+  if (y < work.top) y = static_cast<int>(work.top);
   SetWindowPos(hwnd, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
   last_normal_rect_ = RECT{x, y, x + w, y + h};
   placement_maximized_ = false;

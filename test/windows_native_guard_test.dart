@@ -57,6 +57,28 @@ void main() {
     }
   });
 
+  test('桌面窗口默认横向、最小宽度守住两栏', () {
+    final RegExp defaultW =
+        RegExp(r'constexpr int kDefaultWindowWidth = (\d+);');
+    final RegExp defaultH =
+        RegExp(r'constexpr int kDefaultWindowHeight = (\d+);');
+    final RegExp minW = RegExp(r'constexpr LONG kMinWindowWidth = (\d+);');
+    final RegExp minH = RegExp(r'constexpr LONG kMinWindowHeight = (\d+);');
+
+    final int dw = int.parse(defaultW.firstMatch(cppText)!.group(1)!);
+    final int dh = int.parse(defaultH.firstMatch(cppText)!.group(1)!);
+    final int mw = int.parse(minW.firstMatch(cppText)!.group(1)!);
+    final int mh = int.parse(minH.firstMatch(cppText)!.group(1)!);
+
+    expect(dw, greaterThanOrEqualTo(1200),
+        reason: '桌面首次启动应直接进三栏，不能再给手机竖屏');
+    expect(dw, greaterThan(dh),
+        reason: '默认窗口必须是横向，440×820 竖屏就是“桌面像手机”的根因');
+    expect(mw, greaterThanOrEqualTo(900),
+        reason: '900 是导航轨 56 + 会话栏 280 + 聊天区 564 的两栏下限');
+    expect(mh, greaterThanOrEqualTo(600));
+  });
+
   test('cpp 里的 FlutterWindow 方法在头文件中都有声明', () {
     final RegExp def = RegExp(r'FlutterWindow::(\w+)\s*\(');
     final Set<String> names = <String>{};

@@ -13,6 +13,15 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
+    // 桌面不是放大的手机：最小内容宽 900 才放得下「导航轨 + 会话栏 + 聊天」。
+    // 旧 Storyboard 默认 800×600，首次打开会落进单栏；这里把首次/旧记忆
+    // 都拉回横向桌面尺寸。
+    self.contentMinSize = NSSize(width: 900, height: 600)
+    if windowFrame.width < 900 || windowFrame.height < 600 {
+      self.setContentSize(NSSize(width: 1280, height: 800))
+      self.center()
+    }
+
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()

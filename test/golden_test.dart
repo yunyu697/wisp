@@ -21,6 +21,7 @@ import 'package:wisp/ui/pages/send_page.dart';
 import 'package:wisp/ui/pages/settings_page.dart';
 import 'package:wisp/ui/pages/transfer_page.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
+import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
 
 import 'support/t1_assets.dart';
 import 'support/test_fonts.dart';
@@ -393,7 +394,7 @@ void main() {
     await expectLater(find.byType(MessagesPage),
         matchesGoldenFile('goldens/17-three-column.png'));
 
-    // 合同 1440 还要求左侧导航轨 72 在场，单截 MessagesPage 看不到它。
+    // 微信化 1440 还要求左侧 56 纯图标轨在场，单截 MessagesPage 看不到它。
     await tester.pumpWidget(host(const HomeShell(), stateOverride: three));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tyler 的 iPhone').first);
@@ -538,19 +539,18 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  // 最小窗口看门狗：窗口再怎么缩，首页所有元素（页头、身份卡、雷达、
-  // 说明文案、「输入 IP 直接连接」按钮）都必须一屏放得下，不允许滚动。
-  // 一旦有人加了留白把内容顶高，这里会立刻失败。
-  testWidgets('golden: 最小窗口 420x690', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(420, 690);
+  // 最小窗口看门狗：桌面窗口最低 900×600，必须保持侧栏两栏，
+  // 不能再落回 420 宽的手机底栏。高度 600 下列表可滚，只守不溢出。
+  testWidgets('golden: 桌面最小窗口 900x600', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(host(const HomeShell()));
     await tester.pump(const Duration(milliseconds: 900));
 
-    // 合同 <900 是单栏列表，列表本身可滚；这里只守住不出现布局溢出。
     expect(tester.takeException(), isNull);
+    expect(find.byType(WispBottomNav), findsNothing);
 
     await expectLater(
         find.byType(HomeShell), matchesGoldenFile('goldens/14-min-window.png'));

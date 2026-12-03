@@ -52,7 +52,14 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Wisp");
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  gtk_window_set_default_size(window, 1280, 800);
+
+  // 桌面最小两栏：导航轨 + 会话栏 + 聊天区。Linux 之前没有下限，
+  // 窗口可以被拖成手机宽度；补上与 Windows/macOS 相同的 900×600。
+  GdkGeometry geometry;
+  geometry.min_width = 900;
+  geometry.min_height = 600;
+  gtk_window_set_geometry_hints(window, nullptr, &geometry, GDK_HINT_MIN_SIZE);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

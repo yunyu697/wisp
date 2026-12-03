@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:wisp/models/transfer.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/send_page.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
+import 'package:wisp/ui/wechat_metrics.dart';
 import 'package:wisp/ui/widgets/contact_inspector.dart';
 import 'package:wisp/ui/widgets/target_row.dart';
 import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
@@ -73,7 +75,7 @@ void main() {
     expect(rect.height, closeTo(h, 1.0), reason: '${reason ?? finder} 高');
   }
 
-  testWidgets('1440：rail 72 / list 320 / inspector 280 / head 56 / send 36',
+  testWidgets('1440：rail 56 / list 280 / inspector 280 / head 50 / send 32',
       (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(1440, 900);
@@ -84,19 +86,25 @@ void main() {
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
 
-    expectSize(tester, find.byType(WispNavRail), 72, 900, reason: '导航轨');
+    expectSize(tester, find.byType(WispNavRail), WechatMetrics.rail, 900,
+        reason: '导航轨');
     expectSize(tester, find.byKey(const ValueKey<String>('messages-list')),
-        320, 900, reason: '会话列表');
+        WechatMetrics.chatList, 900, reason: '会话列表');
     expectSize(tester, find.byType(ContactInspector), 280, 900,
         reason: '资料栏');
-    expectSize(tester, find.byKey(const ValueKey<String>('chat-head')), 768, 56,
-        reason: '聊天头');
-    expectSize(tester, find.byKey(const ValueKey<String>('send-button')), 36, 36,
+    const double headWidth = 1440 -
+        WechatMetrics.rail -
+        WechatMetrics.chatList -
+        280;
+    expectSize(tester, find.byKey(const ValueKey<String>('chat-head')),
+        headWidth, WechatMetrics.chatHead, reason: '聊天头');
+    expectSize(tester, find.byKey(const ValueKey<String>('send-button')),
+        WechatMetrics.smallControl, WechatMetrics.smallControl,
         reason: '发送按钮');
     expect(find.byType(WispBottomNav), findsNothing);
   });
 
-  testWidgets('420：底栏 56，列表满宽，聊天头 56 且底栏不消失',
+  testWidgets('420：底栏 56，列表满宽，聊天头 44 且底栏不消失',
       (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(420, 900);
@@ -105,20 +113,22 @@ void main() {
     await tester.pumpWidget(host(seeded()));
     await tester.pumpAndSettle();
 
-    expectSize(tester, find.byType(WispBottomNav), 420, 56, reason: '底栏');
+    expectSize(tester, find.byType(WispBottomNav), 420,
+        WechatMetrics.tabBar, reason: '底栏');
     expectSize(tester, find.byKey(const ValueKey<String>('messages-list')),
-        420, 844, reason: '单栏列表');
+        420, 900 - WechatMetrics.tabBar, reason: '单栏列表');
     expect(find.byType(WispNavRail), findsNothing);
 
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
 
-    expectSize(tester, find.byKey(const ValueKey<String>('chat-head')), 420, 56,
-        reason: '单栏聊天头');
-    expectSize(tester, find.byKey(const ValueKey<String>('send-button')), 36, 36,
+    expectSize(tester, find.byKey(const ValueKey<String>('chat-head')), 420,
+        WechatMetrics.mobileHead, reason: '单栏聊天头');
+    expectSize(tester, find.byKey(const ValueKey<String>('send-button')),
+        WechatMetrics.smallControl, WechatMetrics.smallControl,
         reason: '单栏发送按钮');
-    expectSize(tester, find.byType(WispBottomNav), 420, 56,
-        reason: '聊天时底栏仍在');
+    expectSize(tester, find.byType(WispBottomNav), 420,
+        WechatMetrics.tabBar, reason: '聊天时底栏仍在');
   });
 
   testWidgets('900：资料是右侧 320 浮层，可关闭、Esc 可退',
@@ -247,5 +257,21 @@ void main() {
     state.notifyListeners();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('send-sheet')), findsOneWidget);
+  });
+
+  testWidgets('桌面平台 899 宽也保持侧栏，不降级成手机底栏',
+      (WidgetTester tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(899, 900);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(seeded()));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(WispNavRail), findsOneWidget);
+    expect(find.byType(WispBottomNav), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
   });
 }

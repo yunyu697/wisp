@@ -32,8 +32,8 @@ class WispTheme {
       seedColor: WispColors.teal,
       brightness: brightness,
     ).copyWith(
-      primary: isDark ? WispColorsDark.accent : WispColorsLight.accent,
-      onPrimary: isDark ? WispColorsDark.onAccent : WispColorsLight.onAccent,
+      primary: isDark ? const Color(0xFF3DDC84) : const Color(0xFF0FA85C),
+      onPrimary: isDark ? const Color(0xFF063018) : Colors.white,
       secondary: WispColors.tealLight,
       surface: isDark ? WispColorsDark.surface : WispColorsLight.surface,
       error: isDark ? WispColorsDark.danger : WispColorsLight.danger,

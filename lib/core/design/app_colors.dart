@@ -2,30 +2,27 @@ import 'package:flutter/material.dart';
 
 import 'wisp_tokens.dart';
 
-/// Wisp 色板。数值全部来自合同生成的 [WispColorsLight] / [WispColorsDark]，
-/// 界面里不要再写死色值；深色语义色用下面的 `*Of(context)` 取。
-///
-/// 品牌渐变沿用图标底板：135° 青绿 → 浅青，只用在极小的品牌露出上
-/// （图标、接收弹层的状态点），内容区保持哑光。
+/// Wisp 色板。微信化之后的界面主色改用品牌绿（图标同源），
+/// 不再用旧合同里的青色；底/面/字仍取 [WispColorsLight] / [WispColorsDark]。
 class WispColors {
   const WispColors._();
 
-  // ---- 品牌（合同 token 之外的品牌资产，不入界面色板）----
-  static const Color teal = WispColorsLight.accent;
-  static const Color tealLight = Color(0xFF3AC8CB);
+  // ---- 品牌（微信化基线，与 adaptive icon 的 #0FA85C 一致）----
+  static const Color teal = Color(0xFF0FA85C);
+  static const Color tealLight = Color(0xFF3DDC84);
   static const Color mint = Color(0xFF2FBF9A);
   static const Color coral = Color(0xFFFF7A59);
 
   static const LinearGradient brandGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: <Color>[teal, Color(0xFF23A2A9)],
+    colors: <Color>[teal, Color(0xFF0B8F4D)],
   );
 
   static const LinearGradient softGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: <Color>[Color(0xFF1B8F98), Color(0xFF45C4C6)],
+    colors: <Color>[Color(0xFF0FA85C), Color(0xFF46CE85)],
   );
 
   // ---- 语义（浅色为基线，深色用 *Of）----
@@ -53,10 +50,10 @@ class WispColors {
       Theme.of(context).brightness == Brightness.dark;
 
   static Color accent(BuildContext context) =>
-      _dark(context) ? WispColorsDark.accent : WispColorsLight.accent;
+      _dark(context) ? const Color(0xFF3DDC84) : const Color(0xFF0FA85C);
 
   static Color onAccent(BuildContext context) =>
-      _dark(context) ? WispColorsDark.onAccent : WispColorsLight.onAccent;
+      _dark(context) ? const Color(0xFF063018) : Colors.white;
 
   static Color successOf(BuildContext context) =>
       _dark(context) ? WispColorsDark.success : WispColorsLight.success;

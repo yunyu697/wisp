@@ -1,11 +1,11 @@
 {
-  "version": "2.3.3",
-  "notes": "修复 Android 应用内点「安装」不弹系统安装页：系统在需要用户确认时会回传 STATUS_PENDING_USER_ACTION，真正的安装页放在 EXTRA_INTENT 里，必须由应用自己拉起；现在补上这一步，安装确认页会正常出现。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-windows-x64-2.3.3-setup.exe",
+  "version": "2.4.0",
+  "notes": "桌面端按微信 PC 重做：56 纯图标侧栏、280 会话栏、聊天区；手机端按微信重做：44 标题栏、64 会话行、56 底部四栏与全屏聊天页。主色统一品牌绿，桌面首次启动 1280×800、最小 900×600。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-windows-x64-2.4.0-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-windows-x64-2.3.3-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-macos-2.3.3.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-linux-x64-2.3.3.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-android-2.3.3.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-windows-x64-2.4.0-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-macos-2.4.0.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-linux-x64-2.4.0.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-android-2.4.0.apk"
   }
 }

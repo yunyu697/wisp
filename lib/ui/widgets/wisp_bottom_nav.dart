@@ -8,6 +8,7 @@ import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
 import '../../core/design/t1_icons.dart';
 import '../../state/app_state.dart';
+import '../wechat_metrics.dart';
 
 class WispNavItem {
   const WispNavItem(this.label, this.glyph);
@@ -39,13 +40,8 @@ const double _iconSize = 20;
 const double _labelGap = 3;
 const double _labelHeight = 12;
 const double _contentHeight = _iconSize + _labelGap + _labelHeight;
-const double _pillHeight = 40;
-const double _pillRadius = 12;
 
-/// 磨砂底栏 + 滑动指示块。
-///
-/// 指示块用 AnimatedPositioned 跟随索引，图标颜色同步补间；
-/// 切换时给一次极轻的触感反馈，符合 iOS 的交互预期。
+/// 微信式底栏：白底、四等分，选中项只变绿色图标和文字，没有填充胶囊。
 class WispBottomNav extends StatelessWidget {
   const WispBottomNav({
     super.key,
@@ -76,53 +72,27 @@ class WispBottomNav extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
-              final double itemWidth = constraints.maxWidth / wispNavItems.length;
               return SizedBox(
                 height: _barHeight,
-                child: Stack(
-                  children: <Widget>[
-                    AnimatedPositioned(
-                      duration: WispMotion.base,
-                      curve: WispMotion.enter,
-                      left: itemWidth * index + 10,
-                      top: (_barHeight - _pillHeight) / 2,
-                      width: itemWidth - 20,
-                      height: _pillHeight,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(_pillRadius),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: <Color>[
-                              WispColors.teal.withValues(alpha: isDark ? 0.30 : 0.12),
-                              WispColors.tealLight.withValues(alpha: isDark ? 0.24 : 0.10),
-                            ],
-                          ),
+                child: Row(
+                  children: List<Widget>.generate(wispNavItems.length, (int i) {
+                    final bool selected = i == index;
+                    return Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          if (i == index) return;
+                          HapticFeedback.selectionClick();
+                          onChanged(i);
+                        },
+                        child: _NavCell(
+                          item: wispNavItems[i],
+                          selected: selected,
+                          badge: i == kMessagesNavIndex ? unread : 0,
                         ),
                       ),
-                    ),
-                    Row(
-                      children: List<Widget>.generate(wispNavItems.length, (int i) {
-                        final bool selected = i == index;
-                        return Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () {
-                              if (i == index) return;
-                              HapticFeedback.selectionClick();
-                              onChanged(i);
-                            },
-                            child: _NavCell(
-                              item: wispNavItems[i],
-                              selected: selected,
-                              badge: i == kMessagesNavIndex ? unread : 0,
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
+                    );
+                  }),
                 ),
               );
             },
@@ -165,7 +135,10 @@ class _NavCell extends StatelessWidget {
                   // 角标故意探出图标边界，不能被裁掉。
                   clipBehavior: Clip.none,
                   children: <Widget>[
-                    WispT1Icon(item.glyph, size: _iconSize),
+                    ColorFiltered(
+                      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                      child: WispT1Icon(item.glyph, size: _iconSize),
+                    ),
                     if (badge > 0)
                       Positioned(
                         right: -8,
@@ -232,15 +205,17 @@ class _NavBadge extends StatelessWidget {
   }
 }
 
-/// 侧边导航：宽窗口下替代底部栏，尺寸照设计稿——
-/// 76px 竖条，60×54 圆角导航块，图标 + 10.5px 文字，选中浅底 + 主色；
-/// 栏底是「我」的头像（用户名首字）。
+/// 桌面侧栏：照微信 PC 做成 56px 的纯图标轨。
+///
+/// 不写文字标签，导航块 44×44、图标 22；选中只给浅绿底和主色图标。
+/// 栏底是头像，点它等同切到设置（微信里点头像是「我」）。
 class WispNavRail extends StatelessWidget {
   const WispNavRail({
     super.key,
     required this.index,
     required this.onChanged,
     this.unread = 0,
+    this.onProfile,
   });
 
   final int index;
@@ -249,42 +224,39 @@ class WispNavRail extends StatelessWidget {
   /// 「会话」上的未读数，0 表示不显示角标。
   final int unread;
 
+  /// 点头像的行为；为空时只显示提示。
+  final VoidCallback? onProfile;
+
   @override
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color surface = isDark ? const Color(0xFF111A1B) : Colors.white;
     final Color accent = WispColors.accent(context);
-    final Color idle = WispColors.secondaryText(context);
-    // 从主题派生标签样式，保证继承全局字体（否则中文会回退成方框）。
-    final TextStyle labelBase = Theme.of(context).textTheme.labelMedium ?? const TextStyle();
     final String me = context.watch<AppState>().settings.alias.trim();
 
     return Container(
-      width: 72,
+      width: WechatMetrics.rail,
       decoration: BoxDecoration(
-        color: surface.withValues(alpha: isDark ? 0.86 : 0.82),
+        color: surface,
         border: Border(right: BorderSide(color: WispColors.line(context))),
       ),
       child: SafeArea(
         child: Column(
           children: <Widget>[
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              // t1 应用图标自带投影，不再套 ClipRRect（会切掉阴影）。
-              child: const WispT1AppIcon(size: 34),
+              child: const WispT1AppIcon(size: 32),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             for (int i = 0; i < wispNavItems.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: 5),
+                padding: const EdgeInsets.only(bottom: 4),
                 child: _RailCell(
                   item: wispNavItems[i],
                   selected: i == index,
                   badge: i == kMessagesNavIndex ? unread : 0,
                   accent: accent,
-                  idle: idle,
-                  labelStyle: labelBase,
                   onTap: () {
                     if (i == index) return;
                     HapticFeedback.selectionClick();
@@ -294,24 +266,35 @@ class WispNavRail extends StatelessWidget {
               ),
             const Spacer(),
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: 14),
               child: Tooltip(
                 message: me.isEmpty ? '我的设备' : me,
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: WispColors.brandGradient,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    me.isEmpty ? 'W' : me.characters.first.toUpperCase(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
+                child: GestureDetector(
+                  onTap: () {
+                    if (index == 3) return;
+                    HapticFeedback.selectionClick();
+                    if (onProfile != null) {
+                      onProfile!.call();
+                    } else {
+                      onChanged(3);
+                    }
+                  },
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: WispColors.brandGradient,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      me.isEmpty ? 'W' : me.characters.first.toUpperCase(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -324,15 +307,13 @@ class WispNavRail extends StatelessWidget {
   }
 }
 
-/// 60×54 圆角导航块：设计稿 rail 的最小单元。
+/// 44×44 图标块：微信 PC 侧栏的最小单元，没有文字标签。
 class _RailCell extends StatelessWidget {
   const _RailCell({
     required this.item,
     required this.selected,
     required this.badge,
     required this.accent,
-    required this.idle,
-    required this.labelStyle,
     required this.onTap,
   });
 
@@ -340,56 +321,37 @@ class _RailCell extends StatelessWidget {
   final bool selected;
   final int badge;
   final Color accent;
-  final Color idle;
-  final TextStyle labelStyle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final Color color = selected ? accent : idle;
     return Tooltip(
       message: item.label,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(6),
           onTap: onTap,
           child: AnimatedContainer(
             duration: WispMotion.fast,
             curve: WispMotion.emphasis,
-            width: 48,
-            height: 48,
+            width: WechatMetrics.railCell,
+            height: WechatMetrics.railCell,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(6),
               color: selected ? accent.withValues(alpha: 0.10) : Colors.transparent,
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
               children: <Widget>[
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: <Widget>[
-                    WispT1Icon(item.glyph, size: 20),
-                    if (badge > 0)
-                      Positioned(right: -9, top: -5, child: _NavBadge(count: badge)),
-                  ],
+                WispT1Icon(
+                  item.glyph,
+                  size: WechatMetrics.railIcon,
+                  opacity: selected ? 1 : 0.72,
                 ),
-                const SizedBox(height: 3),
-                SizedBox(
-                  height: 12,
-                  child: Text(
-                    item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: labelStyle.copyWith(
-                      fontSize: 10.5,
-                      height: 1.1,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: color,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                ),
+                if (badge > 0)
+                  Positioned(right: 4, top: 4, child: _NavBadge(count: badge)),
               ],
             ),
           ),

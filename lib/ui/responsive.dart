@@ -3,26 +3,28 @@ import 'package:flutter/material.dart';
 
 import '../core/design/wisp_tokens.dart';
 
-/// 响应式断点：只认窗口宽度，不再看 orientation 或"是不是桌面"。
+/// 响应式断点：移动端只认窗口宽度；桌面端永远走侧栏宽布局。
 ///
-/// 旧实现 `isWideLayout()` 对桌面恒为 true，Windows 窄窗（420 宽）也会走
-/// 三栏逻辑，消息区被压到 0、溢出、资料栏和导航互相挤——这是审计 A-02
-/// 的根因。合同把三档写死：
-///   ≥1200 三栏（导航 72 + 列表 320 + 聊天 + 资料 280）
+/// 旧实现把桌面窄窗也切到「底部导航 + 单栏」，Windows 首次启动又给
+/// 440×820 竖屏，结果桌面软件打开就是手机界面。桌面端不是放大的手机：
+/// 原生层把最小宽度锁在 900（两栏下限），这里再加一道平台护栏，任何
+/// 桌面窗口都不再进入底栏分支。
+///   ≥1200 三栏（导航 56 + 列表 280 + 聊天 + 资料 280）
 ///   900–1199 两栏（资料浮层）
-///   <900 单栏（底部导航 56，列表/聊天二选一）
-final bool isDesktopPlatform =
+///   <900 仅移动端单栏（底部导航 56）
+bool get isDesktopPlatform =>
     defaultTargetPlatform == TargetPlatform.windows ||
     defaultTargetPlatform == TargetPlatform.macOS ||
     defaultTargetPlatform == TargetPlatform.linux;
 
 double viewportWidth(BuildContext context) => MediaQuery.sizeOf(context).width;
 
-/// 是否用左侧导航轨（≥900）。
+/// 是否用左侧导航轨。桌面端恒为 true，移动端 ≥900 才用。
 bool isWideLayout(BuildContext context) =>
+    isDesktopPlatform ||
     viewportWidth(context) >= WispMetrics.breakpointTwoColumn;
 
-/// 会话列表 + 聊天是否并排（≥900）。
+/// 会话列表 + 聊天是否并排。桌面端恒为 true，移动端 ≥900 才并排。
 bool isConversationSplitLayout(BuildContext context) => isWideLayout(context);
 
 /// 资料栏是否常驻（≥1200）。

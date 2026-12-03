@@ -19,6 +19,8 @@ import '../../models/message.dart';
 import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../flows/send_flow.dart';
+import '../responsive.dart';
+import '../wechat_metrics.dart';
 import '../widgets/attachment_bundle.dart';
 import '../widgets/contact_inspector.dart';
 import '../widgets/device_sheets.dart';
@@ -355,14 +357,17 @@ class _ChatPageState extends State<ChatPage> {
       ],
     );
     // 嵌进壳里时外面不再有 Scaffold，补一层 Material，否则输入框拿不到墨水层。
+    final Color chatBg = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF111111)
+        : const Color(0xFFF2F2F2);
     if (widget.embedded) {
-      return Material(color: Theme.of(context).scaffoldBackgroundColor, child: body);
+      return Material(color: chatBg, child: body);
     }
-    return Scaffold(body: body);
+    return Scaffold(backgroundColor: chatBg, body: body);
   }
 
-  /// 头部按设计稿 01：头像 + 名称（可带「免确认接收」徽标）+ 状态行，
-  /// 右侧三个圆角方按钮「搜索 / 联系人 / ⋯」。
+  /// 头部照微信：50 高，头像 30，名称一行 + 11px 状态；
+  /// 右侧三个 32 的图标按钮（搜索 / 资料 / 更多），不再用 44 的大方块。
   ///
   /// 搜索时整行换成搜索框——不叠在标题上，避免窄窗口里标题被挤成两个字。
   Widget _header(
@@ -374,13 +379,15 @@ class _ChatPageState extends State<ChatPage> {
     return Container(
       key: const ValueKey<String>('chat-head'),
       decoration: BoxDecoration(
-        color: WispColors.surface(context).withValues(alpha: 0.92),
+        color: WispColors.surface(context),
         border: Border(bottom: BorderSide(color: WispColors.line(context))),
       ),
       child: SafeArea(
         bottom: false,
         child: SizedBox(
-          height: WispMetrics.head,
+          height: isWideLayout(context)
+              ? WechatMetrics.chatHead
+              : WechatMetrics.mobileHead,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(6, 0, 8, 0),
             child: _searching
@@ -421,14 +428,19 @@ class _ChatPageState extends State<ChatPage> {
             },
             icon: const Icon(Icons.arrow_back_rounded, size: 20),
             color: WispColors.secondaryText(context),
+            constraints: const BoxConstraints.tightFor(
+              width: WechatMetrics.smallControl,
+              height: WechatMetrics.smallControl,
+            ),
+            padding: EdgeInsets.zero,
           )
         else
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
         DeviceAvatar(
           kind: device?.kind ?? contact?.kind ?? DeviceKind.unknown,
-          size: 32,
+          size: 30,
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 9),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,7 +452,10 @@ class _ChatPageState extends State<ChatPage> {
                       conversation?.peerAlias ?? '未知设备',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                     ),
                   ),
                   if (trusted) ...<Widget>[
@@ -454,7 +469,10 @@ class _ChatPageState extends State<ChatPage> {
                 status,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 11,
+                      height: 1.2,
+                    ),
               ),
             ],
           ),
@@ -464,13 +482,13 @@ class _ChatPageState extends State<ChatPage> {
           tooltip: '搜索这段对话',
           onTap: _startSearch,
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 2),
         _HeaderAction(
           icon: Icons.people_alt_outlined,
           tooltip: '联系人资料',
           onTap: () => _showInspector(state),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 2),
         _moreMenu(context, state, device),
       ],
     );
@@ -831,18 +849,21 @@ class _ChatPageState extends State<ChatPage> {
     final double maxWidth = room > 520 ? 520 : room;
     final bool hasText = message.text.trim().isNotEmpty;
     final bool expanded = _expandedBundles.contains(message.id);
-    final Color textColor = outgoing
-        ? Colors.white
-        : (Theme.of(context).brightness == Brightness.dark
-            ? WispColors.darkText
-            : WispColors.lightText);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    // 微信：自己发的是浅绿底黑字，对方是白底黑字；深色下自己发深绿白字。
+    final Color bubbleColor = outgoing
+        ? (isDark ? const Color(0xFF2E7D4F) : const Color(0xFF95EC69))
+        : (isDark ? WispColors.darkSurfaceAlt : Colors.white);
+    final Color textColor = outgoing && !isDark
+        ? const Color(0xFF111111)
+        : (isDark ? WispColors.darkText : WispColors.lightText);
 
     // 左右方向 + 头像 + 配色三重区分：只看颜色在深色主题/色弱下不够。
     final Widget avatar = Padding(
       padding: const EdgeInsets.only(top: 2),
       child: DeviceAvatar(
         kind: outgoing ? DeviceKind.mobile : (peer?.kind ?? DeviceKind.unknown),
-        size: 28,
+        size: 32,
       ),
     );
 
@@ -868,17 +889,10 @@ class _ChatPageState extends State<ChatPage> {
                     child: Container(
                       constraints: BoxConstraints(maxWidth: maxWidth),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
+                          horizontal: 12, vertical: 9),
                       decoration: BoxDecoration(
-                        color: outgoing
-                            ? WispColors.accent(context)
-                            : WispColors.surfaceAlt(context),
-                        borderRadius: BorderRadius.only(
-                          topLeft: const Radius.circular(18),
-                          topRight: const Radius.circular(18),
-                          bottomLeft: Radius.circular(outgoing ? 18 : 6),
-                          bottomRight: Radius.circular(outgoing ? 6 : 18),
-                        ),
+                        color: bubbleColor,
+                        borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         message.text,
@@ -1194,7 +1208,7 @@ class _ChatPageState extends State<ChatPage> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -1226,15 +1240,16 @@ class _ChatPageState extends State<ChatPage> {
                     message: '发送文件',
                     child: Material(
                       color: WispColors.surfaceAlt(context),
-                      borderRadius: BorderRadius.circular(15),
+                      borderRadius: BorderRadius.circular(4),
                       child: InkWell(
                         onTap: canSend ? _attachAndSend : null,
-                        borderRadius: BorderRadius.circular(15),
-                        child: Padding(
-                          padding: const EdgeInsets.all(11),
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox(
+                          width: WechatMetrics.smallControl,
+                          height: WechatMetrics.smallControl,
                           child: Icon(
                             Icons.add_rounded,
-                            size: 20,
+                            size: 19,
                             color: canSend
                                 ? WispColors.secondaryText(context)
                                 : WispColors.secondaryText(context)
@@ -1244,20 +1259,21 @@ class _ChatPageState extends State<ChatPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Tooltip(
                     message: '发送剪贴板内容',
                     child: Material(
                       color: WispColors.accent(context).withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(15),
+                      borderRadius: BorderRadius.circular(4),
                       child: InkWell(
                         onTap: canSend ? _sendClipboard : null,
-                        borderRadius: BorderRadius.circular(15),
-                        child: Padding(
-                          padding: const EdgeInsets.all(11),
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox(
+                          width: WechatMetrics.smallControl,
+                          height: WechatMetrics.smallControl,
                           child: Icon(
                             Icons.content_paste_rounded,
-                            size: 20,
+                            size: 18,
                             color: canSend
                                 ? WispColors.accent(context)
                                 : WispColors.secondaryText(context)
@@ -1267,7 +1283,7 @@ class _ChatPageState extends State<ChatPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: CallbackShortcuts(
                       bindings: <ShortcutActivator, VoidCallback>{
@@ -1286,14 +1302,14 @@ class _ChatPageState extends State<ChatPage> {
                         onChanged: (_) => setState(() {}),
                         style: Theme.of(context).textTheme.bodyMedium,
                         decoration: InputDecoration(
-                          hintText: online ? '发消息、粘贴图片…' : '对方不在线',
+                          hintText: online ? '发消息' : '对方不在线',
                           isDense: true,
                           filled: true,
                           fillColor: WispColors.surfaceAlt(context),
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
+                              horizontal: 12, vertical: 9),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(4),
                             borderSide: BorderSide.none,
                           ),
                         ),
@@ -1316,17 +1332,18 @@ class _ChatPageState extends State<ChatPage> {
       onTap: enabled ? _send : null,
       child: Container(
         key: const ValueKey<String>('send-button'),
-        width: 36,
-        height: 36,
+        width: WechatMetrics.smallControl,
+        height: WechatMetrics.smallControl,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: enabled ? WispColors.brandGradient : null,
-          color: enabled ? null : WispColors.surfaceAlt(context),
+          color: enabled
+              ? WispColors.accent(context)
+              : WispColors.surfaceAlt(context),
         ),
         // 渐变底上用浅描边版；禁用态降透明度而不是换回 Material 图标。
         child: WispT1Icon(
           T1Glyph.send,
-          size: 18,
+          size: 17,
           forceDark: true,
           opacity: enabled ? 1 : 0.38,
         ),
@@ -1344,13 +1361,13 @@ class _HeaderActionBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 44,
-      height: 44,
+      width: WechatMetrics.smallControl,
+      height: WechatMetrics.smallControl,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: WispColors.line(context)),
+        borderRadius: BorderRadius.circular(4),
       ),
-      child: Icon(icon, size: 20, color: WispColors.secondaryText(context)),
+      child: Icon(icon, size: 19, color: WispColors.secondaryText(context)),
     );
   }
 }

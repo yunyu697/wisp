@@ -1,0 +1,31 @@
+/// 微信两端界面的实测骨架尺寸。
+///
+/// 这些值不是重新设计，而是照微信 PC 4.x 与微信 8.x 手机端的可见结构量的：
+/// - PC：56 图标轨 + 280 会话栏 + 聊天区，列表行 64，聊天头 50；
+/// - 手机：44 标题栏 + 64 会话行 + 56 底部四栏，聊天页全屏。
+///
+/// 独立成文件，避免再去改 `wisp_tokens.dart` 里由合同生成的旧尺寸。
+class WechatMetrics {
+  const WechatMetrics._();
+
+  // 桌面
+  static const double rail = 56;
+  static const double railCell = 44;
+  static const double railIcon = 22;
+  static const double chatList = 280;
+  static const double listHead = 52;
+  static const double listRow = 64;
+  static const double listAvatar = 40;
+  static const double chatHead = 50;
+
+  // 手机
+  static const double mobileHead = 44;
+  static const double mobileRow = 64;
+  static const double mobileAvatar = 42;
+  static const double tabBar = 56;
+
+  // 两端共用
+  static const double composer = 56;
+  static const double inputHeight = 36;
+  static const double smallControl = 32;
+}

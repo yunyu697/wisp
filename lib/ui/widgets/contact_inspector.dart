@@ -49,8 +49,8 @@ class ContactInspector extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    DeviceAvatar(kind: contact?.kind ?? device?.kind ?? DeviceKind.unknown, size: 44),
-                    const SizedBox(width: 12),
+                    DeviceAvatar(kind: contact?.kind ?? device?.kind ?? DeviceKind.unknown, size: 56),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,11 +58,16 @@ class ContactInspector extends StatelessWidget {
                           Text(alias,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium),
-                          const SizedBox(height: 2),
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  )),
+                          const SizedBox(height: 4),
                           Text(
                             online ? '在线 · 可直达' : '离线 · 记录仍在这里',
-                            style: Theme.of(context).textTheme.bodySmall,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  fontSize: 11.5,
+                                ),
                           ),
                         ],
                       ),
@@ -282,26 +287,29 @@ class ContactInspector extends StatelessWidget {
   }
 
   Widget _card(BuildContext context, {required Widget child}) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: WispColors.surface(context),
-          border: Border.all(color: WispColors.line(context)),
-          borderRadius: BorderRadius.circular(18),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        color: Colors.transparent,
         child: child,
       );
 
-  Widget _kv(BuildContext context, String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
+  Widget _kv(BuildContext context, String label, String value) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: WispColors.line(context).withValues(alpha: 0.7),
+            ),
+          ),
+        ),
         child: Row(
           children: <Widget>[
             Text(label,
                 style: TextStyle(
-                    fontSize: 11.5, color: WispColors.secondaryText(context))),
+                    fontSize: 12, color: WispColors.secondaryText(context))),
             const Spacer(),
             Text(value,
                 style: const TextStyle(
-                    fontSize: 11.5, fontWeight: FontWeight.w500)),
+                    fontSize: 12, fontWeight: FontWeight.w500)),
           ],
         ),
       );
