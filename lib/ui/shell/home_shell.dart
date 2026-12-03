@@ -33,7 +33,8 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   // 默认落在「会话」（index 0）：打开就是三栏聊天主场。
-  final PageController _pageController = PageController(initialPage: 0);
+  // 四个页面常驻同一棵树：切换时直接换页，不再做整页横移。
+  // 微信的底部四栏是「瞬时换页 + 图标轻微反馈」，整页位移会让人误以为列表被拖走。
   int _index = 0;
   int _composeTick = 0;
   int _openConversationTick = 0;
@@ -55,7 +56,6 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     _state?.removeListener(_onStateChanged);
-    _pageController.dispose();
     super.dispose();
   }
 
@@ -183,25 +183,31 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _select(int index) {
+    if (_index == index) return;
     setState(() => _index = index);
-    _pageController.animateToPage(
-      index,
-      duration: WispMotion.page,
-      curve: WispMotion.enter,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final Widget pages = PageView(
-      controller: _pageController,
-      physics: const NeverScrollableScrollPhysics(),
-      onPageChanged: (int index) => setState(() => _index = index),
-      children: const <Widget>[
-        MessagesPage(),
-        ContactsPage(),
-        HistoryPage(),
-        SettingsPage(),
+    const List<Widget> tabs = <Widget>[
+      MessagesPage(),
+      ContactsPage(),
+      HistoryPage(),
+      SettingsPage(),
+    ];
+    // 四页常驻、非当前页 Offstage：切换是瞬时的，只有导航图标做 180ms 反馈。
+    // 之前用 PageView 横向扫页，从「设置」点回「会话」会连扫三页，视觉上像被拽走。
+    final Widget pages = Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        for (int i = 0; i < tabs.length; i++)
+          Offstage(
+            offstage: _index != i,
+            child: TickerMode(
+              enabled: _index == i,
+              child: tabs[i],
+            ),
+          ),
       ],
     );
 
@@ -231,13 +237,11 @@ class _HomeShellState extends State<HomeShell> {
           ),
           Expanded(
             child: SafeArea(
-              // PageView 必须始终待在同一棵树位置。旧写法用
+              // 四页 Stack 始终待在同一棵树位置。旧写法用
               // `fullBleed ? pages : Center(ConstrainedBox(pages))` 两套结构：
               // 从会话页切到别的页时，fullBleed true→false，父节点从 SafeArea
-              // 变成 Center，PageView 被卸载重建，_select 里的 animateToPage
-              // 打到旧对象上，新 PageView 又从 initialPage=0（会话）开始——
-              // 表现就是「在会话界面点设置/联系人没反应」。层数恒定、只切约束，
-              // 导航切换就只是更新 PageView，不会卸载。
+              // 变成 Center，页面被卸载重建，点设置/联系人会没反应。
+              // 层数恒定、只切约束，页面状态才能跨导航保留。
               child: Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(

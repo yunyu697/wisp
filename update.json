@@ -1,11 +1,11 @@
 {
-  "version": "2.4.0",
-  "notes": "桌面端按微信 PC 重做：56 纯图标侧栏、280 会话栏、聊天区；手机端按微信重做：44 标题栏、64 会话行、56 底部四栏与全屏聊天页。主色统一品牌绿，桌面首次启动 1280×800、最小 900×600。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-windows-x64-2.4.0-setup.exe",
+  "version": "2.4.1",
+  "notes": "联系人、文件、设置三页按微信真实结构补完：桌面 280 列表 + 资料面板 / 扁平文件列表 / 180 设置分类栏，手机单栏与 64 行列表。Windows 安装器可选择桌面快捷方式，MSI 也默认创建；Windows 图标重裁到 96% 画布；导航切换取消整页横移，改为瞬时换页 + 图标反馈。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-windows-x64-2.4.1-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-windows-x64-2.4.0-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-macos-2.4.0.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-linux-x64-2.4.0.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.4.0/wisp-android-2.4.0.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-windows-x64-2.4.1-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-macos-2.4.1.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-linux-x64-2.4.1.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-android-2.4.1.apk"
   }
 }

@@ -17,6 +17,8 @@ class WechatMetrics {
   static const double listRow = 64;
   static const double listAvatar = 40;
   static const double chatHead = 50;
+  static const double detailAvatar = 56;
+  static const double settingsRail = 180;
 
   // 手机
   static const double mobileHead = 44;
@@ -28,4 +30,10 @@ class WechatMetrics {
   static const double composer = 56;
   static const double inputHeight = 36;
   static const double smallControl = 32;
+  static const double listSearch = 32;
+  static const double sectionHead = 32;
+  static const double indexBar = 20;
+  static const double iconBlock = 40;
+  static const double settingsRow = 52;
+  static const double settingsCatRow = 40;
 }

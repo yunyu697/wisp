@@ -16,6 +16,7 @@ import 'package:wisp/services/receiver_service.dart';
 import 'package:wisp/services/settings_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/contacts_page.dart';
+import 'package:wisp/ui/pages/history_page.dart';
 import 'package:wisp/ui/pages/messages_page.dart';
 import 'package:wisp/ui/pages/send_page.dart';
 import 'package:wisp/ui/pages/settings_page.dart';
@@ -117,6 +118,138 @@ void main() {
     // 共用同一个 state，用完清空，避免影响后续用例。
     state.contacts.clear();
     state.devices.clear();
+  });
+
+  testWidgets('golden: 联系人（桌面 1440）', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final AppState desktop = AppState()
+      ..settings = const WispSettings(
+        alias: 'Tyler 的 MacBook',
+        fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
+        deviceKind: DeviceKind.desktop,
+      );
+    for (final List<String> item in <List<String>>[
+      <String>['客厅的 Mac mini', '192.168.1.42', 'b' * 32],
+      <String>['Tyler 的 iPhone', '192.168.1.31', 'a' * 32],
+      <String>['书房的旧笔记本', '192.168.1.77', 'c' * 32],
+    ]) {
+      final WispDevice device = WispDevice(
+        alias: item[0],
+        ip: item[1],
+        fingerprint: item[2],
+        kind: item[0].contains('iPhone') ? DeviceKind.mobile : DeviceKind.desktop,
+      );
+      desktop.acceptDeviceForTest(device);
+      desktop.contacts.add(Contact(
+        id: item[2],
+        alias: item[0],
+        kind: device.kind,
+        state: ContactState.kept,
+        knownIps: <String>[item[1]],
+        pinned: item[0].contains('Mac mini'),
+      ));
+    }
+    await tester.pumpWidget(host(const ContactsPage(), stateOverride: desktop));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客厅的 Mac mini').first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(ContactsPage),
+        matchesGoldenFile('goldens/27-contacts-desktop.png'));
+    desktop.contacts.clear();
+    desktop.devices.clear();
+  });
+
+  testWidgets('golden: 文件（桌面 1440）', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final AppState desktop = AppState()
+      ..settings = const WispSettings(
+        alias: 'Tyler 的 MacBook',
+        fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
+        deviceKind: DeviceKind.desktop,
+      );
+    desktop.history.addAll(<TransferRecord>[
+      TransferRecord(
+        id: 'h1',
+        peerAlias: 'Tyler 的 iPhone',
+        direction: TransferDirection.outgoing,
+        fileNames: <String>['季度报告.pdf'],
+        bytes: 19293798,
+        time: DateTime(2026, 12, 2, 10, 30),
+        success: true,
+      ),
+      TransferRecord(
+        id: 'h2',
+        peerAlias: '客厅的 Mac mini',
+        direction: TransferDirection.incoming,
+        fileNames: <String>['海边日落.jpg'],
+        bytes: 4404019,
+        time: DateTime(2026, 12, 2, 9, 12),
+        success: true,
+      ),
+      TransferRecord(
+        id: 'h3',
+        peerAlias: 'Tyler 的 iPhone',
+        direction: TransferDirection.outgoing,
+        fileNames: <String>['产品方案 v3.pdf'],
+        bytes: 8388608,
+        time: DateTime(2026, 12, 1, 18, 40),
+        success: true,
+      ),
+    ]);
+    await tester.pumpWidget(host(const HistoryPage(), stateOverride: desktop));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(HistoryPage),
+        matchesGoldenFile('goldens/28-history-desktop.png'));
+    desktop.history.clear();
+  });
+
+  testWidgets('golden: 文件（手机）', (WidgetTester tester) async {
+    usePhone(tester);
+    final AppState phone = AppState()
+      ..settings = const WispSettings(
+        alias: 'Tyler 的 iPhone',
+        fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
+        deviceKind: DeviceKind.mobile,
+      );
+    phone.history.addAll(<TransferRecord>[
+      TransferRecord(
+        id: 'p1',
+        peerAlias: '客厅的 Mac mini',
+        direction: TransferDirection.incoming,
+        fileNames: <String>['海边日落.jpg'],
+        bytes: 4404019,
+        time: DateTime(2026, 12, 2, 9, 12),
+        success: true,
+      ),
+      TransferRecord(
+        id: 'p2',
+        peerAlias: '客厅的 Mac mini',
+        direction: TransferDirection.outgoing,
+        fileNames: <String>['季度报告.pdf'],
+        bytes: 19293798,
+        time: DateTime(2026, 12, 1, 18, 40),
+        success: true,
+      ),
+    ]);
+    await tester.pumpWidget(host(const HistoryPage(), stateOverride: phone));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(HistoryPage),
+        matchesGoldenFile('goldens/29-history-phone.png'));
+    phone.history.clear();
+  });
+
+  testWidgets('golden: 设置（桌面 1440）', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(host(const SettingsPage()));
+    await tester.pump(const Duration(milliseconds: 900));
+    await expectLater(find.byType(SettingsPage),
+        matchesGoldenFile('goldens/30-settings-desktop.png'));
   });
 
   testWidgets('golden: 发送', (WidgetTester tester) async {
@@ -529,8 +662,8 @@ void main() {
     await tester.pumpWidget(host(const ContactsPage(), stateOverride: p1State()));
     await tester.pumpAndSettle();
     final Offset row = tester.getCenter(find.text('客厅的 Mac mini').first);
-    // 在行内靠右的空白处右键：菜单仍从指针处弹出，但不压住行标题。
-    await tester.tapAt(Offset(600, row.dy), buttons: kSecondaryMouseButton);
+    // 桌面会话/联系人栏固定 280 宽：右键必须落在栏内，右侧资料面板不接这一手。
+    await tester.tapAt(Offset(250, row.dy), buttons: kSecondaryMouseButton);
     await tester.pumpAndSettle();
     expect(find.text('打开会话'), findsOneWidget);
     await expectLater(find.byType(MaterialApp),

@@ -69,6 +69,27 @@
     </StandardDirectory>
 
     <!--
+      桌面快捷方式：MSI 没有 Inno 的“附加任务”页，默认就给一个，
+      否则用 MSI 装完会看起来像没装桌面图标（和 setup.exe 两种装法不一致）。
+      企业批量部署若不需要，可在安装后统一删快捷方式，或用 MST 转换关掉本组件。
+    -->
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="*">
+        <Shortcut Id="DesktopShortcutLink"
+                  Name="Wisp"
+                  Description="LAN file transfer, LocalSend compatible"
+                  Target="[INSTALLFOLDER]wisp.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\Wisp\Installer"
+                       Name="DesktopShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <!--
       开始菜单快捷方式单独成组件，KeyPath 用 HKCU 注册表值而不是 exe。
       这不是随便写的，是 ICE43 / ICE57 / ICE64 三条校验逼出来的写法：
         · 非广告式快捷方式的 KeyPath 必须是 HKCU 注册表键（ICE43）；
@@ -77,8 +98,7 @@
       快捷方式改用 Advertise="yes" 也能过 ICE43，但广告式快捷方式在部分企业环境
       被策略禁用，点击时还会触发"按需安装"，不值得。
 
-      只建开始菜单、不建桌面图标：exe 安装包里的桌面图标是可选任务且默认不勾，
-      MSI 要是无条件塞一个，同一个软件两种装法得到两种桌面，用户会以为是两个东西。
+      只建开始菜单与桌面两个入口：MSI 没有可选任务页，桌面图标已在上面默认给出。
     -->
     <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Guid="*">
       <Shortcut Id="StartMenuShortcutLink"
@@ -100,6 +120,7 @@
     <Feature Id="Main" Title="Wisp" Level="1">
       <ComponentRef Id="MainExecutable" />
       <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
 
       <!--
         整棵 Release 目录（flutter_windows.dll、data/ 里的 assets 与 shaders 等）。

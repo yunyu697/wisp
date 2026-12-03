@@ -38,7 +38,11 @@ UninstallDisplayIcon={app}\wisp.exe
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; Keep this on the "Select Additional Tasks" page and check it on first install:
+; an unchecked-only entry reads as "the installer does not offer a desktop icon".
+; checkedonce: upgrades remember the user's choice instead of re-creating icons
+; they deliberately removed.
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
 
 [Files]
 ; Relative to this .iss file (packaging/windows/), not to the working directory.
