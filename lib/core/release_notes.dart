@@ -9,10 +9,13 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.3.2';
+  static const String currentVersion = '2.3.3';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.3.3', changes: <String>[
+      '修复 Android 应用内点「安装」不弹系统安装页：系统在需要用户确认时会回传 STATUS_PENDING_USER_ACTION，真正的安装页放在 EXTRA_INTENT 里，必须由应用自己拉起；现在补上这一步，安装确认页会正常出现',
+    ]),
     WispReleaseEntry(version: '2.3.2', changes: <String>[
       'Android 自适应图标前景四周各收 10%：图形从占可见圆约 98% 收到约 75%，不再顶到桌面遮罩边缘，底色仍是品牌绿 #0FA85C',
       '图标门禁同时锁住底色与前景 inset，避免生成器只改一处、下次换图标又出现比例或底色偏差',

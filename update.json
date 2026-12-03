@@ -1,11 +1,11 @@
 {
-  "version": "2.3.2",
-  "notes": "Android 自适应图标前景四周各收 10%：图形从占可见圆约 98% 收到约 75%，不再顶到桌面遮罩边缘，底色仍是品牌绿 #0FA85C。图标门禁同时锁住底色与前景 inset，避免生成器只改一处、下次换图标又出现比例或底色偏差。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.3.2/wisp-windows-x64-2.3.2-setup.exe",
+  "version": "2.3.3",
+  "notes": "修复 Android 应用内点「安装」不弹系统安装页：系统在需要用户确认时会回传 STATUS_PENDING_USER_ACTION，真正的安装页放在 EXTRA_INTENT 里，必须由应用自己拉起；现在补上这一步，安装确认页会正常出现。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-windows-x64-2.3.3-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.3.2/wisp-windows-x64-2.3.2-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.3.2/wisp-macos-2.3.2.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.3.2/wisp-linux-x64-2.3.2.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.3.2/wisp-android-2.3.2.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-windows-x64-2.3.3-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-macos-2.3.3.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-linux-x64-2.3.3.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.3.3/wisp-android-2.3.3.apk"
   }
 }
