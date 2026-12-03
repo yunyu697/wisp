@@ -88,9 +88,8 @@ class _ContactsPageState extends State<ContactsPage> {
         .toList()
       ..sort((WispDevice a, WispDevice b) => a.alias.compareTo(b.alias));
 
-    final List<Contact> active = all
-        .where((Contact c) => !c.isArchived && _matches(c, _query))
-        .toList();
+    final List<Contact> active =
+        all.where((Contact c) => !c.isArchived && _matches(c, _query)).toList();
     final List<Contact> archived = all
         .where((Contact c) => c.isArchived && _matches(c, _query))
         .toList()
@@ -100,10 +99,13 @@ class _ContactsPageState extends State<ContactsPage> {
       ..sort((Contact a, Contact b) => compareContactNames(a.alias, b.alias));
     final Map<String, List<Contact>> groups = <String, List<Contact>>{};
     for (final Contact contact in active.where((Contact c) => !c.pinned)) {
-      groups.putIfAbsent(contactInitial(contact.alias), () => <Contact>[]).add(contact);
+      groups
+          .putIfAbsent(contactInitial(contact.alias), () => <Contact>[])
+          .add(contact);
     }
     for (final List<Contact> group in groups.values) {
-      group.sort((Contact a, Contact b) => compareContactNames(a.alias, b.alias));
+      group.sort(
+          (Contact a, Contact b) => compareContactNames(a.alias, b.alias));
     }
     final List<String> letters = groups.keys.toList()
       ..sort((String a, String b) {
@@ -147,7 +149,8 @@ class _ContactsPageState extends State<ContactsPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SizedBox(width: WechatMetrics.chatList, child: list),
-        VerticalDivider(width: 1, thickness: 1, color: WispColors.line(context)),
+        VerticalDivider(
+            width: 1, thickness: 1, color: WispColors.line(context)),
         Expanded(
           child: _profile(
             context,
@@ -178,9 +181,8 @@ class _ContactsPageState extends State<ContactsPage> {
     final double avatar = isWideLayout(context)
         ? WechatMetrics.listAvatar
         : WechatMetrics.mobileAvatar;
-    final double rowHeight = isWideLayout(context)
-        ? WechatMetrics.listRow
-        : WechatMetrics.mobileRow;
+    final double rowHeight =
+        isWideLayout(context) ? WechatMetrics.listRow : WechatMetrics.mobileRow;
 
     final bool empty = all.isEmpty && nearby.isEmpty;
     final bool noResult = _query.isNotEmpty &&
@@ -225,7 +227,8 @@ class _ContactsPageState extends State<ContactsPage> {
                   child: IconButton(
                     tooltip: '立即扫描网段',
                     padding: EdgeInsets.zero,
-                    onPressed: _scanning ? null : () => unawaited(_scanNow(state)),
+                    onPressed:
+                        _scanning ? null : () => unawaited(_scanNow(state)),
                     icon: _scanning
                         ? const SizedBox(
                             width: 15,
@@ -449,74 +452,74 @@ class _ContactsPageState extends State<ContactsPage> {
           onSecondaryTapDown: (TapDownDetails details) =>
               _nearbyActions(context, state, device, details.globalPosition),
           child: Container(
-          height: height,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: WispColors.line(context), width: 0.5),
+            height: height,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: WispColors.line(context), width: 0.5),
+              ),
             ),
-          ),
-          child: Row(
-            children: <Widget>[
-              DeviceAvatar(kind: device.kind, size: avatar),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      device.alias,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: WispColors.text(context),
+            child: Row(
+              children: <Widget>[
+                DeviceAvatar(kind: device.kind, size: avatar),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        device.alias,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: WispColors.text(context),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '在线 · ${device.ip}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
+                      const SizedBox(height: 2),
+                      Text(
+                        '在线 · ${device.ip}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: WispColors.secondaryText(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: Builder(
+                    builder: (BuildContext buttonContext) => IconButton(
+                      tooltip: '附近设备操作',
+                      padding: EdgeInsets.zero,
+                      iconSize: 17,
+                      onPressed: () {
+                        final RenderBox? box =
+                            buttonContext.findRenderObject() as RenderBox?;
+                        final Offset position = box == null
+                            ? Offset.zero
+                            : box.localToGlobal(
+                                Offset(box.size.width, box.size.height),
+                              );
+                        _nearbyActions(context, state, device, position);
+                      },
+                      icon: Icon(
+                        Icons.more_horiz_rounded,
                         color: WispColors.secondaryText(context),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: 28,
-                height: 28,
-                child: Builder(
-                  builder: (BuildContext buttonContext) => IconButton(
-                    tooltip: '附近设备操作',
-                    padding: EdgeInsets.zero,
-                    iconSize: 17,
-                    onPressed: () {
-                      final RenderBox? box =
-                          buttonContext.findRenderObject() as RenderBox?;
-                      final Offset position = box == null
-                          ? Offset.zero
-                          : box.localToGlobal(
-                              Offset(box.size.width, box.size.height),
-                            );
-                      _nearbyActions(context, state, device, position);
-                    },
-                    icon: Icon(
-                      Icons.more_horiz_rounded,
-                      color: WispColors.secondaryText(context),
-                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 
@@ -526,9 +529,9 @@ class _ContactsPageState extends State<ContactsPage> {
     WispDevice device,
     Offset globalPosition,
   ) async {
-    final RenderBox? overlay =
-        Overlay.of(context, rootOverlay: true).context.findRenderObject()
-            as RenderBox?;
+    final RenderBox? overlay = Overlay.of(context, rootOverlay: true)
+        .context
+        .findRenderObject() as RenderBox?;
     if (overlay == null) return;
     final String? action = await showMenu<String>(
       context: context,
@@ -655,13 +658,13 @@ class _ContactsPageState extends State<ContactsPage> {
             InkWell(
               onTap: () => _jumpTo(letter),
               child: SizedBox(
-                height: 12,
+                height: WechatMetrics.indexBarRow,
                 width: WechatMetrics.indexBar,
                 child: Center(
                   child: Text(
                     letter,
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w600,
                       color: WispColors.secondaryText(context),
                     ),
@@ -716,140 +719,140 @@ class _ContactsPageState extends State<ContactsPage> {
               onSecondaryTapDown: (TapDownDetails details) =>
                   _actions(context, state, contact, details.globalPosition),
               child: Container(
-              height: height,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: WispColors.line(context),
-                    width: 0.5,
+                height: height,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: WispColors.line(context),
+                      width: 0.5,
+                    ),
                   ),
                 ),
-              ),
-              child: Row(
-                children: <Widget>[
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: <Widget>[
-                      DeviceAvatar(kind: contact.kind, size: avatar),
-                      if (online)
-                        Positioned(
-                          right: -1,
-                          bottom: -1,
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: WispColors.successOf(context),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: WispColors.surface(context),
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
+                  children: <Widget>[
+                    Stack(
+                      clipBehavior: Clip.none,
                       children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            if (contact.pinned) ...<Widget>[
-                              Icon(
-                                Icons.star_rounded,
-                                size: 13,
-                                color: WispColors.warningOf(context),
-                              ),
-                              const SizedBox(width: 3),
-                            ],
-                            Flexible(
-                              child: Text(
-                                contact.alias,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: WispColors.text(context),
+                        DeviceAvatar(kind: contact.kind, size: avatar),
+                        if (online)
+                          Positioned(
+                            right: -1,
+                            bottom: -1,
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: WispColors.successOf(context),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: WispColors.surface(context),
+                                  width: 2,
                                 ),
                               ),
                             ),
-                            if (contact.isKept) ...<Widget>[
-                              const SizedBox(width: 5),
-                              Icon(
-                                Icons.check_circle_rounded,
-                                size: 12,
-                                color: WispColors.accent(context),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              if (contact.pinned) ...<Widget>[
+                                Icon(
+                                  Icons.star_rounded,
+                                  size: 13,
+                                  color: WispColors.warningOf(context),
+                                ),
+                                const SizedBox(width: 3),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  contact.alias,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: WispColors.text(context),
+                                  ),
+                                ),
                               ),
+                              if (contact.isKept) ...<Widget>[
+                                const SizedBox(width: 5),
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 12,
+                                  color: WispColors.accent(context),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            presence,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: WispColors.secondaryText(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    // 桌面联系人栏就是微信通讯录：行内不塞按钮，发消息走资料面板 / 右键菜单。
+                    // 手机上单栏列表没有资料面板，才保留行内文字入口。
+                    if (!isWideLayout(context))
+                      TextButton(
+                        onPressed: () => _openConversation(state, contact),
+                        style: TextButton.styleFrom(
+                          foregroundColor: WispColors.accent(context),
+                          minimumSize: const Size(0, 28),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          presence,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
+                        child: const Text(
+                          '发消息',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Builder(
+                        builder: (BuildContext buttonContext) => IconButton(
+                          tooltip: '联系人操作',
+                          padding: EdgeInsets.zero,
+                          iconSize: 17,
+                          onPressed: () {
+                            final RenderBox? box =
+                                buttonContext.findRenderObject() as RenderBox?;
+                            final Offset position = box == null
+                                ? Offset.zero
+                                : box.localToGlobal(
+                                    Offset(box.size.width, box.size.height),
+                                  );
+                            _actions(context, state, contact, position);
+                          },
+                          icon: Icon(
+                            Icons.more_horiz_rounded,
                             color: WispColors.secondaryText(context),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  // 桌面联系人栏就是微信通讯录：行内不塞按钮，发消息走资料面板 / 右键菜单。
-                  // 手机上单栏列表没有资料面板，才保留行内文字入口。
-                  if (!isWideLayout(context))
-                    TextButton(
-                      onPressed: () => _openConversation(state, contact),
-                      style: TextButton.styleFrom(
-                        foregroundColor: WispColors.accent(context),
-                        minimumSize: const Size(0, 28),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text(
-                        '发消息',
-                        style: TextStyle(fontSize: 12),
                       ),
                     ),
-                  SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: Builder(
-                      builder: (BuildContext buttonContext) => IconButton(
-                        tooltip: '联系人操作',
-                        padding: EdgeInsets.zero,
-                        iconSize: 17,
-                        onPressed: () {
-                          final RenderBox? box =
-                              buttonContext.findRenderObject() as RenderBox?;
-                          final Offset position = box == null
-                              ? Offset.zero
-                              : box.localToGlobal(
-                                  Offset(box.size.width, box.size.height),
-                                );
-                          _actions(context, state, contact, position);
-                        },
-                        icon: Icon(
-                          Icons.more_horiz_rounded,
-                          color: WispColors.secondaryText(context),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 
@@ -860,11 +863,11 @@ class _ContactsPageState extends State<ContactsPage> {
     Offset globalPosition,
   ) async {
     final bool archived = contact.isArchived;
-    final bool kept = contact.isKept || contact.pinned;
+    final bool kept = contact.isKept;
     final WispDevice? device = deviceForContact(state, contact.id);
-    final RenderBox? overlay =
-        Overlay.of(context, rootOverlay: true).context.findRenderObject()
-            as RenderBox?;
+    final RenderBox? overlay = Overlay.of(context, rootOverlay: true)
+        .context
+        .findRenderObject() as RenderBox?;
     if (overlay == null) return;
 
     PopupMenuItem<String> item(String value, IconData icon, String label) {
@@ -890,6 +893,11 @@ class _ContactsPageState extends State<ContactsPage> {
         item('open', Icons.chat_bubble_rounded, '打开会话'),
         if (device != null) item('details', Icons.info_outline_rounded, '设备详情'),
         item(
+          'pin',
+          contact.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+          contact.pinned ? '取消置顶' : '置顶',
+        ),
+        item(
           'keep',
           kept ? Icons.person_remove_rounded : Icons.person_add_rounded,
           kept ? '取消保留' : '保留为联系人',
@@ -908,6 +916,9 @@ class _ContactsPageState extends State<ContactsPage> {
         break;
       case 'details':
         if (device != null) showDeviceSheet(context, state, device);
+        break;
+      case 'pin':
+        state.pinContact(contact.id, !contact.pinned);
         break;
       case 'keep':
         state.keepContact(contact.id, keep: !kept);
@@ -996,7 +1007,8 @@ class _ContactsPageState extends State<ContactsPage> {
           padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
           child: Column(
             children: <Widget>[
-              DeviceAvatar(kind: contact.kind, size: WechatMetrics.detailAvatar),
+              DeviceAvatar(
+                  kind: contact.kind, size: WechatMetrics.detailAvatar),
               const SizedBox(height: 12),
               Text(
                 contact.alias,
@@ -1009,7 +1021,9 @@ class _ContactsPageState extends State<ContactsPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                online ? '在线 · ${device.ip}' : '最近活跃 ${Format.relative(contact.lastActive)}',
+                online
+                    ? '在线 · ${device.ip}'
+                    : '最近活跃 ${Format.relative(contact.lastActive)}',
                 style: TextStyle(
                   fontSize: 12,
                   color: WispColors.secondaryText(context),
@@ -1028,7 +1042,9 @@ class _ContactsPageState extends State<ContactsPage> {
                   const SizedBox(width: 10),
                   _profileButton(
                     context,
-                    icon: contact.pinned ? Icons.star_rounded : Icons.star_border_rounded,
+                    icon: contact.pinned
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
                     label: contact.pinned ? '取消置顶' : '置顶',
                     onTap: () => state.pinContact(contact.id, !contact.pinned),
                   ),

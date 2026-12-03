@@ -164,7 +164,8 @@ class AppState extends ChangeNotifier {
 
   final Set<String> _filteredKeys = <String>{};
 
-  int get draftBytes => draft.fold(0, (int sum, TransferFile f) => sum + f.size);
+  int get draftBytes =>
+      draft.fold(0, (int sum, TransferFile f) => sum + f.size);
 
   // ---------------------------------------------------------------------------
   // 生命周期
@@ -297,7 +298,8 @@ class AppState extends ChangeNotifier {
     // 2) 换 Wi-Fi、插拔网线、VPN 启停都会让本机地址变化。
     //    组播 socket 还绑在旧地址上就永远发现不到人，必须自动重建链路。
     if (!ready || _restartingNetwork) return;
-    final String? current = await DiscoveryService.resolveLocalIp(settings.networkInterface);
+    final String? current =
+        await DiscoveryService.resolveLocalIp(settings.networkInterface);
     if (current == null || current == _watchedIp) return;
     _watchedIp = current;
     localIp = current;
@@ -343,13 +345,15 @@ class AppState extends ChangeNotifier {
 
   /// 供测试喂原生事件，走和真实通道完全一样的处理逻辑。
   @visibleForTesting
-  Future<void> handleDesktopEventForTest(String event, Map<Object?, Object?> args) =>
+  Future<void> handleDesktopEventForTest(
+          String event, Map<Object?, Object?> args) =>
       _onDesktopEvent(event, args);
 
   /// 传输进度不能按块刷新：一次 notifyListeners 会重建整棵树，实测 10Hz
   /// 时接收端被自己的界面拖到 1MB/s（30MB 花了 28.8 秒），降到 2Hz 后同样
   /// 的文件 6.3 秒传完。500ms 一次对肉眼仍是连续进度，代价却小一个数量级。
-  void _throttleNotify() {    final DateTime now = DateTime.now();
+  void _throttleNotify() {
+    final DateTime now = DateTime.now();
     if (now.difference(_lastNotify).inMilliseconds < 500) return;
     _lastNotify = now;
     notifyListeners();
@@ -397,7 +401,13 @@ class AppState extends ChangeNotifier {
     if (_updateCheckInFlight) return;
     final int hours = settings.updateCheckHours;
     final int now = DateTime.now().millisecondsSinceEpoch;
-    if (!WispUpdateCadence.isDue(hours, settings.lastUpdateCheckMs, now)) return;
+    if (!WispUpdateCadence.isDue(
+      hours,
+      settings.lastUpdateCheckMs,
+      now,
+    )) {
+      return;
+    }
 
     _updateCheckInFlight = true;
     try {
@@ -406,7 +416,8 @@ class AppState extends ChangeNotifier {
       if (settings.updateCheckHours != hours) return;
       await updateSettings(settings.copyWith(lastUpdateCheckMs: now));
       if (info != null &&
-          WispUpdateService.isNewer(info.latestVersion, WispReleaseNotes.currentVersion)) {
+          WispUpdateService.isNewer(
+              info.latestVersion, WispReleaseNotes.currentVersion)) {
         pendingUpdate = info;
         banner = '发现新版本 v${info.latestVersion}，到 设置 → 关于 查看更新内容与下载';
         notifyListeners();
@@ -424,7 +435,8 @@ class AppState extends ChangeNotifier {
   /// 避免刚手动查完、启动定时器又立刻重复查一次。
   Future<void> markManualUpdateCheck() async {
     await updateSettings(
-      settings.copyWith(lastUpdateCheckMs: DateTime.now().millisecondsSinceEpoch),
+      settings.copyWith(
+          lastUpdateCheckMs: DateTime.now().millisecondsSinceEpoch),
     );
   }
 
@@ -432,7 +444,8 @@ class AppState extends ChangeNotifier {
   // 设置
   // ---------------------------------------------------------------------------
 
-  Future<void> updateSettings(WispSettings next, {bool restartNetwork = false}) async {
+  Future<void> updateSettings(WispSettings next,
+      {bool restartNetwork = false}) async {
     final bool networkChanged = settings.alias != next.alias ||
         settings.visible != next.visible ||
         settings.encryption != next.encryption ||
@@ -451,15 +464,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> setThemeMode(ThemeMode mode) => updateSettings(settings.copyWith(themeMode: mode));
+  Future<void> setThemeMode(ThemeMode mode) =>
+      updateSettings(settings.copyWith(themeMode: mode));
 
   /// 列表密度：舒适 56 / 紧凑 44。
   Future<void> setDensity(WispDensity density) =>
       updateSettings(settings.copyWith(density: density));
 
-  Future<void> setAlias(String alias) =>
-      updateSettings(settings.copyWith(alias: alias.trim().isEmpty ? settings.alias : alias.trim()),
-          restartNetwork: true);
+  Future<void> setAlias(String alias) => updateSettings(
+      settings.copyWith(
+          alias: alias.trim().isEmpty ? settings.alias : alias.trim()),
+      restartNetwork: true);
 
   /// 设置识别用户名。留空表示不设限。
   Future<void> setUsername(String username) async {
@@ -490,10 +505,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setDiscoveryMode(DiscoveryMode mode) =>
-      updateSettings(settings.copyWith(discoveryMode: mode), restartNetwork: true);
+      updateSettings(settings.copyWith(discoveryMode: mode),
+          restartNetwork: true);
 
   Future<void> setScanInterval(int seconds) =>
-      updateSettings(settings.copyWith(scanIntervalSeconds: seconds), restartNetwork: true);
+      updateSettings(settings.copyWith(scanIntervalSeconds: seconds),
+          restartNetwork: true);
 
   Future<void> setMinimizeToTray(bool value) async {
     await updateSettings(settings.copyWith(minimizeToTray: value));
@@ -555,6 +572,11 @@ class AppState extends ChangeNotifier {
     final Contact? contact = ContactBook.byId(contacts, id);
     if (contact == null) return;
     contact.pinned = pinned;
+    // 置顶即视为「保留」：否则置顶一个未保留联系人，它仍可能被自动归档。
+    if (pinned && contact.isTemporary) {
+      contact.state = ContactState.kept;
+      contact.stateBeforeArchive = null;
+    }
     await _contactBook.save(contacts);
     notifyListeners();
   }
@@ -563,7 +585,18 @@ class AppState extends ChangeNotifier {
   Future<void> archiveContact(String id, {bool archive = true}) async {
     final Contact? contact = ContactBook.byId(contacts, id);
     if (contact == null) return;
-    contact.state = archive ? ContactState.archived : ContactState.temporary;
+    if (archive) {
+      if (contact.state != ContactState.archived) {
+        contact.stateBeforeArchive = contact.state;
+      }
+      contact.state = ContactState.archived;
+    } else {
+      final ContactState? previous = contact.stateBeforeArchive;
+      contact.state = previous == null || previous == ContactState.archived
+          ? ContactState.temporary
+          : previous;
+      contact.stateBeforeArchive = null;
+    }
     await _contactBook.save(contacts);
     notifyListeners();
   }
@@ -656,8 +689,27 @@ class AppState extends ChangeNotifier {
   Future<void> setVisible(bool visible) =>
       updateSettings(settings.copyWith(visible: visible), restartNetwork: true);
 
-  Future<void> setEncryption(bool value) =>
-      updateSettings(settings.copyWith(encryption: value), restartNetwork: true);
+  Future<void> setEncryption(bool value) async {
+    if (value && certFingerprint == null) {
+      certFingerprint = await WispTls.fingerprint();
+      if (certFingerprint == null) return;
+    }
+    await updateSettings(
+      settings.copyWith(encryption: value),
+      restartNetwork: true,
+    );
+  }
+
+  /// 安装包漏带证书时的修复：本机生成自签证书、重载指纹并重启接收服务。
+  Future<bool> regenerateCertificate() async {
+    final bool ok = await WispTls.generate();
+    certFingerprint = await WispTls.fingerprint();
+    if (ok && certFingerprint != null) {
+      await _startNetwork();
+    }
+    notifyListeners();
+    return ok && certFingerprint != null;
+  }
 
   Future<void> setPin(bool enabled, {String? pin}) => updateSettings(
         settings.copyWith(pinEnabled: enabled, pin: pin ?? settings.pin),
@@ -680,7 +732,8 @@ class AppState extends ChangeNotifier {
 
   void addFiles(List<TransferFile> files) {
     for (final TransferFile file in files) {
-      final bool exists = draft.any((TransferFile f) => f.path == file.path && f.name == file.name);
+      final bool exists = draft
+          .any((TransferFile f) => f.path == file.path && f.name == file.name);
       if (!exists) draft.add(file);
     }
     notifyListeners();
@@ -884,6 +937,7 @@ class AppState extends ChangeNotifier {
     }
     return null;
   }
+
   void removeFile(TransferFile file) {
     draft.remove(file);
     notifyListeners();
@@ -1000,12 +1054,15 @@ class AppState extends ChangeNotifier {
         ..clear()
         ..add(session.id);
     }
-    if (session.status == TransferStatus.pending || session.status == TransferStatus.waiting) {
+    if (session.status == TransferStatus.pending ||
+        session.status == TransferStatus.waiting) {
       session.status = TransferStatus.canceled;
     }
     final bool success = session.status == TransferStatus.completed;
     // 直发（聊天 composer 附件）不经过 draft，成功与否都不能清用户的待发清单。
-    if (session.direction == TransferDirection.outgoing && success && clearDraft) {
+    if (session.direction == TransferDirection.outgoing &&
+        success &&
+        clearDraft) {
       draft.clear();
     }
     final TransferRecord record = TransferRecord(
@@ -1253,13 +1310,15 @@ class AppState extends ChangeNotifier {
       existing.peerIp = ip;
       return existing;
     }
-    final Conversation fresh = Conversation(peerKey: key, peerAlias: alias, peerIp: ip);
+    final Conversation fresh =
+        Conversation(peerKey: key, peerAlias: alias, peerIp: ip);
     conversations.insert(0, fresh);
     return fresh;
   }
 
   void _sortConversations() {
-    conversations.sort((Conversation a, Conversation b) => b.lastTime.compareTo(a.lastTime));
+    conversations.sort(
+        (Conversation a, Conversation b) => b.lastTime.compareTo(a.lastTime));
   }
 
   /// 读剪贴板里的纯文本，没有就返回 null。
@@ -1296,7 +1355,8 @@ class AppState extends ChangeNotifier {
     final Conversation conversation =
         _ensureConversation(device.key, device.alias, device.ip);
     // 发出第一条消息才算认识：光被发现、被点开都不写联系人簿。
-    _noteTraffic(device.fingerprint, device.alias, device.ip, kind: device.kind);
+    _noteTraffic(device.fingerprint, device.alias, device.ip,
+        kind: device.kind);
     final DateTime now = DateTime.now();
     final ChatMessage message = ChatMessage(
       id: '${now.microsecondsSinceEpoch.toRadixString(16)}-${_messageSeq++}',
@@ -1415,7 +1475,8 @@ class AppState extends ChangeNotifier {
 
   /// 供测试直接喂一条入站消息，走和网络回调完全一样的处理逻辑。
   @visibleForTesting
-  void receiveMessageForTest(IncomingMessage message) => _handleIncomingMessage(message);
+  void receiveMessageForTest(IncomingMessage message) =>
+      _handleIncomingMessage(message);
 
   /// 供测试/截图直接灌一段会话历史。
   ///
@@ -1423,7 +1484,8 @@ class AppState extends ChangeNotifier {
   /// 在 widget 测试里既不想要一条 150ms 的重试定时器，也不需要写 SharedPreferences。
   @visibleForTesting
   void seedConversationForTest(Conversation conversation) {
-    conversations.removeWhere((Conversation c) => c.peerKey == conversation.peerKey);
+    conversations
+        .removeWhere((Conversation c) => c.peerKey == conversation.peerKey);
     conversations.add(conversation);
     _sortConversations();
     notifyListeners();
@@ -1549,8 +1611,7 @@ class AppState extends ChangeNotifier {
 
     final int total =
         request.files.fold(0, (int sum, TransferFile f) => sum + f.size);
-    final String title =
-        request.isMessage ? '收到一条消息' : '收到传输请求';
+    final String title = request.isMessage ? '收到一条消息' : '收到传输请求';
     final String body = request.isMessage
         ? '${request.sender.alias} 想给你发一条消息'
         : '${request.sender.alias} 想发送 ${request.files.length} 个文件（${Format.bytes(total)}）';
@@ -1590,7 +1651,8 @@ class AppState extends ChangeNotifier {
       // 更新没生效（那张刚好被收走了），落到下面重新弹一张。
     }
     for (int attempt = 0; attempt < 2; attempt++) {
-      await DesktopService.showToast(title, body, mode: mode, progress: progress);
+      await DesktopService.showToast(title, body,
+          mode: mode, progress: progress);
       if (await _surfaceReady(which)) return;
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
@@ -1609,7 +1671,10 @@ class AppState extends ChangeNotifier {
   /// 接收中的高频进度回调：同步刷新通知卡（200ms 节流）。
   /// 确认后的第一跳负责把进度卡创建出来。
   void _updateDesktopProgress(TransferSession session) {
-    if (!_toastAccepted || session.direction != TransferDirection.incoming) return;
+    if (!_toastAccepted ||
+        session.direction != TransferDirection.incoming) {
+      return;
+    }
     if (session.status.isFinished || _desktopSuppressed) return;
     final DateTime now = DateTime.now();
     if (_progressSurfaceShown &&
@@ -1736,8 +1801,11 @@ class AppState extends ChangeNotifier {
     final double? y = (args['y'] as num?)?.toDouble();
     if (x == null || y == null) return null;
     final views = WidgetsBinding.instance.platformDispatcher.views;
-    final double ratio =
-        views.isEmpty ? 1 : (views.first.devicePixelRatio <= 0 ? 1 : views.first.devicePixelRatio);
+    final double ratio = views.isEmpty
+        ? 1
+        : (views.first.devicePixelRatio <= 0
+            ? 1
+            : views.first.devicePixelRatio);
     return Offset(x / ratio, y / ratio);
   }
 
@@ -1810,8 +1878,10 @@ class AppState extends ChangeNotifier {
       try {
         final HttpClient client = HttpClient()
           ..connectionTimeout = const Duration(seconds: 2)
-          ..badCertificateCallback = (X509Certificate c, String h, int p) => true;
-        final Uri uri = Uri.parse('$scheme://$target:${settings.port}${WispProtocol.infoPath}');
+          ..badCertificateCallback =
+              (X509Certificate c, String h, int p) => true;
+        final Uri uri = Uri.parse(
+            '$scheme://$target:${settings.port}${WispProtocol.infoPath}');
         final HttpClientRequest request = await client.getUrl(uri);
         final HttpClientResponse response = await request.close();
         if (response.statusCode != 200) continue;
@@ -1825,7 +1895,8 @@ class AppState extends ChangeNotifier {
             : <String, dynamic>{'alias': target, 'protocol': scheme};
         // 手动连接同样要比对证书与声明指纹：这条路径是"组播被墙时的最后手段"，
         // 也最容易被诱导连到一台假设备上。
-        if (WispTls.certMatchesClaim(cert, payload['fingerprint'] as String?) == false) {
+        if (WispTls.certMatchesClaim(cert, payload['fingerprint'] as String?) ==
+            false) {
           _log('$target 出示的证书与它声明的指纹不一致，已忽略');
           continue;
         }

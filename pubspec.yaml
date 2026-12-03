@@ -1,7 +1,7 @@
 name: wisp
 description: "Wisp — 只在近处发生的文件传递。局域网点对点互传，不经过任何服务器。"
 publish_to: "none"
-version: 2.4.2+52
+version: 2.4.3+53
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -16,6 +16,7 @@ dependencies:
   file_picker: 8.3.7
   crypto: ^3.0.6
   lpinyin: ^2.0.3
+  basic_utils: ^5.8.2
 
 dev_dependencies:
   flutter_test:

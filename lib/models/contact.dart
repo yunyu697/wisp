@@ -21,6 +21,7 @@ class Contact {
     required this.alias,
     required this.kind,
     this.state = ContactState.temporary,
+    this.stateBeforeArchive,
     this.pinned = false,
     List<String>? knownIps,
     DateTime? firstSeen,
@@ -35,6 +36,10 @@ class Contact {
   String alias;
   DeviceKind kind;
   ContactState state;
+
+  /// 归档前的状态：取消归档时原样恢复「保留 / 未保留」，
+  /// 不能一律回落到 temporary，否则「保留」的熟人会被降级。
+  ContactState? stateBeforeArchive;
   bool pinned;
 
   /// 曾用过的网络地址，只用于展示「曾用网络 N 个」，不参与身份判定。
@@ -47,8 +52,9 @@ class Contact {
   bool get isKept => state == ContactState.kept;
   bool get isArchived => state == ContactState.archived;
 
-  String get shortId =>
-      id.length <= 8 ? id.toUpperCase() : '${id.substring(0, 8).toUpperCase()}…';
+  String get shortId => id.length <= 8
+      ? id.toUpperCase()
+      : '${id.substring(0, 8).toUpperCase()}…';
 
   String get stateLabel {
     switch (state) {
@@ -88,6 +94,8 @@ class Contact {
         'alias': alias,
         'kind': kind.name,
         'state': state.name,
+        if (stateBeforeArchive != null)
+          'stateBeforeArchive': stateBeforeArchive!.name,
         if (pinned) 'pinned': true,
         'knownIps': knownIps,
         'firstSeen': firstSeen.toIso8601String(),
@@ -102,13 +110,19 @@ class Contact {
           (ContactState s) => s.name == json['state'],
           orElse: () => ContactState.temporary,
         ),
+        stateBeforeArchive: json['stateBeforeArchive'] == null
+            ? null
+            : ContactState.values.firstWhere(
+                (ContactState s) => s.name == json['stateBeforeArchive'],
+                orElse: () => ContactState.temporary,
+              ),
         pinned: json['pinned'] == true,
         knownIps: (json['knownIps'] as List<dynamic>? ?? <dynamic>[])
             .map((dynamic e) => e.toString())
             .toList(),
-        firstSeen:
-            DateTime.tryParse((json['firstSeen'] as String?) ?? '') ?? DateTime.now(),
-        lastActive:
-            DateTime.tryParse((json['lastActive'] as String?) ?? '') ?? DateTime.now(),
+        firstSeen: DateTime.tryParse((json['firstSeen'] as String?) ?? '') ??
+            DateTime.now(),
+        lastActive: DateTime.tryParse((json['lastActive'] as String?) ?? '') ??
+            DateTime.now(),
       );
 }

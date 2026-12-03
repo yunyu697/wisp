@@ -32,8 +32,9 @@ class WechatMetrics {
   static const double smallControl = 32;
   static const double listSearch = 32;
   static const double sectionHead = 32;
-  static const double indexBar = 20;
+  static const double indexBar = 28;
+  static const double indexBarRow = 24;
   static const double iconBlock = 40;
   static const double settingsRow = 52;
-  static const double settingsCatRow = 40;
+  static const double settingsCatRow = 44;
 }

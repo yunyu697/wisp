@@ -2,7 +2,8 @@ import 'dart:async' show unawaited;
 import 'dart:io' show File;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -345,7 +346,8 @@ class _ChatPageState extends State<ChatPage> {
             onTap: live.direction == TransferDirection.outgoing
                 ? () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (BuildContext _) => TransferPage(session: live),
+                        builder: (BuildContext _) =>
+                            TransferPage(session: live),
                       ),
                     )
                 : null,
@@ -608,9 +610,7 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _showInspector(AppState state) {
     final double viewport = MediaQuery.sizeOf(context).width;
     final bool drawer = viewport < WispMetrics.breakpointTwoColumn;
-    final double width = drawer
-        ? math.min(340, viewport * 0.92)
-        : 320;
+    final double width = drawer ? math.min(340, viewport * 0.92) : 320;
     final Conversation fallback =
         Conversation(peerKey: widget.peerKey, peerAlias: '', peerIp: '');
     final WispDevice? device = state.deviceForConversation(
@@ -652,12 +652,15 @@ class _ChatPageState extends State<ChatPage> {
                               Expanded(
                                 child: Text(
                                   '联系人资料',
-                                  style: Theme.of(dialogContext).textTheme.titleMedium,
+                                  style: Theme.of(dialogContext)
+                                      .textTheme
+                                      .titleMedium,
                                 ),
                               ),
                               IconButton(
                                 tooltip: '关闭资料',
-                                onPressed: () => Navigator.of(dialogContext).pop(),
+                                onPressed: () =>
+                                    Navigator.of(dialogContext).pop(),
                                 icon: const Icon(Icons.close_rounded, size: 18),
                                 constraints: const BoxConstraints.tightFor(
                                   width: 44,
@@ -885,7 +888,8 @@ class _ChatPageState extends State<ChatPage> {
                   GestureDetector(
                     onLongPress: () => _showMessageActions(state, message),
                     onSecondaryTapDown: (TapDownDetails d) =>
-                        _showMessageActions(state, message, position: d.globalPosition),
+                        _showMessageActions(state, message,
+                            position: d.globalPosition),
                     child: Container(
                       constraints: BoxConstraints(maxWidth: maxWidth),
                       padding: const EdgeInsets.symmetric(
@@ -904,9 +908,9 @@ class _ChatPageState extends State<ChatPage> {
                 if (message.hasAttachments) ...<Widget>[
                   if (hasText) const SizedBox(height: 6),
                   GestureDetector(
-                    onSecondaryTapDown: (TapDownDetails d) => _showMessageActions(
-                        state, message,
-                        position: d.globalPosition),
+                    onSecondaryTapDown: (TapDownDetails d) =>
+                        _showMessageActions(state, message,
+                            position: d.globalPosition),
                     child: AttachmentBundle(
                       attachments: message.attachments,
                       expanded: expanded,
@@ -948,11 +952,13 @@ class _ChatPageState extends State<ChatPage> {
                           onTap: () => _resend(state, message),
                           child: Text(
                             '发送失败，点这里重试',
-                            style:
-                                Theme.of(context).textTheme.labelMedium?.copyWith(
-                                      fontSize: 10.5,
-                                      color: WispColors.danger,
-                                    ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(
+                                  fontSize: 10.5,
+                                  color: WispColors.danger,
+                                ),
                           ),
                         )
                       else
@@ -971,13 +977,11 @@ class _ChatPageState extends State<ChatPage> {
                         padding: const EdgeInsets.only(left: 6),
                         child: Text(
                           '没有收下来',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium
-                              ?.copyWith(
-                                fontSize: 10.5,
-                                color: WispColors.danger,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    fontSize: 10.5,
+                                    color: WispColors.danger,
+                                  ),
                         ),
                       ),
                     const SizedBox(width: 2),
@@ -996,7 +1000,8 @@ class _ChatPageState extends State<ChatPage> {
                   ],
                 ),
                 // 失败到底为什么失败：不写出来，用户只能猜，或者来问。
-                if (message.failed && (message.error ?? '').trim().isNotEmpty) ...<Widget>[
+                if (message.failed &&
+                    (message.error ?? '').trim().isNotEmpty) ...<Widget>[
                   const SizedBox(height: 2),
                   Text(
                     message.error!.trim(),
@@ -1030,7 +1035,9 @@ class _ChatPageState extends State<ChatPage> {
       ));
     }
 
-    for (final ChatAttachment a in message.attachments) {
+    final List<ChatAttachment> attachments = message.attachments;
+    if (attachments.length == 1) {
+      final ChatAttachment a = attachments.first;
       final bool exists = a.hasPath && File(a.path).existsSync();
       actions.add(_MsgAction(
         icon: const Icon(Icons.content_copy_rounded),
@@ -1058,6 +1065,15 @@ class _ChatPageState extends State<ChatPage> {
           },
         ));
       }
+    } else if (attachments.length > 1) {
+      // 多附件不再按文件平铺三倍动作：一个入口进去逐条处理，
+      // 否则 5 个附件就会把右键菜单撑成 16 行。
+      actions.add(_MsgAction(
+        icon: const Icon(Icons.attach_file_rounded),
+        label: '附件操作',
+        subtitle: '${attachments.length} 个文件',
+        onTap: () => _showAttachmentActions(attachments),
+      ));
     }
 
     if (message.failed) {
@@ -1103,9 +1119,11 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   /// 桌面右键菜单：用 showMenu 在鼠标位置弹出，样式跟随系统主题。
-  Future<void> _showDesktopMenu(Offset position, List<_MsgAction> actions) async {
+  Future<void> _showDesktopMenu(
+      Offset position, List<_MsgAction> actions) async {
     final ThemeData theme = Theme.of(context);
-    final List<PopupMenuEntry<_MsgAction>> items = <PopupMenuEntry<_MsgAction>>[];
+    final List<PopupMenuEntry<_MsgAction>> items =
+        <PopupMenuEntry<_MsgAction>>[];
     for (final _MsgAction a in actions) {
       items.add(PopupMenuItem<_MsgAction>(
         value: a,
@@ -1115,9 +1133,7 @@ class _ChatPageState extends State<ChatPage> {
           leading: a.icon,
           title: Text(
             a.label,
-            style: a.danger
-                ? TextStyle(color: theme.colorScheme.error)
-                : null,
+            style: a.danger ? TextStyle(color: theme.colorScheme.error) : null,
           ),
           subtitle: a.subtitle == null
               ? null
@@ -1172,7 +1188,8 @@ class _ChatPageState extends State<ChatPage> {
                 title: Text(
                   a.label,
                   style: a.danger
-                      ? TextStyle(color: Theme.of(sheetContext).colorScheme.error)
+                      ? TextStyle(
+                          color: Theme.of(sheetContext).colorScheme.error)
                       : null,
                 ),
                 subtitle: a.subtitle == null
@@ -1189,6 +1206,113 @@ class _ChatPageState extends State<ChatPage> {
               ),
             const SizedBox(height: 6),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// 多附件消息的第二级：先选文件，再复制文件名 / 打开 / 定位。
+  void _showAttachmentActions(List<ChatAttachment> attachments) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: WispColors.surface(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+                child: Text(
+                  '附件（${attachments.length}）',
+                  style: Theme.of(sheetContext)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: 8),
+                  itemCount: attachments.length,
+                  itemBuilder: (BuildContext context, int i) {
+                    final ChatAttachment a = attachments[i];
+                    final bool exists = a.hasPath && File(a.path).existsSync();
+                    return ListTile(
+                      leading: const Icon(Icons.insert_drive_file_outlined),
+                      title: Text(
+                        a.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        exists ? '本机可打开' : '文件已不在本机',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          IconButton(
+                            tooltip: '复制文件名',
+                            icon: const Icon(
+                              Icons.content_copy_rounded,
+                              size: 19,
+                            ),
+                            onPressed: () {
+                              Navigator.of(sheetContext).pop();
+                              unawaited(_copy(a.name));
+                              _toast('已复制文件名');
+                            },
+                          ),
+                          if (exists)
+                            IconButton(
+                              tooltip: '打开文件',
+                              icon: const Icon(
+                                Icons.open_in_new_rounded,
+                                size: 19,
+                              ),
+                              onPressed: () async {
+                                Navigator.of(sheetContext).pop();
+                                final OpenFileResult r =
+                                    await openLocalFile(a.path);
+                                if (!r.opened) {
+                                  _toast(r.message ?? '没能打开这个文件');
+                                }
+                              },
+                            ),
+                          if (exists)
+                            IconButton(
+                              tooltip: '打开所在文件夹',
+                              icon: const Icon(
+                                Icons.folder_open_rounded,
+                                size: 19,
+                              ),
+                              onPressed: () async {
+                                Navigator.of(sheetContext).pop();
+                                final OpenFileResult r =
+                                    await revealInFolder(a.path);
+                                if (!r.opened) {
+                                  _toast(r.message ?? '没能打开文件所在文件夹');
+                                }
+                              },
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1461,7 +1585,8 @@ class _TrustToggleState extends State<_TrustToggle> {
     setState(() {
       _busy = false;
       // 以状态机里的最终结果为准：写盘失败时开关要退回去，不能停在假的开。
-      _on = state.settings.trustedFingerprints.contains(widget.fingerprint.trim());
+      _on = state.settings.trustedFingerprints
+          .contains(widget.fingerprint.trim());
     });
   }
 
@@ -1477,9 +1602,7 @@ class _TrustToggleState extends State<_TrustToggle> {
               Text('免确认接收', style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 2),
               Text(
-                canToggle
-                    ? '开着就直接收下，不再问一次'
-                    : '这台设备没有稳定标识，不能加入白名单',
+                canToggle ? '开着就直接收下，不再问一次' : '这台设备没有稳定标识，不能加入白名单',
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall
@@ -1496,4 +1619,3 @@ class _TrustToggleState extends State<_TrustToggle> {
     );
   }
 }
-

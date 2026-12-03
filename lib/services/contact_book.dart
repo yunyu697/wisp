@@ -87,7 +87,14 @@ class ContactBook {
       if (contact.id == id) {
         contact.noteSeen(device, stamp);
         // 归档过的设备重新往来就回到列表里，但记录一直都在。
-        if (contact.isArchived) contact.state = ContactState.temporary;
+        // 回到归档前的状态：手工归档的「保留」联系人不能降级成「未保留」。
+        if (contact.isArchived) {
+          final ContactState? previous = contact.stateBeforeArchive;
+          contact.state = previous == null || previous == ContactState.archived
+              ? ContactState.temporary
+              : previous;
+          contact.stateBeforeArchive = null;
+        }
         return false;
       }
     }

@@ -49,8 +49,7 @@ void main() {
         ),
       );
 
-  testWidgets('联系人右键在指针处弹菜单，不再落到底部动作单',
-      (WidgetTester tester) async {
+  testWidgets('联系人右键在指针处弹菜单，不再落到底部动作单', (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(900, 900);
     addTearDown(tester.view.reset);
@@ -64,22 +63,20 @@ void main() {
 
     expect(find.text('打开会话'), findsOneWidget);
     expect(find.text('设备详情'), findsOneWidget);
+    expect(find.text('置顶'), findsOneWidget);
     expect(find.text('归档'), findsOneWidget);
 
     final Offset menuTopLeft =
         tester.getTopLeft(find.byType(PopupMenuItem<String>).first);
-    expect(menuTopLeft.dx, closeTo(target.dx, 28),
-        reason: '菜单左缘应贴着指针，而不是屏幕底部');
-    expect(menuTopLeft.dy, closeTo(target.dy, 28),
-        reason: '菜单上缘应贴着指针，而不是屏幕底部');
+    expect(menuTopLeft.dx, closeTo(target.dx, 28), reason: '菜单左缘应贴着指针，而不是屏幕底部');
+    expect(menuTopLeft.dy, closeTo(target.dy, 28), reason: '菜单上缘应贴着指针，而不是屏幕底部');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('设备详情'), findsNothing);
   });
 
-  testWidgets('附近设备行有次级入口，能打开设备详情',
-      (WidgetTester tester) async {
+  testWidgets('附近设备行有次级入口，能打开设备详情', (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(900, 900);
     addTearDown(tester.view.reset);
@@ -111,10 +108,8 @@ void main() {
     expect(find.text('打开会话'), findsOneWidget);
     final Offset menuTopLeft =
         tester.getTopLeft(find.byType(PopupMenuItem<String>).first);
-    expect(menuTopLeft.dx, closeTo(target.dx, 28),
-        reason: '长按菜单也应贴着指针');
-    expect(menuTopLeft.dy, closeTo(target.dy, 28),
-        reason: '长按菜单也应贴着指针');
+    expect(menuTopLeft.dx, closeTo(target.dx, 28), reason: '长按菜单也应贴着指针');
+    expect(menuTopLeft.dy, closeTo(target.dy, 28), reason: '长按菜单也应贴着指针');
   });
 
   testWidgets('联系人行尾 ⋯ 也能打开同一套菜单', (WidgetTester tester) async {

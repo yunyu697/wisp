@@ -83,7 +83,9 @@ class _MessagesPageState extends State<MessagesPage> {
     final AppState state = context.watch<AppState>();
     _consumeOpenRequest(state);
 
-    if (!isConversationSplitLayout(context) && _mobileChat && _selectedKey != null) {
+    if (!isConversationSplitLayout(context) &&
+        _mobileChat &&
+        _selectedKey != null) {
       return ChatPage(
         key: ValueKey<String>('mobile-${_selectedKey!}'),
         peerKey: _selectedKey!,
@@ -128,7 +130,8 @@ class _MessagesPageState extends State<MessagesPage> {
         .where((Conversation c) => state.contactOf(c.peerKey)?.pinned ?? false)
         .toList();
     final List<Conversation> keptRest = kept
-        .where((Conversation c) => !(state.contactOf(c.peerKey)?.pinned ?? false))
+        .where(
+            (Conversation c) => !(state.contactOf(c.peerKey)?.pinned ?? false))
         .toList();
 
     return Row(
@@ -152,7 +155,8 @@ class _MessagesPageState extends State<MessagesPage> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: WispColors.surface(context),
-                border: Border(left: BorderSide(color: WispColors.line(context))),
+                border:
+                    Border(left: BorderSide(color: WispColors.line(context))),
               ),
               child: ContactInspector(
                 key: ValueKey<String>('insp-${_selectedKey!}'),
@@ -204,8 +208,9 @@ class _MessagesPageState extends State<MessagesPage> {
   }) {
     final int total = kept.length + unkept.length + archived.length;
     // 微信的会话行固定 64；设置里的紧凑档只在这个基准上减 12。
-    final double rowHeight =
-        state.settings.rowHeight >= WispMetrics.row ? WechatMetrics.listRow : 52;
+    final double rowHeight = state.settings.rowHeight >= WispMetrics.row
+        ? WechatMetrics.listRow
+        : 52;
 
     return Container(
       key: const ValueKey<String>('messages-list'),
@@ -231,10 +236,11 @@ class _MessagesPageState extends State<MessagesPage> {
                     Expanded(
                       child: Text(
                         '会话',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                ),
                       ),
                     ),
                     Tooltip(
@@ -277,8 +283,8 @@ class _MessagesPageState extends State<MessagesPage> {
                     isDense: true,
                     filled: true,
                     fillColor: WispColors.surfaceAlt(context),
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 6),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(4),
                       borderSide: BorderSide.none,
@@ -346,7 +352,8 @@ class _MessagesPageState extends State<MessagesPage> {
         child: Row(
           children: <Widget>[
             Expanded(
-              child: Text(title, style: Theme.of(context).textTheme.labelMedium),
+              child:
+                  Text(title, style: Theme.of(context).textTheme.labelMedium),
             ),
             Text('$count', style: Theme.of(context).textTheme.labelMedium),
           ],
@@ -377,7 +384,8 @@ class _MessagesPageState extends State<MessagesPage> {
           pinned: contact?.pinned ?? false,
           settled: contact?.isKept ?? false,
           onTap: () => _openChat(state, conversation),
-          onMenu: (Offset global) => _rowMenu(context, state, conversation, global),
+          onMenu: (Offset global) =>
+              _rowMenu(context, state, conversation, global),
         ),
       ),
     );
@@ -392,10 +400,10 @@ class _MessagesPageState extends State<MessagesPage> {
           children: <Widget>[
             Icon(Icons.forum_outlined,
                 size: 38,
-                color: WispColors.secondaryText(context).withValues(alpha: 0.5)),
+                color:
+                    WispColors.secondaryText(context).withValues(alpha: 0.5)),
             const SizedBox(height: 12),
-            Text('选一个会话开始',
-                style: Theme.of(context).textTheme.titleMedium),
+            Text('选一个会话开始', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
             Text('文字、图片、文件都在同一条会话里',
                 style: Theme.of(context).textTheme.bodySmall),
@@ -501,7 +509,8 @@ class _MessagesPageState extends State<MessagesPage> {
     }
   }
 
-  void _confirmDelete(BuildContext context, AppState state, Conversation conversation) {
+  void _confirmDelete(
+      BuildContext context, AppState state, Conversation conversation) {
     showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
@@ -638,7 +647,8 @@ class _ConversationRowState extends State<ConversationRow> {
                         children: <Widget>[
                           if (widget.pinned) ...<Widget>[
                             Icon(Icons.push_pin_rounded,
-                                size: 12, color: WispColors.secondaryText(context)),
+                                size: 12,
+                                color: WispColors.secondaryText(context)),
                             const SizedBox(width: 4),
                           ],
                           Expanded(
@@ -646,7 +656,10 @@ class _ConversationRowState extends State<ConversationRow> {
                               widget.conversation.peerAlias,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -656,7 +669,10 @@ class _ConversationRowState extends State<ConversationRow> {
                             const SizedBox(width: 6),
                             Text(
                               Format.relative(last.time),
-                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w400,
                                     color: WispColors.secondaryText(context)
@@ -677,12 +693,16 @@ class _ConversationRowState extends State<ConversationRow> {
                                       widget.conversation.preview),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
                                     color: live != null
                                         ? WispColors.accent(context)
                                         : (failed
                                             ? WispColors.dangerOf(context)
-                                            : WispColors.secondaryText(context)),
+                                            : WispColors.secondaryText(
+                                                context)),
                                   ),
                             ),
                           ),
@@ -691,7 +711,8 @@ class _ConversationRowState extends State<ConversationRow> {
                               margin: const EdgeInsets.only(left: 6),
                               constraints: const BoxConstraints(minWidth: 18),
                               height: 18,
-                              padding: const EdgeInsets.symmetric(horizontal: 5),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 5),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFA5151),
                                 borderRadius: BorderRadius.circular(9),
@@ -718,7 +739,8 @@ class _ConversationRowState extends State<ConversationRow> {
                 _RowMenuButton(
                   dimmed: !active,
                   onTap: () {
-                    final RenderBox box = context.findRenderObject()! as RenderBox;
+                    final RenderBox box =
+                        context.findRenderObject()! as RenderBox;
                     widget.onMenu(box.localToGlobal(
                       Offset(box.size.width - 20, box.size.height / 2),
                     ));
@@ -752,27 +774,35 @@ class _RowMenuButtonState extends State<_RowMenuButton> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: Tooltip(
-          message: '会话操作',
-          waitDuration: const Duration(milliseconds: 500),
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 120),
-            opacity: widget.dimmed && !_hover ? 0 : 1,
-            child: Container(
-              width: 24,
-              height: 24,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _hover ? WispColors.surfaceAlt(context) : Colors.transparent,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Icon(
-                Icons.more_horiz_rounded,
-                size: 16,
-                color: WispColors.secondaryText(context),
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Center(
+            child: Tooltip(
+              message: '会话操作',
+              waitDuration: const Duration(milliseconds: 500),
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 120),
+                opacity: widget.dimmed && !_hover ? 0 : 1,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _hover
+                        ? WispColors.surfaceAlt(context)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 16,
+                    color: WispColors.secondaryText(context),
+                  ),
+                ),
               ),
             ),
           ),

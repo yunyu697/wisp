@@ -9,10 +9,18 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.4.2';
+  static const String currentVersion = '2.4.3';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.4.3', changes: <String>[
+      '设置页 900 宽不再横向溢出：内容宽按实际可用空间扣掉 56 导航轨与 180 分类栏，值和开关不再被裁',
+      '加密传输改为三态：证书可用、证书缺失、已加密各说各的状态；证书缺失时开关不再假装打开，点加密行可直接生成自签证书（生成后指纹会变，两端需重新互认）',
+      '页脚隐私说明改为准确表述：联网只用于检查更新，直连失败会依次尝试第三方镜像，镜像能看到请求来源 IP；不再声称完全不联网',
+      '多附件消息的右键动作收成一个「附件操作」入口，不再为每个文件平铺三条动作；单附件仍保留原动作',
+      '取消归档恢复联系人原状态，置顶不再把联系人变成临时会话；联系人行菜单新增置顶，A–Z 索引条扩大到 28×24、字号 10.5',
+      '会话 ⋯、联系人 ⋯ 与设置分类行补到 44 命中区；设置页「当前生效范围 / 状态如何判定」移到接收组之后、外观之前',
+    ]),
     WispReleaseEntry(version: '2.4.2', changes: <String>[
       'Windows 更新弹层新增「安装后在桌面创建快捷方式」勾选；一键更新是静默安装，不显示安装器任务页，现在会按这个勾选显式传 /TASKS，勾了才会建、取消也不会沿用上次状态',
       'setup.exe 的桌面快捷方式改为默认勾选且升级不再沿用 2.4.0 的未勾选状态；MSI 仍默认创建',

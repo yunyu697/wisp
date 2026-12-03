@@ -31,3 +31,59 @@
 - 2026-12-03 · Wisp 2.3.0 增量界面自查 · 新增 WA-01～WA-10。
 - 2026-12-03 · Wisp 2.3.0 P1 修复 · WA-01、WA-02、WA-03、WA-04、WA-10 置 fixed；新增 7 条设计几何/空态用例，重出发送与搜索 golden。
 - 2026-12-03 · Wisp 2.3.0 P2 修复 · WA-05、WA-06、WA-07 置 fixed；新增接收 460/420/多文件、设置 900/420 滚动、联系人右键/长按/⋯ 用例，新增 `24-incoming-460`、`25-settings-scrolled-900`、`26-contacts-menu-900` 三张 golden；`15-release-notes` 因设置高亮修正重出。
+
+## 2026-12-03 · Wisp 2.4.2 复审新增
+
+| ID | 首次发现 | 页面/路由 | 类型 | 等级 | 状态 | 摘要 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WA-11 | 2026-12-03 | 设置 / 全页 | 展示/布局 | P1 | open | 900×600 全壳下设置页横向溢出 56px，右侧值与开关被裁；根因是全屏 MediaQuery 未减 56px 导航轨 | `settings_page.dart:52-54,232`；`evidence/2.4.2-settings-shell-900.png`；Flutter 报 `overflowed by 56 pixels` |
+| WA-12 | 2026-12-03 | 设置 / 本机 / 加密传输 | 状态/未实现 | P1 | open | 开关读持久化 `encryption=true`，副标题读实际证书/加密态；无证书时同屏出现「加密开」与「走明文」，全仓无「生成证书」入口 | `settings_page.dart:403-406,654-659`；`settings_service.dart:30`；`app_state.dart:151`；`04-settings.png`、`30-settings-desktop.png` |
+| WA-13 | 2026-12-03 | 设置 / 页脚 + 更新弹层 | 声明 | P1 | open | 页脚绝对声明「不联网、不上传、不收集任何数据」，与更新检查访问 GitHub Raw/Releases 及三个镜像冲突 | `settings_page.dart:116`；`update_service.dart:32-50,208-217`；`16-update-sheet.png` |
+| WA-14 | 2026-12-03 | 聊天 / 消息动作菜单 | 重复 | P2 | open | 动作按附件循环展开，3 个附件产生 9 条文件动作 + 删除；同名项只靠副标题文件名区分 | `chat_page.dart:1022-1081` |
+| WA-15 | 2026-12-03 | 联系人 / 归档 | 状态 | P2 | open | 归档写 `archived`，取消归档统一写 `temporary`，未置顶的已保留联系人丢失 `kept`；pinned 可能残留隐式状态 | `app_state.dart:545-569` |
+| WA-16 | 2026-12-03 | 联系人 / 行菜单 | 入口 | P2 | open | 联系人行 ⋯ 菜单没有置顶；会话行菜单与资料页都有，三个入口不一致 | `contacts_page.dart:883-903`；`contacts_page.dart:1029-1034`；`messages_page.dart` 会话菜单 |
+| WA-17 | 2026-12-03 | 联系人 / A–Z 索引 | 触控/展示 | P2 | open | 索引格 20×12、9px secondary 灰字，1440 下几乎不可见；小于 24×24 P2 门槛 | `contacts_page.dart:648-674`；`wechat_metrics.dart:35`；`27-contacts-desktop.png`、`18-contacts.png` |
+| WA-18 | 2026-12-03 | 设置 / 页尾 | 对齐 | P3 | open | 注释称宽屏固定 276px 靠右，实际 `_sideColumn` 无条件追加在「关于」之后；范围卡/规则卡与页头/策略卡信息重叠 | `settings_page.dart:106,1106-1117` |
+
+### 2.4.2 复验记录
+
+- 2026-12-03 · Wisp 2.4.2 · 复核 WA-01～WA-10：WA-01/02/03/04/05/06/07/10 的 fixed 仍成立；WA-08 仍 deferred，当前实测会话 ⋯ 24×24、联系人 ⋯ 28×28、设置分类行 40 高；WA-09 仍 deferred，当前 1440 全壳导航轨 56、设置分类栏左缘约 258，空档 202px（2.3.0 为 158px），右侧约 242px 空白。新增 WA-11 900 溢出 56px、WA-17 索引 20×12 两项可达性/布局问题。
+- 2026-12-03 · Wisp 2.4.2 · 相关用例 37 条通过（settings / settings_scroll / contacts_actions / chat_interaction / history_action / incoming_sheet）；2.4.2 发布前 408 条基线未在本轮重跑。
+- 2026-12-03 · Wisp 2.4.2 · 真机窗口取证 Blocked：安装实例以管理员权限运行，非提升进程 `SetWindowPos` 返回错误 5；桌面证据为同代码、同视口 Flutter 全壳渲染。
+
+### 2.4.2 变更记录
+
+- 2026-12-03 · Wisp 2.4.2 增量界面自查 · 新增 WA-11～WA-18（P1 3、P2 4、P3 1）；未改产品代码；报告 `design/audit/2026-12-03-wisp-2.4.2-ui-audit.md`。
+### 2.4.2 修复记录（2026-12-03）
+
+| ID | 状态 | 修复与验证 |
+| --- | --- | --- |
+| WA-08 | fixed | 会话 ⋯ 包 44×44 命中区，联系人 ⋯ 改 44×44，设置分类行 40→44；视觉图标尺寸不变。 |
+| WA-11 | fixed | 设置页桌面宽度改用 `LayoutBuilder.constraints.maxWidth - 180`，900×600 全壳用例通过；新增 `test/settings_shell_layout_test.dart`。 |
+| WA-12 | fixed | 引入 `basic_utils` 纯 Dart 生成自签证书，落应用支持目录；`WispTls.context()` 改读运行期/内置证书；设置页加密开关改为「意图 + 证书可用」派生值，无证书显示禁用并提供「生成证书」对话框；新增证书生成/加载与三态用例。 |
+| WA-13 | fixed | 页脚改为「联网只用于检查更新……第三方镜像会看到请求来源 IP」，并指向「关于 · 自动检查更新」关闭；新增文案断言。 |
+| WA-14 | fixed | 多附件动作收成单个「附件操作（N 个文件）」入口，二级弹层逐文件提供复制文件名/打开/定位；单附件仍保留原三动作；新增多附件菜单用例。 |
+| WA-15 | fixed | `Contact` 新增 `stateBeforeArchive` 并持久化；归档保存原状态，取消归档恢复；设备重新往来也恢复原状态；新增 kept→archived→unarchived 与 JSON 往返用例。 |
+| WA-16 | fixed | 联系人行菜单加「置顶/取消置顶」，复用 `pinContact`；置顶未保留联系人同时转为已保留，避免被自动归档；菜单断言补置顶项。 |
+| WA-17 | fixed | 索引条从 20×12、9px 改为 28×24、10.5px；`WechatMetrics.indexBarRow=24`；新增尺寸下限用例。 |
+| WA-18 | fixed | `_sideColumn` 从全页末尾移到「接收」分组之后、外观之前；新增长页位置断言。 |
+| WA-09 | deferred | 1440 设置居中留白 202px 仍待产品确认，本轮未改。 |
+
+- 验证：`flutter analyze lib` 仅 2 条既有 `curly_braces_in_flow_control_structures` info；`flutter test` 419 passed / 0 failed。
+- golden：重出 `golden_test.dart` 23 张与 `release_notes_test.dart` 更新日志弹层；差异来自设置分类行高、联系人索引/行尾命中区、设置右栏位置、联系人菜单新增置顶。
+- 未做：真实窗口截图仍 Blocked（管理员权限窗口无法非提升移动）；生成证书后的真实 TLS 握手未做双机验证；未提交/推送/发版。
+
+- 2026-12-03 · Wisp 2.4.2 P1/P2/P3 修复 · WA-08、WA-11～WA-18 置 fixed（WA-09 仍 deferred）；新增 4 个测试文件/用例组，全量 419 条通过。
+
+- 更正：新增测试文件 3 个（`settings_shell_layout_test.dart`、`encryption_state_test.dart`、`regression_fixes_test.dart`），并扩展 2 个既有用例组（多附件菜单、联系人置顶）。
+
+### 2.4.3 发布记录（2026-12-03）
+
+| 项目 | 内容 |
+| --- | --- |
+| 版本 | `2.4.3+53`，tag `v2.4.3` |
+| 范围 | WA-08、WA-11～WA-18 修复随版发布；WA-09 仍 deferred |
+| 静态分析 | `flutter analyze` 全仓 `No issues found`；顺带补齐 `app_state.dart` 两处 `curly_braces_in_flow_control_structures` |
+| 测试 | `flutter test` 419 passed / 0 failed |
+| 构建 | 本机 Windows Release 构建通过，`wisp.exe` FileVersion `2.4.3+53` |
+| 发布 | 推送 `main` 与 `v2.4.3`，GitHub Actions 四平台构建并生成带 sha256 的 `update.json` |

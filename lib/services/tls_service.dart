@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:basic_utils/basic_utils.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// 内置自签证书的唯一入口：接收端建 TLS 上下文、设置页显示指纹，都从这里取。
 ///
@@ -14,8 +16,12 @@ class WispTls {
   static const String certAsset = 'assets/certs/cert.pem';
   static const String keyAsset = 'assets/certs/key.pem';
 
-  static Uint8List? _pemBytes;
+  static Uint8List? _certPem;
+  static Uint8List? _keyPem;
   static String? _fingerprint;
+
+  /// 测试用：把运行期证书目录指到临时目录，避免依赖 path_provider 的通道。
+  static Directory? testRuntimeRoot;
 
   static Future<Uint8List?> _load(String asset) async {
     try {
@@ -26,16 +32,89 @@ class WispTls {
     }
   }
 
+  /// 运行期生成的证书放在应用支持目录；安装包自带的证书仍优先使用。
+  ///
+  /// 之所以有这一层：安装包漏带 `assets/certs` 时，设置页不能只显示
+  /// 「未找到证书」而没有修复动作。用户点「生成证书」后在这里落盘，
+  /// 下一次启动也不需要重新生成。
+  static Future<File?> _runtimeFile(String name) async {
+    try {
+      final Directory support =
+          testRuntimeRoot ?? await getApplicationSupportDirectory();
+      return File(
+        '${support.path}${Platform.pathSeparator}certs'
+        '${Platform.pathSeparator}$name',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<Uint8List?> _loadPem(String name) async {
+    final File? runtime = await _runtimeFile(name);
+    if (runtime != null && await runtime.exists()) {
+      try {
+        return await runtime.readAsBytes();
+      } catch (_) {
+        // 读不到就回落到安装包资产。
+      }
+    }
+    return _load('assets/certs/$name');
+  }
+
+  static void resetCache() {
+    _certPem = null;
+    _keyPem = null;
+    _fingerprint = null;
+  }
+
+  /// 生成一张本机自签证书并落盘，返回是否成功。
+  ///
+  /// 只用于安装包漏带证书的修复路径；正常安装仍使用构建时内置的证书，
+  /// 避免每次启动都生成新指纹、让两端重新互认。
+  static Future<bool> generate() async {
+    try {
+      final AsymmetricKeyPair pair = CryptoUtils.generateRSAKeyPair();
+      final RSAPrivateKey privateKey = pair.privateKey as RSAPrivateKey;
+      final RSAPublicKey publicKey = pair.publicKey as RSAPublicKey;
+      final String csr = X509Utils.generateRsaCsrPem(
+        <String, String>{'CN': 'Wisp Local Transfer', 'O': 'Wisp'},
+        privateKey,
+        publicKey,
+        san: <String>['localhost', '127.0.0.1'],
+      );
+      final String cert = X509Utils.generateSelfSignedCertificate(
+        privateKey,
+        csr,
+        3650,
+        sans: <String>['localhost', '127.0.0.1'],
+      );
+      final String key = CryptoUtils.encodeRSAPrivateKeyToPem(privateKey);
+
+      final File? certFile = await _runtimeFile('cert.pem');
+      final File? keyFile = await _runtimeFile('key.pem');
+      if (certFile == null || keyFile == null) return false;
+      await certFile.parent.create(recursive: true);
+      await certFile.writeAsString(cert, flush: true);
+      await keyFile.writeAsString(key, flush: true);
+      resetCache();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// 证书的 DER 部分（PEM 去掉头尾与换行后 base64 解码）。
   static Future<Uint8List?> certificateDer() async {
-    final Uint8List? pem = _pemBytes ?? await _load(certAsset);
+    final Uint8List? pem = _certPem ?? await _loadPem('cert.pem');
     if (pem == null) return null;
-    _pemBytes = pem;
+    _certPem = pem;
     try {
       final String body = utf8
           .decode(pem)
-          .split('\n')
-          .where((String line) => !line.startsWith('-----') && line.trim().isNotEmpty)
+          .split(RegExp(r'\r?\n'))
+          .map((String line) => line.trim())
+          .where((String line) => !line.startsWith('-----') && line.isNotEmpty)
           .join();
       return base64Decode(body);
     } catch (_) {
@@ -64,9 +143,11 @@ class WispTls {
   /// 接收端用的 TLS 上下文。证书缺失或私钥不匹配时返回 null，
   /// 调用方据此退回明文 HTTP（设置页会如实显示，不假装安全）。
   static Future<SecurityContext?> context() async {
-    final Uint8List? cert = await _load(certAsset);
-    final Uint8List? key = await _load(keyAsset);
+    final Uint8List? cert = _certPem ?? await _loadPem('cert.pem');
+    final Uint8List? key = _keyPem ?? await _loadPem('key.pem');
     if (cert == null || key == null) return null;
+    _certPem = cert;
+    _keyPem = key;
     try {
       final SecurityContext context = SecurityContext(withTrustedRoots: false);
       context.useCertificateChainBytes(cert);

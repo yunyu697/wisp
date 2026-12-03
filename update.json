@@ -1,11 +1,11 @@
 {
-  "version": "2.4.2",
-  "notes": "Windows 更新弹层新增「安装后在桌面创建快捷方式」勾选，静默更新会按勾选显式传 /TASKS；setup.exe 默认勾选且升级不再沿用旧状态。Windows 图标白气泡主体从 62% 放大到 74%，16–256 统一重画。导航切换取消图标缩放回弹与文字字重变化，只保留颜色切换。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-windows-x64-2.4.2-setup.exe",
+  "version": "2.4.3",
+  "notes": "修复设置页 900 宽溢出；加密传输改为三态并在证书缺失时可生成自签证书；页脚隐私说明改为准确表述；多附件动作收成一个入口；取消归档恢复原状态、联系人菜单补置顶、索引条扩大到 28×24；会话与联系人 ⋯、设置分类行补到 44 命中区。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.4.3/wisp-windows-x64-2.4.3-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-windows-x64-2.4.2-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-macos-2.4.2.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-linux-x64-2.4.2.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-android-2.4.2.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.4.3/wisp-windows-x64-2.4.3-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.4.3/wisp-macos-2.4.3.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.4.3/wisp-linux-x64-2.4.3.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.4.3/wisp-android-2.4.3.apk"
   }
 }

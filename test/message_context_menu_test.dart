@@ -31,7 +31,8 @@ void main() {
   Widget host(Widget child, AppState state) =>
       ChangeNotifierProvider<AppState>.value(
         value: state,
-        child: MaterialApp(theme: WispTheme.light(), home: Scaffold(body: child)),
+        child:
+            MaterialApp(theme: WispTheme.light(), home: Scaffold(body: child)),
       );
 
   AppState stateWithMessage(ChatMessage message) {
@@ -52,8 +53,7 @@ void main() {
     return state;
   }
 
-  testWidgets('桌面右键文字消息：菜单有复制文字与删除',
-      (WidgetTester tester) async {
+  testWidgets('桌面右键文字消息：菜单有复制文字与删除', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -64,13 +64,13 @@ void main() {
       text: '这条要复制的文字',
       time: DateTime.now(),
     ));
-    await tester.pumpWidget(
-        host(ChatPage(peerKey: state.conversations.first.peerKey, embedded: true), state));
+    await tester.pumpWidget(host(
+        ChatPage(peerKey: state.conversations.first.peerKey, embedded: true),
+        state));
     await tester.pumpAndSettle();
 
     // 右键点在正文气泡上。
-    await tester.tap(find.text('这条要复制的文字'),
-        buttons: _secondaryButton);
+    await tester.tap(find.text('这条要复制的文字'), buttons: _secondaryButton);
     await tester.pumpAndSettle();
 
     expect(find.text('复制文字'), findsOneWidget);
@@ -78,14 +78,14 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('桌面右键文件消息：菜单有打开文件/所在文件夹/复制文件名',
-      (WidgetTester tester) async {
+  testWidgets('桌面右键文件消息：菜单有打开文件/所在文件夹/复制文件名', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     // 造一个真实存在的文件，右键菜单才会给出「打开文件 / 打开所在文件夹」。
-    final File f = File('${Directory.systemTemp.path}${Platform.pathSeparator}wisp_ctx_menu_test.txt');
+    final File f = File(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}wisp_ctx_menu_test.txt');
     f.writeAsStringSync('hello');
     addTearDown(() {
       if (f.existsSync()) f.deleteSync();
@@ -105,8 +105,9 @@ void main() {
         ),
       ],
     ));
-    await tester.pumpWidget(
-        host(ChatPage(peerKey: state.conversations.first.peerKey, embedded: true), state));
+    await tester.pumpWidget(host(
+        ChatPage(peerKey: state.conversations.first.peerKey, embedded: true),
+        state));
     await tester.pumpAndSettle();
 
     // 右键点在附件卡片上。
@@ -118,6 +119,52 @@ void main() {
     expect(find.text('打开文件'), findsOneWidget);
     expect(find.text('打开所在文件夹'), findsOneWidget);
     expect(find.text('删除这条消息'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('桌面右键多附件消息：动作收成一个入口，不平铺每个文件', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final File a = File(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}wisp_multi_a.txt');
+    final File b = File(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}wisp_multi_b.txt');
+    a.writeAsStringSync('a');
+    b.writeAsStringSync('b');
+    addTearDown(() {
+      if (a.existsSync()) a.deleteSync();
+      if (b.existsSync()) b.deleteSync();
+    });
+
+    final AppState state = stateWithMessage(ChatMessage(
+      id: 'm3',
+      direction: MessageDirection.incoming,
+      text: '',
+      time: DateTime.now(),
+      attachments: <ChatAttachment>[
+        ChatAttachment(name: 'wisp_multi_a.txt', size: 1, path: a.path),
+        ChatAttachment(name: 'wisp_multi_b.txt', size: 1, path: b.path),
+      ],
+    ));
+    await tester.pumpWidget(host(
+        ChatPage(peerKey: state.conversations.first.peerKey, embedded: true),
+        state));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('共 2 个文件'), buttons: _secondaryButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('附件操作'), findsOneWidget);
+    expect(find.text('2 个文件'), findsWidgets);
+    expect(find.text('复制文件名'), findsNothing);
+    expect(find.text('删除这条消息'), findsOneWidget);
+
+    await tester.tap(find.text('附件操作'));
+    await tester.pumpAndSettle();
+    expect(find.text('附件（2）'), findsOneWidget);
+    expect(find.byTooltip('复制文件名'), findsNWidgets(2));
     debugDefaultTargetPlatformOverride = null;
   });
 }

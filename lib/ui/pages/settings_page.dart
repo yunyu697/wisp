@@ -49,10 +49,8 @@ class SettingsPage extends StatefulWidget {
   }) {
     final List<Widget> groups = _buildGroups(context, state);
     final bool wide = isWideLayout(context);
-    final double desktopContentWidth = (MediaQuery.sizeOf(context).width -
-            WechatMetrics.settingsRail)
-        .clamp(0.0, 760.0);
-    final double head = wide ? WechatMetrics.listHead : WechatMetrics.mobileHead;
+    final double head =
+        wide ? WechatMetrics.listHead : WechatMetrics.mobileHead;
     final Widget content = CustomScrollView(
       key: scrollKey,
       controller: scrollController,
@@ -98,12 +96,15 @@ class SettingsPage extends StatefulWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                for (int i = 0; i < groups.length; i++)
+                for (int i = 0; i < groups.length; i++) ...<Widget>[
                   KeyedSubtree(
                     key: i < keys.length ? keys[i] : null,
                     child: groups[i],
                   ),
-                _sideColumn(context, state),
+                  // 「当前生效范围 / 状态如何判定」解释的是接收策略，
+                  // 必须紧跟在「接收」分组后面；放在全部设置末尾会离题。
+                  if (i == 2) _sideColumn(context, state),
+                ],
               ],
             ),
           ),
@@ -113,7 +114,9 @@ class SettingsPage extends StatefulWidget {
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 110),
             child: Center(
               child: Text(
-                'Wisp 不联网、不上传、不收集任何数据。\n文件只在你和你对面之间流动。',
+                '联网只用于检查更新：向 GitHub 请求更新清单，直连失败时依次尝试第三方镜像，'
+                '不会上传文件、聊天或通讯录；第三方镜像会看到请求来源 IP。\n'
+                '可在「关于 · 自动检查更新」关闭；文件只在你和对面之间直接传输。',
                 textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme
@@ -178,60 +181,70 @@ class SettingsPage extends StatefulWidget {
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Container(
-          width: WechatMetrics.settingsRail,
-          decoration: BoxDecoration(
-            color: WispColors.surfaceAlt(context),
-            border: Border(
-              right: BorderSide(color: WispColors.line(context), width: 0.5),
-            ),
-          ),
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
-            itemCount: categories.length,
-            itemBuilder: (BuildContext context, int index) {
-              final bool active = selected == index;
-              return InkWell(
-                onTap: () => onPick(index),
-                child: Semantics(
-                  key: ValueKey<String>('settings-cat-$index'),
-                  selected: active,
-                  button: true,
-                  child: Container(
-                    height: WechatMetrics.settingsCatRow,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    alignment: Alignment.centerLeft,
-                    decoration: BoxDecoration(
-                      color: active
-                          ? (Theme.of(context).brightness == Brightness.dark
-                              ? WispColors.surface(context)
-                              : const Color(0xFFE9E9E9))
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      categories[index],
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight:
-                            active ? FontWeight.w500 : FontWeight.w400,
-                        color: WispColors.text(context),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        // 父约束已经扣掉 56px 导航轨；不能再拿全屏 MediaQuery 算，
+        // 否则 900 最小窗口会按 900 算成 180 + 720，溢出 56px。
+        final double desktopContentWidth =
+            (constraints.maxWidth - WechatMetrics.settingsRail)
+                .clamp(0.0, 760.0);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              width: WechatMetrics.settingsRail,
+              decoration: BoxDecoration(
+                color: WispColors.surfaceAlt(context),
+                border: Border(
+                  right:
+                      BorderSide(color: WispColors.line(context), width: 0.5),
+                ),
+              ),
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
+                itemCount: categories.length,
+                itemBuilder: (BuildContext context, int index) {
+                  final bool active = selected == index;
+                  return InkWell(
+                    onTap: () => onPick(index),
+                    child: Semantics(
+                      key: ValueKey<String>('settings-cat-$index'),
+                      selected: active,
+                      button: true,
+                      child: Container(
+                        height: WechatMetrics.settingsCatRow,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        alignment: Alignment.centerLeft,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? (Theme.of(context).brightness == Brightness.dark
+                                  ? WispColors.surface(context)
+                                  : const Color(0xFFE9E9E9))
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          categories[index],
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight:
+                                active ? FontWeight.w500 : FontWeight.w400,
+                            color: WispColors.text(context),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        // 桌面按微信设置窗口的比例收住内容宽度：180 分类栏 + 760 内容，
-        // 不再让每一行的「值」被甩到 1400 以外。
-        SizedBox(width: desktopContentWidth, child: content),
-        const Spacer(),
-      ],
+                  );
+                },
+              ),
+            ),
+            // 桌面按微信设置窗口的比例收住内容宽度：180 分类栏 + 760 内容，
+            // 不再让每一行的「值」被甩到 1400 以外。
+            SizedBox(width: desktopContentWidth, child: content),
+            const Spacer(),
+          ],
+        );
+      },
     );
   }
 }
@@ -399,10 +412,15 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           icon: Icons.lock_outline_rounded,
           title: '加密传输',
           subtitle: _tlsSubtitle(state),
-          onTap: () => _showFingerprint(context, state),
+          onTap: state.certFingerprint == null
+              ? () => _showCertificateSetup(context, state)
+              : () => _showFingerprint(context, state),
           trailing: Switch(
-            value: state.settings.encryption,
-            onChanged: state.setEncryption,
+            // 开关必须同时代表"用户想开"和"证书真的可用"；
+            // 没有证书时显示为关，避免和下面的明文提示自相矛盾。
+            value: state.settings.encryption && state.certFingerprint != null,
+            onChanged:
+                state.certFingerprint == null ? null : state.setEncryption,
           ),
         ),
       ],
@@ -653,10 +671,74 @@ String _serviceSubtitle(AppState state) {
 /// 不能把"开关打开"当成"已加密"——证书加载失败时开关是开的、链路仍是明文。
 String _tlsSubtitle(AppState state) {
   final String? fp = state.certFingerprint;
-  if (fp == null) return '未找到证书，当前走明文 HTTP';
-  final String short = fp.split(':').take(4).join(':');
   if (!state.settings.encryption) return '已关闭，当前走明文 HTTP';
+  if (fp == null) return '未找到证书，加密不可用；点这里生成证书';
+  final String short = fp.split(':').take(4).join(':');
   return state.encrypted ? 'TLS 已启用 · 指纹 $short…' : '证书就绪，服务重启后生效';
+}
+
+Future<void> _showCertificateSetup(
+  BuildContext context,
+  AppState state,
+) async {
+  final bool? go = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      backgroundColor: WispColors.surface(dialogContext),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: const Text('生成证书'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '当前安装包没有找到 cert.pem / key.pem，加密传输暂时不可用。',
+            style: Theme.of(dialogContext).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '点「生成证书」会在本机生成一张自签证书，保存到应用数据目录，'
+            '并重启接收服务。证书只用于局域网直连的 TLS；生成后指纹会变，'
+            '两端首次连接需要重新互认。',
+            style: Theme.of(dialogContext).textTheme.bodySmall,
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('生成证书'),
+        ),
+      ],
+    ),
+  );
+  if (go != true || !context.mounted) return;
+
+  final bool ok = await state.regenerateCertificate();
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      backgroundColor: WispColors.surface(dialogContext),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: Text(ok ? '证书已生成' : '生成失败'),
+      content: Text(
+        ok
+            ? '证书已经写入本机，接收服务已重启。现在可以把加密传输打开。'
+            : '没能生成证书。请确认应用有写入应用数据目录的权限，或重新安装完整包。',
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('知道了'),
+        ),
+      ],
+    ),
+  );
 }
 
 void _showFingerprint(BuildContext context, AppState state) {
@@ -1104,7 +1186,8 @@ Widget _receiveSection(BuildContext context, AppState state) {
 }
 
 /// 设计稿 02 的右侧栏：当前生效范围（统计）+ 状态如何判定（规则）。
-/// 宽屏固定 276px 靠右，窄屏排在分组后面。
+/// 目前随内容列排，紧跟「接收」分组，不再落到「关于」后面；
+/// 真正拆右栏需要单独改设置页两栏结构，未在本轮擅自改版式。
 Widget _sideColumn(BuildContext context, AppState state) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
