@@ -31,6 +31,9 @@ void main() {
           body: UpdateSheet(
             checkOverride: checkOverride,
             currentVersion: '1.0.0',
+            // 锁死为显示：否则同一张基准图在 Windows 与 Linux CI 上
+            // 一个多一行勾选、一个没有，必然打架。
+            showDesktopShortcut: true,
           ),
         ),
       );
@@ -88,6 +91,17 @@ void main() {
         find.byType(UpdateSheet),
         matchesGoldenFile('goldens/16-update-sheet.png'),
       );
+    });
+
+    testWidgets('桌面快捷方式勾选默认开，可以取消', (WidgetTester tester) async {
+      await pump(tester, newerStub);
+
+      expect(find.text('安装后在桌面创建快捷方式'), findsOneWidget);
+      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
     });
 
     testWidgets('已是最新：不出现新版本元素，下载入口仍显示', (WidgetTester tester) async {

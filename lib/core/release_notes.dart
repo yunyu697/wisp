@@ -9,10 +9,16 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.4.1';
+  static const String currentVersion = '2.4.2';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.4.2', changes: <String>[
+      'Windows 更新弹层新增「安装后在桌面创建快捷方式」勾选；一键更新是静默安装，不显示安装器任务页，现在会按这个勾选显式传 /TASKS，勾了才会建、取消也不会沿用上次状态',
+      'setup.exe 的桌面快捷方式改为默认勾选且升级不再沿用 2.4.0 的未勾选状态；MSI 仍默认创建',
+      'Windows 图标白气泡主体从画布 62% 放大到 74%，16–256 共十档统一重画，任务栏与开始菜单不再比同类软件小一圈',
+      '导航切换取消图标缩放回弹（easeOutBack 会先冲过头再弹回），选中文字不再从 500 变 600 造成整格重排，只保留颜色切换',
+    ]),
     WispReleaseEntry(version: '2.4.1', changes: <String>[
       '联系人页按微信通讯录重做：桌面 280 列表 + 右侧资料面板，手机单栏；头部 52/44、行高 64、头像 40/42，A–Z 字母分组与右侧索引，置顶单独成组，已归档折叠在底部',
       '文件页按微信列表重做：去掉 300 侧栏与统计卡，改为 52/44 头部、扁平「全部 / 发送 / 接收」筛选、按天分组、64 行记录，桌面列表宽 760 居中',

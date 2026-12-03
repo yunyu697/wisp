@@ -38,11 +38,12 @@ UninstallDisplayIcon={app}\wisp.exe
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-; Keep this on the "Select Additional Tasks" page and check it on first install:
+; Keep this on the "Select Additional Tasks" page and check it by default:
 ; an unchecked-only entry reads as "the installer does not offer a desktop icon".
-; checkedonce: upgrades remember the user's choice instead of re-creating icons
-; they deliberately removed.
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
+; `checked` (not `checkedonce`): an upgrade from a build where the task was
+; unchecked must still create the shortcut. The in-app updater overrides this
+; explicitly with /TASKS=desktopicon or /TASKS=!desktopicon from its checkbox.
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checked
 
 [Files]
 ; Relative to this .iss file (packaging/windows/), not to the working directory.

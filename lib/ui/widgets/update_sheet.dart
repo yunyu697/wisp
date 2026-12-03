@@ -27,6 +27,7 @@ class UpdateSheet extends StatefulWidget {
     this.checkOverride,
     this.onChecked,
     this.pendingOverride,
+    this.showDesktopShortcut,
     String? currentVersion,
   }) : currentVersion = currentVersion ?? WispReleaseNotes.currentVersion;
 
@@ -40,6 +41,11 @@ class UpdateSheet extends StatefulWidget {
   /// 「当前 vX.Y.Z」里显示的版本。生产环境用真实版本；
   /// 测试传固定值，否则每发一版都要重画 golden（差几十像素，纯噪音）。
   final String currentVersion;
+
+  /// 显式锁定是否显示桌面快捷方式勾选。null 时只在 Windows 显示——
+  /// 其他平台的一键更新不走 Inno，这个开关没有意义。
+  /// golden 测试传 true，避免同一张基准图随 CI 操作系统变形。
+  final bool? showDesktopShortcut;
 
   @override
   State<UpdateSheet> createState() => _UpdateSheetState();
@@ -66,6 +72,10 @@ class _UpdateSheetState extends State<UpdateSheet> {
 
   /// 最近一次检查拿到的清单，用来给下好的包记版本号与校验值。
   WispUpdateInfo? _latest;
+
+  /// Windows 静默更新不显示 Inno 的任务页，这里单独给一个可选项。
+  /// 默认勾选：升级自 2.4.0 的用户大多正是缺这个快捷方式。
+  bool _desktopShortcut = true;
 
   @override
   void initState() {
@@ -332,6 +342,37 @@ class _UpdateSheetState extends State<UpdateSheet> {
                 ),
                 const SizedBox(height: 8),
               ],
+              if (widget.showDesktopShortcut ?? Platform.isWindows) ...<Widget>[
+                InkWell(
+                  onTap: () =>
+                      setState(() => _desktopShortcut = !_desktopShortcut),
+                  child: Row(
+                    children: <Widget>[
+                      SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: Checkbox(
+                          value: _desktopShortcut,
+                          onChanged: (bool? value) => setState(
+                            () => _desktopShortcut = value ?? false,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '安装后在桌面创建快捷方式',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
               Row(
                 children: <Widget>[
                   if (auto && !hasReady) ...<Widget>[
@@ -514,7 +555,13 @@ class _UpdateSheetState extends State<UpdateSheet> {
     });
     UpdateInstallOutcome outcome;
     try {
-      outcome = await WispUpdateInstaller.install(path);
+      outcome = await WispUpdateInstaller.install(
+        path,
+        createDesktopShortcut:
+            (widget.showDesktopShortcut ?? Platform.isWindows)
+                ? _desktopShortcut
+                : null,
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {

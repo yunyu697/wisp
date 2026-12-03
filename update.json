@@ -1,11 +1,11 @@
 {
-  "version": "2.4.1",
-  "notes": "联系人、文件、设置三页按微信真实结构补完：桌面 280 列表 + 资料面板 / 扁平文件列表 / 180 设置分类栏，手机单栏与 64 行列表。Windows 安装器可选择桌面快捷方式，MSI 也默认创建；Windows 图标重裁到 96% 画布；导航切换取消整页横移，改为瞬时换页 + 图标反馈。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-windows-x64-2.4.1-setup.exe",
+  "version": "2.4.2",
+  "notes": "Windows 更新弹层新增「安装后在桌面创建快捷方式」勾选，静默更新会按勾选显式传 /TASKS；setup.exe 默认勾选且升级不再沿用旧状态。Windows 图标白气泡主体从 62% 放大到 74%，16–256 统一重画。导航切换取消图标缩放回弹与文字字重变化，只保留颜色切换。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-windows-x64-2.4.2-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-windows-x64-2.4.1-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-macos-2.4.1.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-linux-x64-2.4.1.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.4.1/wisp-android-2.4.1.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-windows-x64-2.4.2-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-macos-2.4.2.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-linux-x64-2.4.2.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.4.2/wisp-android-2.4.2.apk"
   }
 }

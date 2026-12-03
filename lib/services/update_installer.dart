@@ -414,8 +414,19 @@ class WispUpdateInstaller {
   }
 
   /// 自动安装。只该在 [supportsAutoInstall] 为 true 的平台调用。
-  static Future<UpdateInstallOutcome> install(String filePath) async {
-    if (Platform.isWindows) return _installWindows(filePath);
+  ///
+  /// [createDesktopShortcut] 仅 Windows 生效：null 表示不干预安装器保存的任务状态；
+  /// true/false 会显式传 `/TASKS=desktopicon` 或 `/TASKS=!desktopicon`。
+  static Future<UpdateInstallOutcome> install(
+    String filePath, {
+    bool? createDesktopShortcut,
+  }) async {
+    if (Platform.isWindows) {
+      return _installWindows(
+        filePath,
+        createDesktopShortcut: createDesktopShortcut,
+      );
+    }
     if (Platform.isMacOS) return _installMacos(filePath);
     if (Platform.isAndroid) return _installAndroid(filePath);
     return const UpdateInstallOutcome(
@@ -468,13 +479,28 @@ class WispUpdateInstaller {
   // Windows：启动 Inno Setup 安装器（静默 + 装完自动拉起新版）。
   // ---------------------------------------------------------------------
 
-  static Future<UpdateInstallOutcome> _installWindows(String filePath) async {
+  /// Inno 静默安装参数。单独暴露是为了让测试锁住“桌面快捷方式”开关，
+  /// 避免以后又把 `/TASKS` 漏掉，变成“勾了也不建”。
+  static List<String> windowsInstallArgs(bool? createDesktopShortcut) {
+    final List<String> args = <String>['/SILENT', '/SUPPRESSMSGBOXES'];
+    if (createDesktopShortcut != null) {
+      args.add(
+        createDesktopShortcut ? '/TASKS=desktopicon' : '/TASKS=!desktopicon',
+      );
+    }
+    return args;
+  }
+
+  static Future<UpdateInstallOutcome> _installWindows(
+    String filePath, {
+    bool? createDesktopShortcut,
+  }) async {
     // .iss 里 PrivilegesRequired=admin，安装要提权——必须走原生
     // ShellExecuteW（runas），CreateProcess 启动带 admin 清单的 exe 会直接报
     // ERROR_ELEVATION_REQUIRED。
     final bool launched = await DesktopService.runInstaller(
       filePath,
-      args: const <String>['/SILENT', '/SUPPRESSMSGBOXES'],
+      args: windowsInstallArgs(createDesktopShortcut),
     );
     if (!launched) {
       return UpdateInstallOutcome(

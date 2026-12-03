@@ -127,35 +127,32 @@ class _NavCell extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              AnimatedScale(
-                scale: selected ? 1.0 : 0.92,
-                duration: WispMotion.fast,
-                curve: WispMotion.emphasis,
-                child: Stack(
-                  // 角标故意探出图标边界，不能被裁掉。
-                  clipBehavior: Clip.none,
-                  children: <Widget>[
-                    ColorFiltered(
-                      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                      child: WispT1Icon(item.glyph, size: _iconSize),
+              Stack(
+                // 图标不做缩放回弹：easeOutBack 会在 180ms 里先冲过头再弹回，
+                // 四栏连点时看起来就是“跳”。微信只换颜色，尺寸始终不变。
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  ColorFiltered(
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                    child: WispT1Icon(item.glyph, size: _iconSize),
+                  ),
+                  if (badge > 0)
+                    Positioned(
+                      right: -8,
+                      top: -5,
+                      child: _NavBadge(count: badge),
                     ),
-                    if (badge > 0)
-                      Positioned(
-                        right: -8,
-                        top: -5,
-                        child: _NavBadge(count: badge),
-                      ),
-                  ],
-                ),
+                ],
               ),
               const SizedBox(height: _labelGap),
               AnimatedDefaultTextStyle(
-                duration: WispMotion.fast,
-                // 从主题派生，保证字体/字重跟全局一致（而不是写死一个裸 TextStyle）。
+                duration: WispMotion.instant,
+                // 字重不随选中变化：500→600 会让文字宽度微变，整格跟着重排，
+                // 看起来和图标回弹是同一类“跳”。只让颜色渐变。
                 style: (Theme.of(context).textTheme.labelMedium ?? const TextStyle()).copyWith(
                   fontSize: 10.5,
                   height: 1.1,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  fontWeight: FontWeight.w500,
                   color: color,
                   letterSpacing: 0,
                 ),
@@ -333,8 +330,8 @@ class _RailCell extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           onTap: onTap,
           child: AnimatedContainer(
-            duration: WispMotion.fast,
-            curve: WispMotion.emphasis,
+            duration: WispMotion.instant,
+            curve: WispMotion.enter,
             width: WechatMetrics.railCell,
             height: WechatMetrics.railCell,
             decoration: BoxDecoration(

@@ -113,6 +113,37 @@ void main() {
     expect(kMessagesNavIndex, 0, reason: '未读角标挂在「会话」上');
   });
 
+  testWidgets('切换过程中图标不缩放、文字不加粗', (WidgetTester tester) async {
+    usePhone(tester);
+    await tester.pumpWidget(host(0));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final Finder chatIcon = find.byWidgetPredicate(
+      (Widget w) => w is WispT1Icon && w.glyph == T1Glyph.chat,
+    );
+    final Rect iconBefore = tester.getRect(chatIcon);
+    final RenderParagraph labelBefore =
+        tester.renderObject<RenderParagraph>(find.text('会话'));
+    expect(labelBefore.text.style?.fontWeight, FontWeight.w500);
+
+    await tester.pumpWidget(host(1));
+    // 60ms 正是旧版 AnimatedScale 冲到最大的时刻；现在必须原地不动。
+    await tester.pump(const Duration(milliseconds: 60));
+
+    expect(tester.getRect(chatIcon), iconBefore, reason: '图标不该缩放');
+    final RenderParagraph labelDuring =
+        tester.renderObject<RenderParagraph>(find.text('会话'));
+    expect(labelDuring.text.style?.fontWeight, FontWeight.w500,
+        reason: '选中与否字重一致，否则文字宽度变化会带动整格重排');
+    expect(
+      find.descendant(
+        of: find.byType(WispBottomNav),
+        matching: find.byType(AnimatedScale),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('golden: 底栏（浅色）', tags: 'golden', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(0));
