@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
 import '../../core/design/t1_icons.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/utils/format.dart';
 import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../widgets/device_tile.dart';
-import '../widgets/gradient_button.dart';
 import '../widgets/progress_ring.dart';
 import '../widgets/wisp_card.dart';
 
@@ -69,18 +69,35 @@ class TransferPage extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
                   child: finished
-                      ? GradientButton(
-                          label: session.status == TransferStatus.completed ? '完成' : '返回',
-                          onPressed: () => Navigator.of(context).maybePop(),
+                      ? SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(42),
+                            ),
+                            child: Text(session.status == TransferStatus.completed
+                                ? '完成'
+                                : '返回'),
+                          ),
                         )
-                      : GhostButton(
-                          label: '取消传输',
-                          icon: Icons.close_rounded,
-                          expand: true,
-                          onPressed: () async {
-                            await state.cancelSession(session);
-                            if (context.mounted) Navigator.of(context).maybePop();
-                          },
+                      : SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              await state.cancelSession(session);
+                              if (context.mounted) {
+                                Navigator.of(context).maybePop();
+                              }
+                            },
+                            icon: const Icon(WispIcons.close, size: 16),
+                            label: const Text('取消传输'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(42),
+                              foregroundColor: WispColors.secondaryText(context),
+                              side: BorderSide(color: WispColors.line(context)),
+                            ),
+                          ),
                         ),
                 ),
               ),
@@ -106,7 +123,7 @@ class _TopBar extends StatelessWidget {
         children: <Widget>[
           IconButton(
             onPressed: onClose,
-            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 26),
+            icon: const Icon(WispIcons.caretDown, size: 26),
           ),
           const Spacer(),
           AnimatedSwitcher(
@@ -139,7 +156,15 @@ class _PeerHeader extends StatelessWidget {
       children: <Widget>[
         DeviceAvatar(kind: session.peerKind, size: 54),
         const SizedBox(height: 10),
-        Text(session.peerAlias, style: Theme.of(context).textTheme.headlineMedium),
+        Text(
+          session.peerAlias,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.2,
+            color: WispColors.text(context),
+          ),
+        ),
         const SizedBox(height: 4),
         Text(
           outgoing ? '正在发送到 ${session.peerIp}' : '来自 ${session.peerIp}',
@@ -164,7 +189,7 @@ class _RingContent extends StatelessWidget {
         AnimatedSwitcher(
           duration: WispMotion.base,
           child: done
-              ? const Icon(Icons.check_rounded,
+              ? const Icon(WispIcons.check,
                   key: ValueKey<bool>(true), size: 26, color: WispColors.success)
               : const WispT1Icon(T1Glyph.transfers,
                   key: ValueKey<bool>(false), size: 26),
@@ -247,13 +272,12 @@ class _FileList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WispCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Column(
         children: <Widget>[
           for (int i = 0; i < session.files.length; i++) ...<Widget>[
             _FileRow(file: session.files[i]),
-            if (i != session.files.length - 1)
-              Divider(height: 1, color: WispColors.line(context)),
+            if (i != session.files.length - 1) const SizedBox(height: 2),
           ],
         ],
       ),
@@ -270,7 +294,7 @@ class _FileRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color tint = FileKind.colorFor(file.name);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
       child: Row(
         children: <Widget>[
           Container(
@@ -278,7 +302,7 @@ class _FileRow extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(
               color: tint.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(FileKind.iconFor(file.name), size: 18, color: tint),
           ),

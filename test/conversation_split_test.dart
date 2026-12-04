@@ -13,6 +13,7 @@ import 'package:wisp/ui/pages/settings_page.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
 import 'package:wisp/ui/widgets/contact_inspector.dart';
 import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
+import 'package:wisp/core/design/wisp_icons.dart';
 
 /// 会话导航的「聊天软件操作逻辑」护栏。
 ///
@@ -82,7 +83,7 @@ void main() {
     // 聊天是内嵌的，不是 push 上来的全屏路由：没有返回键，头部是设计稿 01
     // 那三个圆角方按钮，「关闭会话」收进「⋯」菜单。
     expect(chatOf(tester).embedded, isTrue);
-    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+    expect(find.byIcon(WispIcons.arrowLeft), findsNothing);
     expect(find.byTooltip('搜索这段对话'), findsOneWidget);
     expect(find.byTooltip('联系人资料'), findsOneWidget);
     expect(find.byTooltip('更多'), findsOneWidget);
@@ -138,10 +139,10 @@ void main() {
 
     // 合同 420-chat：main 高 844 + 底栏 56，聊天在壳内换页而不是盖掉底栏。
     expect(chatOf(tester).embedded, isTrue);
-    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    expect(find.byIcon(WispIcons.arrowLeft), findsOneWidget);
     expect(find.byType(WispBottomNav), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.tap(find.byIcon(WispIcons.arrowLeft));
     await tester.pumpAndSettle();
     expect(find.byType(ChatPage), findsNothing);
     expect(find.byType(WispBottomNav), findsOneWidget);
@@ -157,7 +158,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(chatOf(tester).embedded, isTrue);
-    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    expect(find.byIcon(WispIcons.arrowLeft), findsOneWidget);
     expect(find.text('搜索会话、文件或内容'), findsNothing);
     expect(find.byType(WispBottomNav), findsOneWidget);
   });

@@ -7,13 +7,14 @@ import 'package:provider/provider.dart';
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
 import '../../core/design/t1_icons.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../state/app_state.dart';
 import '../wechat_metrics.dart';
 
 class WispNavItem {
   const WispNavItem(this.label, this.glyph);
   final String label;
-  final T1Glyph glyph;
+  final IconData glyph;
 }
 
 /// 四个导航项，底栏与侧栏共用，保证两套导航完全一致。
@@ -22,10 +23,10 @@ class WispNavItem {
 /// 会话 / 联系人 / 文件 / 设置。设备发现收进「会话 → 新消息」，
 /// 发文件走会话与传输流程，不再各占一个导航位。
 const List<WispNavItem> wispNavItems = <WispNavItem>[
-  WispNavItem('会话', T1Glyph.chat),
-  WispNavItem('联系人', T1Glyph.devices),
-  WispNavItem('文件', T1Glyph.transfers),
-  WispNavItem('设置', T1Glyph.settings),
+  WispNavItem('会话', WispIcons.chat),
+  WispNavItem('联系人', WispIcons.users),
+  WispNavItem('文件', WispIcons.arrowsDownUp),
+  WispNavItem('设置', WispIcons.gearSix),
 ];
 
 /// 「会话」在导航里的位置，未读角标挂在它上面。
@@ -35,11 +36,11 @@ const int kMessagesNavIndex = 0;
 ///
 /// 图标 + 文字这一组内容高 [_contentHeight]，高亮块高 [_pillHeight]，
 /// 两者都居中于 [_barHeight]，因此高亮块必然完整包住图标和文字。
-const double _barHeight = 56;
-const double _iconSize = 20;
+const double _barHeight = 60;
+const double _iconSize = 22;
 const double _labelGap = 3;
-const double _labelHeight = 12;
-const double _contentHeight = _iconSize + _labelGap + _labelHeight;
+const double _labelHeight = 13;
+const double _contentHeight = 26 + _labelGap + _labelHeight;
 
 /// 微信式底栏：白底、四等分，选中项只变绿色图标和文字，没有填充胶囊。
 class WispBottomNav extends StatelessWidget {
@@ -132,13 +133,26 @@ class _NavCell extends StatelessWidget {
                 // 四栏连点时看起来就是“跳”。微信只换颜色，尺寸始终不变。
                 clipBehavior: Clip.none,
                 children: <Widget>[
-                  ColorFiltered(
-                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                    child: WispT1Icon(item.glyph, size: _iconSize),
+                  AnimatedContainer(
+                    duration: WispMotion.instant,
+                    width: 38,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? WispColors.selection(context)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      item.glyph,
+                      size: _iconSize,
+                      color: color,
+                    ),
                   ),
                   if (badge > 0)
                     Positioned(
-                      right: -8,
+                      right: -3,
                       top: -5,
                       child: _NavBadge(count: badge),
                     ),
@@ -150,8 +164,8 @@ class _NavCell extends StatelessWidget {
                 // 字重不随选中变化：500→600 会让文字宽度微变，整格跟着重排，
                 // 看起来和图标回弹是同一类“跳”。只让颜色渐变。
                 style: (Theme.of(context).textTheme.labelMedium ?? const TextStyle()).copyWith(
-                  fontSize: 10.5,
-                  height: 1.1,
+                  fontSize: 11,
+                  height: 1.15,
                   fontWeight: FontWeight.w500,
                   color: color,
                   letterSpacing: 0,
@@ -202,9 +216,9 @@ class _NavBadge extends StatelessWidget {
   }
 }
 
-/// 桌面侧栏：照微信 PC 做成 56px 的纯图标轨。
+/// 桌面侧栏：微信 PC 的纯图标轨，但按新视觉层重做。
 ///
-/// 不写文字标签，导航块 44×44、图标 22；选中只给浅绿底和主色图标。
+/// 64 宽、48 命中区、24 图标；选中是完整胶囊，不是一块淡绿方块。
 /// 栏底是头像，点它等同切到设置（微信里点头像是「我」）。
 class WispNavRail extends StatelessWidget {
   const WispNavRail({
@@ -227,28 +241,32 @@ class WispNavRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color surface = isDark ? const Color(0xFF111A1B) : Colors.white;
+    final Color railBg = isDark ? WispColors.darkBg : WispColors.lightBg;
     final Color accent = WispColors.accent(context);
     final String me = context.watch<AppState>().settings.alias.trim();
 
     return Container(
       width: WechatMetrics.rail,
       decoration: BoxDecoration(
-        color: surface,
-        border: Border(right: BorderSide(color: WispColors.line(context))),
+        color: railBg,
+        border: Border(
+          right: BorderSide(
+            color: WispColors.line(context).withValues(alpha: 0.8),
+          ),
+        ),
       ),
       child: SafeArea(
         child: Column(
           children: <Widget>[
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: const WispT1AppIcon(size: 32),
+              child: const WispT1AppIcon(size: 28),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             for (int i = 0; i < wispNavItems.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: 4),
+                padding: const EdgeInsets.only(bottom: 6),
                 child: _RailCell(
                   item: wispNavItems[i],
                   selected: i == index,
@@ -263,7 +281,7 @@ class WispNavRail extends StatelessWidget {
               ),
             const Spacer(),
             Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.only(bottom: 16),
               child: Tooltip(
                 message: me.isEmpty ? '我的设备' : me,
                 child: GestureDetector(
@@ -277,8 +295,8 @@ class WispNavRail extends StatelessWidget {
                     }
                   },
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 34,
+                    height: 34,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: WispColors.brandGradient,
@@ -304,7 +322,7 @@ class WispNavRail extends StatelessWidget {
   }
 }
 
-/// 44×44 图标块：微信 PC 侧栏的最小单元，没有文字标签。
+/// 48×48 图标块：微信 PC 侧栏的最小单元，没有文字标签。
 class _RailCell extends StatelessWidget {
   const _RailCell({
     required this.item,
@@ -327,7 +345,8 @@ class _RailCell extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(12),
+          hoverColor: WispColors.hover(context),
           onTap: onTap,
           child: AnimatedContainer(
             duration: WispMotion.instant,
@@ -335,20 +354,23 @@ class _RailCell extends StatelessWidget {
             width: WechatMetrics.railCell,
             height: WechatMetrics.railCell,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              color: selected ? accent.withValues(alpha: 0.10) : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              color: selected ? WispColors.selection(context) : Colors.transparent,
             ),
             child: Stack(
               alignment: Alignment.center,
               clipBehavior: Clip.none,
               children: <Widget>[
-                WispT1Icon(
+                Icon(
                   item.glyph,
                   size: WechatMetrics.railIcon,
-                  opacity: selected ? 1 : 0.72,
+                  color: selected
+                      ? accent
+                      : WispColors.secondaryText(context)
+                          .withValues(alpha: 0.72),
                 ),
                 if (badge > 0)
-                  Positioned(right: 4, top: 4, child: _NavBadge(count: badge)),
+                  Positioned(right: 3, top: 3, child: _NavBadge(count: badge)),
               ],
             ),
           ),

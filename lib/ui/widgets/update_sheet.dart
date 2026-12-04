@@ -3,9 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../core/design/app_colors.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/release_notes.dart';
 import '../../core/utils/external.dart';
-import '../../core/design/app_colors.dart';
 import '../../services/update_installer.dart';
 import '../../services/update_service.dart';
 
@@ -118,7 +119,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 2),
               child: Text(
                 '检查更新',
                 style: Theme.of(context).textTheme.headlineMedium,
@@ -190,7 +191,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: <Widget>[
-            const Icon(Icons.cloud_off_rounded,
+            const Icon(WispIcons.cloudSlash,
                 size: 18, color: WispColors.warning),
             const SizedBox(width: 8),
             const Expanded(child: Text('连不上更新源，检查网络后重试')),
@@ -207,7 +208,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: <Widget>[
-            Icon(Icons.check_circle_outline_rounded,
+            Icon(WispIcons.checkCircle,
                 size: 18, color: WispColors.success),
             const SizedBox(width: 8),
             Expanded(child: Text('已是最新版本（v${info.latestVersion}）')),
@@ -418,7 +419,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
   Widget _sourceRow(BuildContext context) {
     return Row(
       children: <Widget>[
-        Icon(Icons.route_rounded,
+        Icon(WispIcons.path,
             size: 16, color: WispColors.secondaryText(context)),
         const SizedBox(width: 6),
         Text('下载源', style: Theme.of(context).textTheme.bodySmall),
@@ -649,14 +650,14 @@ class _UpdateSheetState extends State<UpdateSheet> {
           dense: true,
           contentPadding: EdgeInsets.zero,
           leading: Icon(
-            entry.$1.startsWith('官方') ? Icons.verified_outlined : Icons.bolt_rounded,
+            entry.$1.startsWith('官方') ? WispIcons.sealCheck : WispIcons.lightning,
             size: 18,
             color: entry.$1.startsWith('官方')
                 ? WispColors.teal
                 : WispColors.secondaryText(context),
           ),
           title: Text(entry.$1, style: Theme.of(context).textTheme.bodyMedium),
-          trailing: Icon(Icons.open_in_new_rounded,
+          trailing: Icon(WispIcons.arrowSquareOut,
               size: 16, color: WispColors.secondaryText(context)),
           onTap: () async {
             final bool official = entry.$1.startsWith('官方');
@@ -730,8 +731,8 @@ class WispUpdateResultCard extends StatelessWidget {
           children: <Widget>[
             Icon(
               failed
-                  ? Icons.error_outline_rounded
-                  : Icons.check_circle_outline_rounded,
+                  ? WispIcons.warningCircle
+                  : WispIcons.checkCircle,
               size: 18,
               color: failed ? WispColors.warning : WispColors.success,
             ),

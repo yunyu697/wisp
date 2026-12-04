@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/utils/contact_index.dart';
 import '../../core/utils/format.dart';
 import '../../models/contact.dart';
@@ -148,9 +149,20 @@ class _ContactsPageState extends State<ContactsPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SizedBox(width: WechatMetrics.chatList, child: list),
-        VerticalDivider(
-            width: 1, thickness: 1, color: WispColors.line(context)),
+        SizedBox(
+          width: WechatMetrics.chatList,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: WispColors.bg(context),
+              border: Border(
+                right: BorderSide(
+                  color: WispColors.line(context).withValues(alpha: 0.8),
+                ),
+              ),
+            ),
+            child: list,
+          ),
+        ),
         Expanded(
           child: _profile(
             context,
@@ -202,8 +214,9 @@ class _ContactsPageState extends State<ContactsPage> {
                 Text(
                   '联系人',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
                     color: WispColors.text(context),
                   ),
                 ),
@@ -216,7 +229,7 @@ class _ContactsPageState extends State<ContactsPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: WispColors.secondaryText(context),
                     ),
                   ),
@@ -236,7 +249,7 @@ class _ContactsPageState extends State<ContactsPage> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : Icon(
-                            Icons.radar_rounded,
+                            WispIcons.broadcast,
                             size: 20,
                             color: WispColors.secondaryText(context),
                           ),
@@ -247,7 +260,7 @@ class _ContactsPageState extends State<ContactsPage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           child: SizedBox(
             height: WechatMetrics.listSearch,
             child: TextField(
@@ -262,23 +275,33 @@ class _ContactsPageState extends State<ContactsPage> {
               decoration: InputDecoration(
                 isDense: true,
                 filled: true,
-                fillColor: WispColors.surfaceAlt(context),
+                fillColor: WispColors.surface(context),
                 contentPadding: const EdgeInsets.symmetric(vertical: 8),
                 prefixIcon: Icon(
-                  Icons.search_rounded,
+                  WispIcons.magnifyingGlass,
                   size: 17,
                   color: WispColors.secondaryText(context),
                 ),
                 prefixIconConstraints:
-                    const BoxConstraints(minWidth: 32, minHeight: 32),
+                    const BoxConstraints(minWidth: 34, minHeight: 34),
                 hintText: '搜索联系人',
                 hintStyle: TextStyle(
                   fontSize: 13,
                   color: WispColors.secondaryText(context),
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
-                  borderSide: BorderSide.none,
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: WispColors.line(context)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: WispColors.line(context)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(
+                    color: WispColors.accent(context).withValues(alpha: 0.55),
+                  ),
                 ),
               ),
             ),
@@ -395,7 +418,7 @@ class _ContactsPageState extends State<ContactsPage> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Icon(
-                Icons.person_add_alt_1_rounded,
+                WispIcons.userPlus,
                 size: 22,
                 color: WispColors.onAccent(context),
               ),
@@ -419,7 +442,7 @@ class _ContactsPageState extends State<ContactsPage> {
             ),
             const SizedBox(width: 4),
             Icon(
-              Icons.chevron_right_rounded,
+              WispIcons.caretRight,
               size: 18,
               color: WispColors.secondaryText(context),
             ),
@@ -509,7 +532,7 @@ class _ContactsPageState extends State<ContactsPage> {
                         _nearbyActions(context, state, device, position);
                       },
                       icon: Icon(
-                        Icons.more_horiz_rounded,
+                        WispIcons.dotsThree,
                         color: WispColors.secondaryText(context),
                       ),
                     ),
@@ -545,7 +568,7 @@ class _ContactsPageState extends State<ContactsPage> {
           child: Row(
             children: <Widget>[
               Icon(
-                Icons.chat_bubble_rounded,
+                WispIcons.chat,
                 size: 16,
                 color: WispColors.secondaryText(context),
               ),
@@ -559,7 +582,7 @@ class _ContactsPageState extends State<ContactsPage> {
           child: Row(
             children: <Widget>[
               Icon(
-                Icons.info_outline_rounded,
+                WispIcons.info,
                 size: 16,
                 color: WispColors.secondaryText(context),
               ),
@@ -614,7 +637,7 @@ class _ContactsPageState extends State<ContactsPage> {
         child: Row(
           children: <Widget>[
             Icon(
-              Icons.archive_outlined,
+              WispIcons.archive,
               size: 17,
               color: WispColors.secondaryText(context),
             ),
@@ -637,8 +660,8 @@ class _ContactsPageState extends State<ContactsPage> {
             const Spacer(),
             Icon(
               _archivedExpanded
-                  ? Icons.expand_less_rounded
-                  : Icons.expand_more_rounded,
+                  ? WispIcons.caretUp
+                  : WispIcons.caretDown,
               size: 18,
               color: WispColors.secondaryText(context),
             ),
@@ -709,25 +732,29 @@ class _ContactsPageState extends State<ContactsPage> {
           onLongPressStart: (LongPressStartDetails details) =>
               _actions(context, state, contact, details.globalPosition),
           child: Material(
-            color: selected
-                ? (Theme.of(context).brightness == Brightness.dark
-                    ? WispColors.surfaceAlt(context)
-                    : const Color(0xFFE9E9E9))
-                : Colors.transparent,
+            color: Colors.transparent,
             child: InkWell(
               onTap: open,
+              borderRadius: BorderRadius.circular(12),
               onSecondaryTapDown: (TapDownDetails details) =>
                   _actions(context, state, contact, details.globalPosition),
-              child: Container(
-                height: height,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                height: height - 4,
+                margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: WispColors.line(context),
-                      width: 0.5,
-                    ),
-                  ),
+                  color: selected
+                      ? WispColors.surface(context)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  border: selected
+                      ? Border.all(
+                          color: WispColors.line(context).withValues(alpha: 0.9),
+                        )
+                      : null,
+                  boxShadow:
+                      selected ? WispColors.cardShadow(context) : null,
                 ),
                 child: Row(
                   children: <Widget>[
@@ -764,7 +791,7 @@ class _ContactsPageState extends State<ContactsPage> {
                             children: <Widget>[
                               if (contact.pinned) ...<Widget>[
                                 Icon(
-                                  Icons.star_rounded,
+                                  WispIcons.star,
                                   size: 13,
                                   color: WispColors.warningOf(context),
                                 ),
@@ -784,7 +811,7 @@ class _ContactsPageState extends State<ContactsPage> {
                               if (contact.isKept) ...<Widget>[
                                 const SizedBox(width: 5),
                                 Icon(
-                                  Icons.check_circle_rounded,
+                                  WispIcons.checkCircle,
                                   size: 12,
                                   color: WispColors.accent(context),
                                 ),
@@ -840,7 +867,7 @@ class _ContactsPageState extends State<ContactsPage> {
                             _actions(context, state, contact, position);
                           },
                           icon: Icon(
-                            Icons.more_horiz_rounded,
+                            WispIcons.dotsThree,
                             color: WispColors.secondaryText(context),
                           ),
                         ),
@@ -890,21 +917,21 @@ class _ContactsPageState extends State<ContactsPage> {
         Offset.zero & overlay.size,
       ),
       items: <PopupMenuEntry<String>>[
-        item('open', Icons.chat_bubble_rounded, '打开会话'),
-        if (device != null) item('details', Icons.info_outline_rounded, '设备详情'),
+        item('open', WispIcons.chat, '打开会话'),
+        if (device != null) item('details', WispIcons.info, '设备详情'),
         item(
           'pin',
-          contact.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+          contact.pinned ? WispIcons.pushPin : WispIcons.pushPin,
           contact.pinned ? '取消置顶' : '置顶',
         ),
         item(
           'keep',
-          kept ? Icons.person_remove_rounded : Icons.person_add_rounded,
+          kept ? WispIcons.userMinus : WispIcons.userPlus,
           kept ? '取消保留' : '保留为联系人',
         ),
         item(
           'archive',
-          archived ? Icons.unarchive_rounded : Icons.archive_rounded,
+          archived ? WispIcons.archive : WispIcons.archive,
           archived ? '取消归档' : '归档',
         ),
       ],
@@ -953,7 +980,7 @@ class _ContactsPageState extends State<ContactsPage> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(
-              Icons.contacts_outlined,
+              WispIcons.addressBook,
               size: 40,
               color: WispColors.secondaryText(context).withValues(alpha: 0.5),
             ),
@@ -982,134 +1009,195 @@ class _ContactsPageState extends State<ContactsPage> {
       DeviceKind.unknown => '设备',
     };
 
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: <Widget>[
-        Container(
-          height: WechatMetrics.listHead,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.centerLeft,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: WispColors.line(context), width: 0.5),
-            ),
-          ),
-          child: Text(
-            '联系人资料',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: WispColors.text(context),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
-          child: Column(
-            children: <Widget>[
-              DeviceAvatar(
-                  kind: contact.kind, size: WechatMetrics.detailAvatar),
-              const SizedBox(height: 12),
-              Text(
-                contact.alias,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: WispColors.text(context),
+    return ColoredBox(
+      color: WispColors.surfaceAlt(context),
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: <Widget>[
+          SizedBox(
+            height: WechatMetrics.listHead,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '联系人资料',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                    color: WispColors.text(context),
+                  ),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                online
-                    ? '在线 · ${device.ip}'
-                    : '最近活跃 ${Format.relative(contact.lastActive)}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: WispColors.secondaryText(context),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  _profileButton(
-                    context,
-                    icon: Icons.chat_bubble_outline_rounded,
-                    label: '打开会话',
-                    onTap: () => _openConversation(state, contact),
-                  ),
-                  const SizedBox(width: 10),
-                  _profileButton(
-                    context,
-                    icon: contact.pinned
-                        ? Icons.star_rounded
-                        : Icons.star_border_rounded,
-                    label: contact.pinned ? '取消置顶' : '置顶',
-                    onTap: () => state.pinContact(contact.id, !contact.pinned),
-                  ),
-                  if (device != null) ...<Widget>[
-                    const SizedBox(width: 10),
-                    _profileButton(
+            ),
+          ),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _profileCard(
                       context,
-                      icon: Icons.info_outline_rounded,
-                      label: '设备详情',
-                      onTap: () => showDeviceSheet(context, state, device),
+                      child: Column(
+                        children: <Widget>[
+                          DeviceAvatar(
+                              kind: contact.kind, size: 72),
+                          const SizedBox(height: 14),
+                          Text(
+                            contact.alias,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.3,
+                              color: WispColors.text(context),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: online
+                                      ? WispColors.successOf(context)
+                                      : WispColors.secondaryText(context)
+                                          .withValues(alpha: 0.45),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                online
+                                    ? '在线 · ${device.ip}'
+                                    : '最近活跃 ${Format.relative(contact.lastActive)}',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: WispColors.secondaryText(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: <Widget>[
+                              FilledButton.icon(
+                                onPressed: () =>
+                                    _openConversation(state, contact),
+                                icon: const Icon(
+                                    WispIcons.chat,
+                                    size: 16),
+                                label: const Text('打开会话'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () => state.pinContact(
+                                    contact.id, !contact.pinned),
+                                icon: Icon(
+                                  contact.pinned
+                                      ? WispIcons.star
+                                      : WispIcons.star,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                    contact.pinned ? '取消置顶' : '置顶'),
+                              ),
+                              if (device != null)
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      showDeviceSheet(context, state, device),
+                                  icon: const Icon(
+                                      WispIcons.info,
+                                      size: 16),
+                                  label: const Text('设备详情'),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _profileCard(
+                      context,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '设备信息',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: WispColors.text(context),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          _profileRow(context, '设备类型', kind),
+                          _profileRow(context, '身份标识', contact.id),
+                          if (contact.knownIps.isNotEmpty)
+                            _profileRow(
+                                context, '历史地址', contact.knownIps.join('、')),
+                          _profileRow(
+                            context,
+                            '保存状态',
+                            kept
+                                ? (contact.pinned ? '置顶联系人' : '已保留')
+                                : '未保留',
+                          ),
+                          _profileRow(context, '最近活跃',
+                              Format.relative(contact.lastActive)),
+                          if (nearby.any((WispDevice d) => d.key == contact.id))
+                            _profileRow(context, '发现方式', '局域网扫描',
+                                last: true),
+                        ],
+                      ),
                     ),
                   ],
-                ],
+                ),
               ),
-            ],
+            ),
           ),
-        ),
-        Divider(height: 1, color: WispColors.line(context)),
-        _profileRow(context, '设备类型', kind),
-        _profileRow(context, '身份标识', contact.id),
-        if (contact.knownIps.isNotEmpty)
-          _profileRow(context, '历史地址', contact.knownIps.join('、')),
-        _profileRow(
-          context,
-          '保存状态',
-          kept ? (contact.pinned ? '置顶联系人' : '已保留') : '未保留',
-        ),
-        _profileRow(context, '最近活跃', Format.relative(contact.lastActive)),
-        if (nearby.any((WispDevice d) => d.key == contact.id))
-          _profileRow(context, '发现方式', '局域网扫描'),
-      ],
-    );
-  }
-
-  Widget _profileButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return SizedBox(
-      height: 34,
-      child: TextButton.icon(
-        onPressed: onTap,
-        icon: Icon(icon, size: 15),
-        label: Text(label, style: const TextStyle(fontSize: 12)),
-        style: TextButton.styleFrom(
-          foregroundColor: WispColors.accent(context),
-          backgroundColor: WispColors.accent(context).withValues(alpha: 0.08),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
+        ],
       ),
     );
   }
 
-  Widget _profileRow(BuildContext context, String label, String value) {
+  Widget _profileCard(BuildContext context, {required Widget child}) {
     return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: WispColors.line(context), width: 0.5),
-        ),
+        color: WispColors.surface(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: WispColors.line(context)),
+        boxShadow: WispColors.cardShadow(context),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _profileRow(
+    BuildContext context,
+    String label,
+    String value, {
+    bool last = false,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : Border(
+                bottom: BorderSide(
+                  color: WispColors.line(context).withValues(alpha: 0.7),
+                ),
+              ),
       ),
       child: Row(
         children: <Widget>[
@@ -1118,7 +1206,7 @@ class _ContactsPageState extends State<ContactsPage> {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 color: WispColors.secondaryText(context),
               ),
             ),
@@ -1129,7 +1217,11 @@ class _ContactsPageState extends State<ContactsPage> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 13, color: WispColors.text(context)),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: WispColors.text(context),
+              ),
             ),
           ),
         ],
@@ -1145,7 +1237,7 @@ class _ContactsPageState extends State<ContactsPage> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(
-              Icons.people_alt_rounded,
+              WispIcons.users,
               size: 38,
               color: WispColors.secondaryText(context).withValues(alpha: 0.5),
             ),
@@ -1162,7 +1254,7 @@ class _ContactsPageState extends State<ContactsPage> {
               height: 34,
               child: OutlinedButton.icon(
                 onPressed: () => unawaited(state.rescan()),
-                icon: const Icon(Icons.radar_rounded, size: 16),
+                icon: const Icon(WispIcons.broadcast, size: 16),
                 label: const Text('立即扫描网段'),
                 style: OutlinedButton.styleFrom(
                   shape: RoundedRectangleBorder(

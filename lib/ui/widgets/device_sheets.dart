@@ -7,7 +7,6 @@ import '../../models/device.dart';
 import '../../state/app_state.dart';
 import '../flows/send_flow.dart';
 import 'device_tile.dart';
-import 'gradient_button.dart';
 
 /// 手动输入 IP 连接（原「附近」页能力，现挂在设备选择器 / 联系人流程里）。
 Future<void> showManualConnect(BuildContext context, AppState state) {
@@ -76,31 +75,42 @@ class _ManualConnectSheetState extends State<ManualConnectSheet> {
           Row(
             children: <Widget>[
               Expanded(
-                child: TextField(
-                  controller: _controller,
-                  autofocus: true,
-                  keyboardType: TextInputType.url,
-                  decoration: InputDecoration(
-                    hintText: '192.168.1.24',
-                    filled: true,
-                    fillColor: WispColors.surfaceAlt(context),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
+                child: SizedBox(
+                  height: 42,
+                  child: TextField(
+                    controller: _controller,
+                    autofocus: true,
+                    keyboardType: TextInputType.url,
+                    style: const TextStyle(fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: '192.168.1.24',
+                      filled: true,
+                      fillColor: WispColors.surfaceAlt(context),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    onSubmitted: (_) => _submit(),
                   ),
-                  onSubmitted: (_) => _submit(),
                 ),
               ),
-              const SizedBox(width: 10),
-              GradientButton(
-                label: _busy ? '连接中' : '连接',
-                loading: _busy,
-                expand: false,
-                height: 54,
-                onPressed: _submit,
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 42,
+                child: FilledButton(
+                  onPressed: _busy ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                  ),
+                  child: _busy
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('连接'),
+                ),
               ),
             ],
           ),
@@ -137,9 +147,9 @@ Future<void> showDeviceSheet(BuildContext context, AppState state, WispDevice de
           ),
           const SizedBox(height: 18),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(14),
               color: WispColors.surface(sheetContext),
               border: Border.all(color: WispColors.line(sheetContext)),
             ),
@@ -154,13 +164,19 @@ Future<void> showDeviceSheet(BuildContext context, AppState state, WispDevice de
             ),
           ),
           const SizedBox(height: 20),
-          GradientButton(
-            label: '发送文件',
-            t1Icon: const WispT1Icon(T1Glyph.send, size: 19),
-            onPressed: () async {
-              Navigator.of(sheetContext).pop();
-              await startSendFlow(context, state, device);
-            },
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () async {
+                Navigator.of(sheetContext).pop();
+                await startSendFlow(context, state, device);
+              },
+              icon: const WispT1Icon(T1Glyph.send, size: 18),
+              label: const Text('发送文件'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(42),
+              ),
+            ),
           ),
         ],
       ),

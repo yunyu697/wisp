@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/pickers.dart';
 import '../../models/device.dart';
@@ -12,7 +13,6 @@ import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../flows/send_flow.dart';
 import '../widgets/device_sheets.dart';
-import '../widgets/gradient_button.dart';
 import '../widgets/target_row.dart';
 import '../widgets/transfer_banner.dart';
 import '../widgets/wisp_card.dart';
@@ -142,19 +142,22 @@ class _SendPageState extends State<SendPage> {
   Widget _header(BuildContext context, bool compact) {
     return Padding(
       padding: compact
-          ? const EdgeInsets.fromLTRB(24, 8, 8, 0)
+          ? const EdgeInsets.fromLTRB(24, 8, 10, 0)
           : const EdgeInsets.fromLTRB(24, 18, 12, 4),
       child: Row(
         children: <Widget>[
           Expanded(
-            child: Text('发送', style: Theme.of(context).textTheme.titleLarge),
+            child: Text(
+              '发送',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+                color: WispColors.text(context),
+              ),
+            ),
           ),
-          IconButton(
-            tooltip: '关闭发送',
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.close_rounded, size: 18),
-            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-          ),
+          _SheetClose(onTap: () => Navigator.of(context).maybePop()),
         ],
       ),
     );
@@ -183,7 +186,7 @@ class _SendPageState extends State<SendPage> {
                   children: <Widget>[
                     Expanded(
                       child: _PickAction(
-                        icon: Icons.insert_drive_file_rounded,
+                        icon: WispIcons.file,
                         label: '文件',
                         onTap: _picking ? null : () => _pick(Pickers.pickFiles, state),
                       ),
@@ -191,7 +194,7 @@ class _SendPageState extends State<SendPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _PickAction(
-                        icon: Icons.folder_rounded,
+                        icon: WispIcons.folder,
                         label: '文件夹',
                         onTap: _picking ? null : () => _pick(Pickers.pickFolder, state),
                       ),
@@ -199,7 +202,7 @@ class _SendPageState extends State<SendPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _PickAction(
-                        icon: Icons.notes_rounded,
+                        icon: WispIcons.notebook,
                         label: '文字',
                         onTap: _picking ? null : () => _pickText(state),
                       ),
@@ -235,10 +238,9 @@ class _SendPageState extends State<SendPage> {
             constraints: BoxConstraints(maxHeight: compact ? 104 : 208),
             child: ListView.separated(
               shrinkWrap: true,
-              padding: EdgeInsets.zero,
+              padding: const EdgeInsets.symmetric(vertical: 2),
               itemCount: devices.length,
-              separatorBuilder: (_, __) =>
-                  Divider(height: 1, color: WispColors.line(context)),
+              separatorBuilder: (_, __) => const SizedBox(height: 2),
               itemBuilder: (BuildContext context, int index) {
                 final WispDevice device = devices[index];
                 final bool selected = device.key == target?.key;
@@ -250,11 +252,14 @@ class _SendPageState extends State<SendPage> {
                     setState(() => _targetKey = device.key);
                   },
                   trailing: Icon(
-                    selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                    size: 20,
+                    selected
+                        ? WispIcons.checkCircle
+                        : WispIcons.circle,
+                    size: 19,
                     color: selected
                         ? WispColors.accent(context)
-                        : WispColors.secondaryText(context),
+                        : WispColors.secondaryText(context)
+                            .withValues(alpha: 0.5),
                   ),
                 );
               },
@@ -266,11 +271,15 @@ class _SendPageState extends State<SendPage> {
             onPressed: () => showManualConnect(context, state),
             style: TextButton.styleFrom(
               foregroundColor: WispColors.secondaryText(context),
-              minimumSize: const Size(0, 32),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              minimumSize: const Size(0, 30),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text('手动输入 IP', style: TextStyle(fontSize: 13)),
+            child: const Text('手动输入 IP',
+                style: TextStyle(fontSize: 12.5)),
           ),
         ),
       ],
@@ -296,28 +305,28 @@ class _SendPageState extends State<SendPage> {
       );
     }
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, compact ? 4 : 8, 24, compact ? 10 : 18),
+      padding: EdgeInsets.fromLTRB(24, compact ? 4 : 10, 24, compact ? 10 : 18),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).maybePop(),
             style: TextButton.styleFrom(
-              minimumSize: const Size(0, 36),
+              minimumSize: const Size(0, 38),
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
             child: const Text('取消'),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 150,
-            child: GradientButton(
-              label: '发送',
-              height: 36,
-              icon: Icons.send_rounded,
-              onPressed: target == null || state.draft.isEmpty
-                  ? null
-                  : () => startSendFlow(context, state, target, pickIfEmpty: false),
+          FilledButton.icon(
+            onPressed: target == null || state.draft.isEmpty
+                ? null
+                : () => startSendFlow(context, state, target, pickIfEmpty: false),
+            icon: const Icon(WispIcons.paperPlaneTilt, size: 15),
+            label: const Text('发送'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(96, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
           ),
         ],
@@ -346,23 +355,27 @@ class _AddContent extends StatelessWidget {
       children: <Widget>[
         Material(
           color: WispColors.surfaceAlt(context),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: busy ? null : onFiles,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: WispColors.line(context)),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Row(
                 children: <Widget>[
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: WispColors.accent(context).withValues(alpha: 0.10),
+                      color: WispColors.accentSoft(context),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.add_rounded,
-                        size: 22, color: WispColors.accent(context)),
+                    child: Icon(WispIcons.plus,
+                        size: 20, color: WispColors.accent(context)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -370,10 +383,13 @@ class _AddContent extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text('拖文件到这里，或点击添加',
-                            style: Theme.of(context).textTheme.titleMedium),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: WispColors.text(context),
+                            )),
                         const SizedBox(height: 2),
-                        Text('文件、文件夹、一段文字都走同一条路',
-                            style: Theme.of(context).textTheme.bodySmall),
+                        Text('文件、文件夹、一段文字都走同一条路', style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),
                   ),
@@ -387,7 +403,7 @@ class _AddContent extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: _PickAction(
-                icon: Icons.insert_drive_file_rounded,
+                icon: WispIcons.file,
                 label: '文件',
                 onTap: busy ? null : onFiles,
               ),
@@ -395,7 +411,7 @@ class _AddContent extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _PickAction(
-                icon: Icons.folder_rounded,
+                icon: WispIcons.folder,
                 label: '文件夹',
                 onTap: busy ? null : onFolder,
               ),
@@ -403,7 +419,7 @@ class _AddContent extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _PickAction(
-                icon: Icons.notes_rounded,
+                icon: WispIcons.notebook,
                 label: '文字',
                 onTap: busy ? null : onText,
               ),
@@ -426,30 +442,61 @@ class _PickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: WispColors.surface(context),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
+        hoverColor: WispColors.surfaceAlt(context),
         child: Container(
-          height: 48,
+          height: 42,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: WispColors.line(context)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icon, size: 18, color: WispColors.accent(context)),
+              Icon(icon, size: 17, color: WispColors.accent(context)),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                   color: WispColors.secondaryText(context),
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 弹层右上角的关闭按钮：34×34、10 圆角，hover 才出现软底，不再用 Material 的
+/// 默认 48 触摸靶把标题栏撑高。
+class _SheetClose extends StatelessWidget {
+  const _SheetClose({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 34,
+      height: 34,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          hoverColor: WispColors.surfaceAlt(context),
+          child: Tooltip(
+            message: '关闭发送',
+            child: Icon(WispIcons.close,
+                size: 18, color: WispColors.secondaryText(context)),
           ),
         ),
       ),
@@ -467,7 +514,7 @@ class _DraftList extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<TransferFile> files = state.draft;
     return WispCard(
-      radius: 12,
+      radius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Column(
         children: <Widget>[
@@ -488,7 +535,7 @@ class _DraftList extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  Icon(Icons.add_rounded, size: 18, color: WispColors.accent(context)),
+                  Icon(WispIcons.plus, size: 18, color: WispColors.accent(context)),
                   const SizedBox(width: 6),
                   Text(
                     '继续添加',
@@ -561,7 +608,7 @@ class _DraftRow extends StatelessWidget {
             iconSize: 18,
             visualDensity: VisualDensity.compact,
             color: WispColors.secondaryText(context),
-            icon: const Icon(Icons.close_rounded),
+            icon: const Icon(WispIcons.close),
           ),
         ],
       ),

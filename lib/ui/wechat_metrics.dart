@@ -8,33 +8,34 @@
 class WechatMetrics {
   const WechatMetrics._();
 
-  // 桌面
-  static const double rail = 56;
-  static const double railCell = 44;
-  static const double railIcon = 22;
+  // 桌面：骨架仍是微信 PC 4.x，但视觉层按 2026 的密度重算。
+  static const double rail = 64;
+  static const double railCell = 48;
+  static const double railIcon = 24;
   static const double chatList = 280;
-  static const double listHead = 52;
+  static const double listHead = 56;
   static const double listRow = 64;
-  static const double listAvatar = 40;
-  static const double chatHead = 50;
-  static const double detailAvatar = 56;
+  static const double listAvatar = 44;
+  static const double chatHead = 56;
+  static const double detailAvatar = 60;
   static const double settingsRail = 180;
 
   // 手机
   static const double mobileHead = 44;
   static const double mobileRow = 64;
-  static const double mobileAvatar = 42;
-  static const double tabBar = 56;
+  static const double mobileAvatar = 44;
+  // 实测：60 内容高 + 1px 顶边，随 decoration 计入盒高。
+  static const double tabBar = 61;
 
   // 两端共用
-  static const double composer = 56;
-  static const double inputHeight = 36;
-  static const double smallControl = 32;
-  static const double listSearch = 32;
+  static const double composer = 64;
+  static const double inputHeight = 38;
+  static const double smallControl = 34;
+  static const double listSearch = 36;
   static const double sectionHead = 32;
   static const double indexBar = 28;
   static const double indexBarRow = 24;
   static const double iconBlock = 40;
-  static const double settingsRow = 52;
+  static const double settingsRow = 58;
   static const double settingsCatRow = 44;
 }

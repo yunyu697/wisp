@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../design/wisp_icons.dart';
 
 /// 展示层的格式化工具：字节、速率、时间、相对时间。
 class Format {
@@ -70,21 +71,21 @@ class FileKind {
   static IconData iconFor(String fileName) {
     final String ext = _ext(fileName);
     if (_in(ext, <String>['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'bmp', 'svg'])) {
-      return Icons.image_rounded;
+      return WispIcons.image;
     }
     if (_in(ext, <String>['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v'])) {
-      return Icons.movie_rounded;
+      return WispIcons.filmSlate;
     }
     if (_in(ext, <String>['mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg'])) {
-      return Icons.graphic_eq_rounded;
+      return WispIcons.waveform;
     }
-    if (_in(ext, <String>['pdf'])) return Icons.picture_as_pdf_rounded;
-    if (_in(ext, <String>['zip', 'rar', '7z', 'tar', 'gz'])) return Icons.folder_zip_rounded;
-    if (_in(ext, <String>['doc', 'docx', 'pages', 'txt', 'md'])) return Icons.description_rounded;
-    if (_in(ext, <String>['xls', 'xlsx', 'csv', 'numbers'])) return Icons.table_chart_rounded;
-    if (_in(ext, <String>['ppt', 'pptx', 'key'])) return Icons.slideshow_rounded;
-    if (_in(ext, <String>['apk', 'exe', 'dmg', 'msi', 'appimage'])) return Icons.memory_rounded;
-    return Icons.insert_drive_file_rounded;
+    if (_in(ext, <String>['pdf'])) return WispIcons.filePdf;
+    if (_in(ext, <String>['zip', 'rar', '7z', 'tar', 'gz'])) return WispIcons.fileZip;
+    if (_in(ext, <String>['doc', 'docx', 'pages', 'txt', 'md'])) return WispIcons.fileText;
+    if (_in(ext, <String>['xls', 'xlsx', 'csv', 'numbers'])) return WispIcons.table;
+    if (_in(ext, <String>['ppt', 'pptx', 'key'])) return WispIcons.presentation;
+    if (_in(ext, <String>['apk', 'exe', 'dmg', 'msi', 'appimage'])) return WispIcons.cpu;
+    return WispIcons.file;
   }
 
   static Color colorFor(String fileName) {

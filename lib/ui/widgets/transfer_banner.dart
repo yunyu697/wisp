@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/utils/format.dart';
 import '../../models/transfer.dart';
 
@@ -60,8 +61,8 @@ class TransferBanner extends StatelessWidget {
                   ),
                   child: Icon(
                     outgoing
-                        ? Icons.north_east_rounded
-                        : Icons.south_west_rounded,
+                        ? WispIcons.arrowUpRight
+                        : WispIcons.arrowDownLeft,
                     size: 16,
                     color: tint,
                   ),
@@ -103,7 +104,7 @@ class TransferBanner extends StatelessWidget {
                   IconButton(
                     tooltip: '取消传输',
                     onPressed: onCancel,
-                    icon: const Icon(Icons.close_rounded, size: 16),
+                    icon: const Icon(WispIcons.close, size: 16),
                     color: WispColors.secondaryText(context),
                     padding: const EdgeInsets.all(6),
                     constraints:

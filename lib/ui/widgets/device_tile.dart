@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../models/device.dart';
 
 /// 设备图标：按设备类型给不同底色，圆角方形，接近 iOS 的 app 图标观感。
@@ -14,17 +15,17 @@ class DeviceAvatar extends StatelessWidget {
   IconData get _icon {
     switch (kind) {
       case DeviceKind.mobile:
-        return Icons.smartphone_rounded;
+        return WispIcons.deviceMobile;
       case DeviceKind.desktop:
-        return Icons.laptop_mac_rounded;
+        return WispIcons.laptop;
       case DeviceKind.web:
-        return Icons.language_rounded;
+        return WispIcons.globe;
       case DeviceKind.headless:
-        return Icons.terminal_rounded;
+        return WispIcons.terminal;
       case DeviceKind.server:
-        return Icons.dns_rounded;
+        return WispIcons.hardDrives;
       case DeviceKind.unknown:
-        return Icons.devices_other_rounded;
+        return WispIcons.devices;
     }
   }
 
@@ -49,25 +50,19 @@ class DeviceAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 2024 年的头像语言不是「彩色 app 图标」：实心渐变 + 投影会读成 2018 的
+    // 圆角方块。改成软色底 + 同色描边图标，靠色相分类型，不靠重量。
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color base = _colors.first;
+    final Color glyph = isDark ? _colors.last : base;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.30),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: _colors,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: _colors.first.withValues(alpha: 0.28),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(size * 0.28),
+        color: base.withValues(alpha: isDark ? 0.20 : 0.10),
       ),
-      child: Icon(_icon, color: Colors.white, size: size * 0.48),
+      child: Icon(_icon, color: glyph, size: size * 0.46),
     );
   }
 }
@@ -139,7 +134,7 @@ class DeviceTile extends StatelessWidget {
                     opacity: 1,
                     duration: WispMotion.fast,
                     child: Icon(
-                      Icons.chevron_right_rounded,
+                      WispIcons.caretRight,
                       color: WispColors.secondaryText(context),
                       size: 20,
                     ),

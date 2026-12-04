@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
-import '../../core/design/t1_icons.dart';
 import '../../core/utils/format.dart';
 import '../../models/transfer.dart';
 import '../../services/receiver_service.dart';
@@ -17,8 +16,8 @@ import '../pages/send_page.dart';
 import '../pages/settings_page.dart';
 import '../responsive.dart';
 import '../widgets/device_tile.dart';
-import '../widgets/gradient_button.dart';
 import '../widgets/wisp_bottom_nav.dart';
+import '../widgets/wisp_motion.dart';
 
 /// 主容器：四个页面（会话 / 联系人 / 文件 / 设置）+ 磨砂底栏 + 接收请求的拦截层。
 ///
@@ -205,7 +204,10 @@ class _HomeShellState extends State<HomeShell> {
             offstage: _index != i,
             child: TickerMode(
               enabled: _index == i,
-              child: tabs[i],
+              child: WispPageEntrance(
+                active: _index == i,
+                child: tabs[i],
+              ),
             ),
           ),
       ],
@@ -327,22 +329,30 @@ class _IncomingSheet extends StatelessWidget {
                   constraints: const BoxConstraints(maxHeight: 190),
                   child: ListView.separated(
                     shrinkWrap: true,
-                    padding: EdgeInsets.zero,
+                    padding: const EdgeInsets.symmetric(vertical: 2),
                     itemCount: request.files.length,
-                    separatorBuilder: (BuildContext _, int __) => Divider(
-                      height: 1,
-                      color: WispColors.line(context),
-                    ),
+                    separatorBuilder: (BuildContext _, int __) =>
+                        const SizedBox(height: 2),
                     itemBuilder: (BuildContext context, int index) {
                       final TransferFile file = request.files[index];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      final Color tint = FileKind.colorFor(file.name);
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 8),
                         child: Row(
                           children: <Widget>[
-                            Icon(
-                              FileKind.iconFor(file.name),
-                              size: 16,
-                              color: FileKind.colorFor(file.name),
+                            Container(
+                              width: 30,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                color: tint.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                FileKind.iconFor(file.name),
+                                size: 16,
+                                color: tint,
+                              ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -350,7 +360,10 @@ class _IncomingSheet extends StatelessWidget {
                                 file.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodyMedium,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: WispColors.text(context),
+                                ),
                               ),
                             ),
                             Text(Format.bytes(file.size),
@@ -362,37 +375,36 @@ class _IncomingSheet extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             Row(
               children: <Widget>[
                 Expanded(
-                  child: SizedBox(
-                    height: 36,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        state.rejectIncoming();
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: WispColors.secondaryText(context),
-                        side: BorderSide(color: WispColors.line(context)),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
-                      ),
-                      child: const Text('拒绝'),
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      state.rejectIncoming();
+                    },
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 38),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      foregroundColor: WispColors.secondaryText(context),
+                      side: BorderSide(color: WispColors.line(context)),
                     ),
+                    child: const Text('拒绝'),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: GradientButton(
-                    label: '接收',
-                    height: 36,
-                    t1Icon: const WispT1Icon(T1Glyph.receive, size: 18),
+                  child: FilledButton(
                     onPressed: () {
                       Navigator.of(context).pop();
                       state.acceptIncoming();
                     },
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 38),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('接收'),
                   ),
                 ),
               ],

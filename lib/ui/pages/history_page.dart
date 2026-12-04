@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/t1_icons.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/utils/format.dart';
 import '../../models/transfer.dart';
 import '../../state/app_state.dart';
@@ -71,14 +72,15 @@ class _HistoryPageState extends State<HistoryPage> {
         SizedBox(
           height: head,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+            padding: EdgeInsets.fromLTRB(wide ? 20 : 16, 0, 12, 0),
             child: Row(
               children: <Widget>[
                 Text(
                   '文件',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
                     color: WispColors.text(context),
                   ),
                 ),
@@ -89,7 +91,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 11.5,
                       color: WispColors.secondaryText(context),
                     ),
                   ),
@@ -101,40 +103,53 @@ class _HistoryPageState extends State<HistoryPage> {
                       foregroundColor: WispColors.secondaryText(context),
                       minimumSize: const Size(0, 30),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text('清空', style: TextStyle(fontSize: 12)),
+                    child: const Text(
+                        '清空',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
                   ),
               ],
             ),
           ),
         ),
-        Container(
-          height: 40,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: WispColors.line(context), width: 0.5),
+        Padding(
+          padding: EdgeInsets.fromLTRB(wide ? 16 : 12, 0, wide ? 16 : 12, 10),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: wide ? 296 : double.infinity,
+              height: 36,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: WispColors.surfaceAlt(context),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    _filterTab(context, '全部', records.length, _HistoryFilter.all),
+                    _filterTab(context, '发送', outgoing, _HistoryFilter.outgoing),
+                    _filterTab(context, '接收', incoming, _HistoryFilter.incoming),
+                  ],
+                ),
+              ),
             ),
-          ),
-          child: Row(
-            children: <Widget>[
-              if (wide) const SizedBox(width: 8),
-              _filterTab(context, '全部', records.length, _HistoryFilter.all),
-              _filterTab(context, '发送', outgoing, _HistoryFilter.outgoing),
-              _filterTab(context, '接收', incoming, _HistoryFilter.incoming),
-            ],
           ),
         ),
         Expanded(
           child: records.isEmpty
               ? const EmptyState(
-                  icon: Icons.history_rounded,
+                  icon: WispIcons.clockCounterClockwise,
                   title: '传输完成后会留在这里',
                   subtitle: '记录只存在本机，随时可以清空。',
                 )
               : visible.isEmpty
                   ? EmptyState(
-                      icon: Icons.filter_alt_off_rounded,
+                      icon: WispIcons.funnelSimpleX,
                       title: _filter == _HistoryFilter.outgoing
                           ? '还没有发送记录'
                           : '还没有接收记录',
@@ -161,46 +176,45 @@ class _HistoryPageState extends State<HistoryPage> {
       button: true,
       selected: selected,
       label: '只看$label',
-      child: InkWell(
-        onTap: () => setState(() => _filter = filter),
-        child: Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: selected ? WispColors.accent(context) : Colors.transparent,
-                width: 2,
-              ),
+      child: Material(
+        color: selected ? WispColors.surface(context) : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          onTap: () => setState(() => _filter = filter),
+          borderRadius: BorderRadius.circular(8),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              boxShadow: selected ? WispColors.cardShadow(context) : null,
             ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  color: tint,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: tint,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: tint.withValues(alpha: selected ? 0.9 : 0.6),
+                const SizedBox(width: 4),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: tint.withValues(alpha: selected ? 0.9 : 0.6),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
-    // 手机三等分是微信底部筛选的手感；桌面收成 84 宽一条，不再铺满整屏。
-    return isWideLayout(context)
-        ? SizedBox(width: 84, child: tab)
-        : Expanded(child: tab);
+    return Expanded(child: tab);
   }
 
   Widget _list(
@@ -215,17 +229,24 @@ class _HistoryPageState extends State<HistoryPage> {
       itemBuilder: (BuildContext context, int index) {
         final Object item = items[index];
         if (item is String) {
-          return Container(
-            height: WechatMetrics.sectionHead,
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            color: WispColors.surfaceAlt(context),
-            child: Text(
-              item,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: WispColors.secondaryText(context),
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            child: Container(
+              height: 26,
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: WispColors.surfaceAlt(context),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                item,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                  color: WispColors.secondaryText(context),
+                ),
               ),
             ),
           );
@@ -252,13 +273,12 @@ class _HistoryPageState extends State<HistoryPage> {
     }
     return items;
   }
-
   void _openActions(BuildContext context, AppState state, TransferRecord record) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: WispColors.surface(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (BuildContext sheetContext) => SafeArea(
         child: Padding(
@@ -286,7 +306,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 ),
               ),
               _ActionRow(
-                icon: Icons.send_rounded,
+                icon: WispIcons.paperPlaneTilt,
                 t1Icon: const WispT1Icon(T1Glyph.send, size: 18),
                 label: '再次发送',
                 hint: record.canResend
@@ -306,7 +326,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 },
               ),
               _ActionRow(
-                icon: Icons.folder_open_rounded,
+                icon: WispIcons.folderOpen,
                 label: '打开所在目录',
                 hint: record.direction == TransferDirection.outgoing
                     ? '源文件所在目录'
@@ -318,7 +338,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 },
               ),
               _ActionRow(
-                icon: Icons.delete_outline_rounded,
+                icon: WispIcons.trash,
                 label: '删除这条记录',
                 hint: '只删记录，不动文件',
                 enabled: true,
@@ -371,93 +391,109 @@ class _HistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool outgoing = record.direction == TransferDirection.outgoing;
     final Color tint = outgoing ? WispColors.accent(context) : WispColors.successOf(context);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onActions,
-        onSecondaryTap: onActions,
-        child: Container(
-          height: WechatMetrics.listRow,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: WispColors.line(context), width: 0.5),
-            ),
-          ),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: WechatMetrics.iconBlock,
-                height: WechatMetrics.iconBlock,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(4),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onActions,
+          onSecondaryTap: onActions,
+          borderRadius: BorderRadius.circular(12),
+          hoverColor: WispColors.surfaceAlt(context),
+          child: Container(
+            height: 60,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: WechatMetrics.iconBlock,
+                  height: WechatMetrics.iconBlock,
+                  decoration: BoxDecoration(
+                    color: tint.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    outgoing
+                        ? WispIcons.arrowUpRight
+                        : WispIcons.arrowDownLeft,
+                    size: 19,
+                    color: tint,
+                  ),
                 ),
-                child: Icon(
-                  outgoing ? Icons.north_east_rounded : Icons.south_west_rounded,
-                  size: 19,
-                  color: tint,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        record.summary,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500,
+                          color: WispColors.text(context),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${outgoing ? "发送给" : "接收自"} ${record.peerAlias} · ${Format.bytes(record.bytes)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: WispColors.secondaryText(context),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
+                const SizedBox(width: 8),
+                Column(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: <Widget>[
                     Text(
-                      record.summary,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      Format.clock(record.time),
                       style: TextStyle(
-                        fontSize: 14,
-                        color: WispColors.text(context),
+                        fontSize: 11,
+                        color: WispColors.secondaryText(context),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${outgoing ? "发送给" : "接收自"} ${record.peerAlias} · ${Format.bytes(record.bytes)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: WispColors.secondaryText(context),
+                    const SizedBox(height: 3),
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: (record.success
+                                ? WispColors.successOf(context)
+                                : WispColors.warningOf(context))
+                            .withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        record.success ? '完成' : '中断',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                          color: record.success
+                              ? WispColors.successOf(context)
+                              : WispColors.warningOf(context),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text(
-                    Format.clock(record.time),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: WispColors.secondaryText(context),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    record.success ? '完成' : '中断',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: record.success
-                          ? WispColors.successOf(context)
-                          : WispColors.warningOf(context),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 2),
-              Icon(
-                Icons.more_horiz_rounded,
-                size: 18,
-                color: WispColors.secondaryText(context).withValues(alpha: 0.5),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Icon(
+                  WispIcons.dotsThree,
+                  size: 18,
+                  color: WispColors.secondaryText(context).withValues(alpha: 0.5),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -491,8 +527,10 @@ class _ActionRow extends StatelessWidget {
       opacity: enabled ? 1 : 0.45,
       child: Material(
         color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: enabled ? onTap : null,
+          borderRadius: BorderRadius.circular(12),
           child: SizedBox(
             height: WechatMetrics.settingsRow,
             child: Row(
@@ -502,7 +540,7 @@ class _ActionRow extends StatelessWidget {
                   height: WechatMetrics.iconBlock,
                   decoration: BoxDecoration(
                     color: tint.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: t1Icon ?? Icon(icon, size: 18, color: tint),
                 ),

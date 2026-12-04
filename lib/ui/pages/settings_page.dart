@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/release_notes.dart';
 import '../../models/device.dart';
 import '../../models/network.dart';
@@ -56,22 +57,24 @@ class SettingsPage extends StatefulWidget {
       controller: scrollController,
       physics: const BouncingScrollPhysics(),
       slivers: <Widget>[
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: head,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-              child: Row(
+        if (wide)
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: head,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                child: Row(
                 children: <Widget>[
                   Text(
                     '设置',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 18,
                       fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
                       color: WispColors.text(context),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       state.receiverRunning
@@ -80,7 +83,7 @@ class SettingsPage extends StatefulWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: WispColors.secondaryText(context),
                       ),
                     ),
@@ -91,7 +94,7 @@ class SettingsPage extends StatefulWidget {
           ),
         ),
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(wide ? 16 : 12, 8, wide ? 16 : 12, 0),
+          padding: EdgeInsets.fromLTRB(wide ? 20 : 12, 10, wide ? 20 : 12, 0),
           sliver: SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,6 +179,37 @@ class SettingsPage extends StatefulWidget {
               },
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: state.receiverRunning
+                        ? WispColors.successOf(context)
+                        : WispColors.secondaryText(context)
+                            .withValues(alpha: 0.4),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    state.receiverRunning
+                        ? '接收服务已启动 · ${_policyLabel(state.settings.receivePolicy)}'
+                        : '接收服务未启动',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: WispColors.secondaryText(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
           Expanded(child: content),
         ],
       );
@@ -183,53 +217,74 @@ class SettingsPage extends StatefulWidget {
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        // 父约束已经扣掉 56px 导航轨；不能再拿全屏 MediaQuery 算，
-        // 否则 900 最小窗口会按 900 算成 180 + 720，溢出 56px。
-        final double desktopContentWidth =
+        // 父约束已经扣掉 64px 导航轨；不能再拿全屏 MediaQuery 算，
+        // 否则 900 最小窗口会按 900 算成 180 + 720，溢出 64px。
+        // 内容在剩余宽度里居中，最宽 860：1440 下不再右侧空 500。
+        final double available =
             (constraints.maxWidth - WechatMetrics.settingsRail)
-                .clamp(0.0, 760.0);
+                .clamp(0.0, double.infinity);
+        final double contentWidth = available.clamp(0.0, 860.0);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Container(
               width: WechatMetrics.settingsRail,
               decoration: BoxDecoration(
-                color: WispColors.surfaceAlt(context),
+                color: WispColors.bg(context),
                 border: Border(
-                  right:
-                      BorderSide(color: WispColors.line(context), width: 0.5),
+                  right: BorderSide(
+                    color: WispColors.line(context).withValues(alpha: 0.7),
+                  ),
                 ),
               ),
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 20),
                 itemCount: categories.length,
                 itemBuilder: (BuildContext context, int index) {
                   final bool active = selected == index;
-                  return InkWell(
-                    onTap: () => onPick(index),
-                    child: Semantics(
-                      key: ValueKey<String>('settings-cat-$index'),
-                      selected: active,
-                      button: true,
-                      child: Container(
-                        height: WechatMetrics.settingsCatRow,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        alignment: Alignment.centerLeft,
-                        decoration: BoxDecoration(
-                          color: active
-                              ? (Theme.of(context).brightness == Brightness.dark
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => onPick(index),
+                        child: Semantics(
+                          key: ValueKey<String>('settings-cat-$index'),
+                          selected: active,
+                          button: true,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 140),
+                            height: WechatMetrics.settingsCatRow,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 12),
+                            alignment: Alignment.centerLeft,
+                            decoration: BoxDecoration(
+                              color: active
                                   ? WispColors.surface(context)
-                                  : const Color(0xFFE9E9E9))
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          categories[index],
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight:
-                                active ? FontWeight.w500 : FontWeight.w400,
-                            color: WispColors.text(context),
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(10),
+                              border: active
+                                  ? Border.all(
+                                      color: WispColors.line(context),
+                                    )
+                                  : null,
+                              boxShadow: active
+                                  ? WispColors.cardShadow(context)
+                                  : null,
+                            ),
+                            child: Text(
+                              categories[index],
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: active
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: active
+                                    ? WispColors.accent(context)
+                                    : WispColors.text(context),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -238,10 +293,11 @@ class SettingsPage extends StatefulWidget {
                 },
               ),
             ),
-            // 桌面按微信设置窗口的比例收住内容宽度：180 分类栏 + 760 内容，
-            // 不再让每一行的「值」被甩到 1400 以外。
-            SizedBox(width: desktopContentWidth, child: content),
-            const Spacer(),
+            Expanded(
+              child: Center(
+                child: SizedBox(width: contentWidth, child: content),
+              ),
+            ),
           ],
         );
       },
@@ -358,7 +414,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
       title: '本机',
       children: <Widget>[
         _SettingRow(
-          icon: Icons.badge_outlined,
+          icon: WispIcons.identificationCard,
           title: '设备名称',
           value: state.settings.alias,
           trailing: Padding(
@@ -374,7 +430,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           onTap: () => _editAlias(context, state),
         ),
         _SettingRow(
-          icon: Icons.person_outline_rounded,
+          icon: WispIcons.user,
           title: '识别用户名',
           value: state.settings.hasUsername ? state.settings.username : '不限制',
           subtitle: state.settings.hasUsername
@@ -383,7 +439,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           onTap: () => _editUsername(context, state),
         ),
         _SettingRow(
-          icon: Icons.visibility_outlined,
+          icon: WispIcons.eye,
           title: '在局域网中可见',
           subtitle: '关闭后别人看不到这台设备，但你仍可主动发送',
           trailing: Switch(
@@ -392,7 +448,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           ),
         ),
         _SettingRow(
-          icon: Icons.pin_outlined,
+          icon: WispIcons.pushPin,
           title: 'PIN 保护',
           subtitle: state.settings.pinEnabled ? '接收文件前需要输入 PIN' : '文件可直接发给你',
           trailing: Switch(
@@ -409,7 +465,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           ),
         ),
         _SettingRow(
-          icon: Icons.lock_outline_rounded,
+          icon: WispIcons.lock,
           title: '加密传输',
           subtitle: _tlsSubtitle(state),
           onTap: state.certFingerprint == null
@@ -429,20 +485,20 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
       title: '网络',
       children: <Widget>[
         _SettingRow(
-          icon: Icons.lan_outlined,
+          icon: WispIcons.treeStructure,
           title: '本机地址',
           value: state.localIp ?? '未获取到',
           subtitle: state.multicastAvailable ? '组播发现可用' : '组播不可用，已回落到扫描模式',
         ),
         _SettingRow(
-          icon: Icons.router_outlined,
+          icon: WispIcons.plug,
           title: '网络接口',
           value: _interfaceLabel(state),
           subtitle: '多网卡时指定用哪一块发组播',
           onTap: () => _pickInterface(context, state),
         ),
         _SettingRow(
-          icon: Icons.settings_ethernet_rounded,
+          icon: WispIcons.network,
           title: '监听端口',
           value: '${state.settings.port}',
           subtitle: '同机跑多个 LocalSend 时改成别的端口',
@@ -450,7 +506,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
         ),
         _DiscoveryModeSelector(state: state),
         _SettingRow(
-          icon: Icons.radar_rounded,
+          icon: WispIcons.broadcast,
           title: '周期扫描',
           value: state.settings.scanIntervalSeconds <= 0
               ? '关闭'
@@ -461,7 +517,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
         // 发现功能的自检面板：对方搜不到你时，先看这两行
         // 就知道是"广播发不出去"还是"一个包都没收到"。
         _SettingRow(
-          icon: Icons.sensors_rounded,
+          icon: WispIcons.broadcast,
           title: '发现状态',
           value: _discoveryValue(state),
           subtitle: _discoveryHint(state),
@@ -491,7 +547,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
         // Linux 连通道都没接。悬浮球设置已退役，不再出现在任何平台。
         if (DesktopService.supportsTrayMinimize)
           _SettingRow(
-            icon: Icons.close_rounded,
+            icon: WispIcons.close,
             title: '关闭时最小化到托盘',
             subtitle: '点右上角关闭只收进托盘，后台继续接收文件',
             trailing: Switch(
@@ -501,7 +557,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           ),
         if (DesktopService.supportsSilentStart)
           _SettingRow(
-            icon: Icons.visibility_off_rounded,
+            icon: WispIcons.eyeSlash,
             title: '静默启动',
             subtitle: '启动时不显示主窗口，只在托盘里等着收文件（适合开机自启）',
             trailing: Switch(
@@ -511,7 +567,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           ),
         if (DesktopService.supportsServiceGuard) ...<Widget>[
           _SettingRow(
-            icon: Icons.health_and_safety_rounded,
+            icon: WispIcons.firstAid,
             title: '服务守护',
             subtitle: _serviceSubtitle(state),
             trailing: state.serviceBusy
@@ -537,7 +593,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           // 只在已安装时出现：没装服务就没有"重启"这回事。
           if (state.serviceStatus != 0)
             _SettingRow(
-              icon: Icons.restart_alt_rounded,
+              icon: WispIcons.arrowClockwise,
               title: '重启守护服务',
               subtitle: state.serviceBusy ? '正在重启…' : '服务卡在停止中、或应用被反复拉起时用它',
               trailing: state.serviceBusy
@@ -547,7 +603,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
                       child: CircularProgressIndicator(strokeWidth: 2.2),
                     )
                   : Icon(
-                      Icons.chevron_right_rounded,
+                      WispIcons.caretRight,
                       size: 20,
                       color: WispColors.secondaryText(context),
                     ),
@@ -571,18 +627,18 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
       title: '关于',
       children: <Widget>[
         _SettingRow(
-          icon: Icons.info_outline_rounded,
+          icon: WispIcons.info,
           title: '版本',
           value: WispReleaseNotes.currentVersion,
         ),
         _SettingRow(
-          icon: Icons.history_edu_rounded,
+          icon: WispIcons.scroll,
           title: '更新日志',
           value: '共 ${WispReleaseNotes.entries.length} 个版本',
           onTap: () => _showReleaseNotes(context),
         ),
         _SettingRow(
-          icon: Icons.schedule_rounded,
+          icon: WispIcons.clock,
           title: '自动检查更新',
           value: WispUpdateCadence.label(state.settings.updateCheckHours),
           subtitle: state.pendingUpdate == null
@@ -591,7 +647,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           onTap: () => _pickUpdateCadence(context, state),
         ),
         _SettingRow(
-          icon: Icons.cloud_download_outlined,
+          icon: WispIcons.cloudArrowDown,
           title: '检查更新',
           value: state.pendingUpdate == null
               ? 'v${WispReleaseNotes.currentVersion}'
@@ -611,13 +667,13 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
         // 安装页被打断、装完重启失败，都能从这里接着装，不用重下。
         const _PendingUpdateRow(),
         const _SettingRow(
-          icon: Icons.hub_outlined,
+          icon: WispIcons.treeStructure,
           title: '协议',
           value: 'LocalSend v2.2',
           subtitle: '可与官方 LocalSend 客户端互通',
         ),
         _SettingRow(
-          icon: Icons.fingerprint_rounded,
+          icon: WispIcons.fingerprint,
           title: '本机指纹',
           value: _shortFingerprint(state.settings.fingerprint),
           onTap: () {
@@ -1033,7 +1089,7 @@ void _showReleaseNotes(BuildContext context) {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 2),
               child: Text(
                 '更新日志',
                 style: Theme.of(sheetContext).textTheme.headlineMedium,
@@ -1151,12 +1207,13 @@ Widget _receiveSection(BuildContext context, AppState state) {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 7),
           child: Text(
             '接收',
             style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
               color: WispColors.secondaryText(context),
             ),
           ),
@@ -1167,10 +1224,10 @@ Widget _receiveSection(BuildContext context, AppState state) {
         const SizedBox(height: 12),
         // 保留「保存位置」：与旧的自动接收开关同组，测试也依赖这个文案。
         WispCard(
-          radius: 0,
+          radius: 12,
           padding: EdgeInsets.zero,
           child: _SettingRow(
-            icon: Icons.folder_open_rounded,
+            icon: WispIcons.folderOpen,
             title: '保存位置',
             value: state.settings.saveDirectory ?? '系统下载目录 / Wisp',
             onTap: () => _pickDirectory(context, state),
@@ -1202,7 +1259,7 @@ Widget _sideColumn(BuildContext context, AppState state) {
 /// 「状态如何判定」：接收策略状态机的四条规则，照设计稿 02。
 Widget _rulesCard(BuildContext context) {
   return WispCard(
-    radius: 0,
+    radius: 12,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1254,7 +1311,7 @@ Widget _ruleRow(BuildContext context, String label, String value) {
 Widget _policyCard(BuildContext context, AppState state) {
   final ReceivePolicy current = state.settings.receivePolicy;
   return WispCard(
-    radius: 0,
+    radius: 12,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1327,11 +1384,14 @@ Widget _policyOption(
         color: selected
             ? accent.withValues(alpha: 0.08)
             : WispColors.surfaceAlt(context),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: selected ? accent : WispColors.line(context),
-          width: selected ? 1.5 : 1,
+          color: selected
+              ? accent.withValues(alpha: 0.75)
+              : WispColors.line(context),
+          width: selected ? 1.2 : 1,
         ),
+        boxShadow: selected ? WispColors.cardShadow(context) : null,
       ),
       child: Stack(
         children: <Widget>[
@@ -1369,7 +1429,7 @@ Widget _policyOption(
             Positioned(
               right: 0,
               top: 0,
-              child: Icon(Icons.check_circle_rounded, size: 16, color: accent),
+              child: Icon(WispIcons.checkCircle, size: 16, color: accent),
             ),
         ],
       ),
@@ -1382,7 +1442,7 @@ Widget _policyOption(
 Widget _trustedCard(BuildContext context, AppState state) {
   final List<String> trusted = state.settings.trustedFingerprints;
   return WispCard(
-    radius: 0,
+    radius: 12,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1547,7 +1607,7 @@ Widget _warningCard(BuildContext context) {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(Icons.warning_amber_rounded, size: 18, color: WispColors.warning),
+        Icon(WispIcons.warning, size: 18, color: WispColors.warning),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -1584,7 +1644,7 @@ Widget _guardrailCard(BuildContext context, AppState state) {
   final String limit = '${WispProtocol.maxAutoAcceptFiles} 个文件 / 声明总量超过 '
       '${_bytesLabel(WispProtocol.maxAutoAcceptBytes)}';
   return WispCard(
-    radius: 0,
+    radius: 12,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1599,23 +1659,23 @@ Widget _guardrailCard(BuildContext context, AppState state) {
           ),
         ),
         _SettingRow(
-          icon: Icons.shield_outlined,
+          icon: WispIcons.shield,
           title: '超限回落确认',
           subtitle: '单请求超过 $limit 时，仍然弹确认',
-          trailing: Icon(Icons.check_circle_rounded,
+          trailing: Icon(WispIcons.checkCircle,
               size: 18, color: WispColors.accent(context)),
         ),
         Divider(height: 1, indent: 52, color: WispColors.line(context)),
         _SettingRow(
-          icon: Icons.info_outline_rounded,
+          icon: WispIcons.info,
           title: '无稳定标识的设备一律询问',
           subtitle: '老版本或匿名设备不能被加入白名单',
-          trailing: Icon(Icons.check_circle_rounded,
+          trailing: Icon(WispIcons.checkCircle,
               size: 18, color: WispColors.accent(context)),
         ),
         Divider(height: 1, indent: 52, color: WispColors.line(context)),
         _SettingRow(
-          icon: Icons.lock_outline_rounded,
+          icon: WispIcons.lock,
           title: 'PIN 保护',
           subtitle: state.settings.pinEnabled
               ? '当前已开启；接收文件也要通过 PIN 校验'
@@ -1658,7 +1718,7 @@ Widget _scopeCard(BuildContext context, AppState state) {
       break;
   }
   return WispCard(
-    radius: 0,
+    radius: 12,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1757,7 +1817,7 @@ Future<void> _showAddTrustedDevice(BuildContext context, AppState state) async {
               else ...<Widget>[
                 for (final WispDevice device in eligible)
                   ListTile(
-                    leading: Icon(Icons.devices_rounded,
+                    leading: Icon(WispIcons.devices,
                         size: 20,
                         color: WispColors.secondaryText(dialogContext)),
                     title: Text(device.alias),
@@ -1892,7 +1952,7 @@ class _DiscoveryModeSelector extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.travel_explore_rounded,
+              Icon(WispIcons.globeHemisphereWest,
                   size: 18, color: WispColors.secondaryText(context)),
               const SizedBox(width: 10),
               Text('发现方式', style: Theme.of(context).textTheme.bodyLarge),
@@ -1982,7 +2042,7 @@ class _DensitySelector extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.view_agenda_outlined,
+              Icon(WispIcons.rows,
                   size: 18, color: WispColors.secondaryText(context)),
               const SizedBox(width: 10),
               Text('列表密度', style: Theme.of(context).textTheme.bodyLarge),
@@ -2072,7 +2132,7 @@ class _ThemeSelector extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.contrast_rounded,
+              Icon(WispIcons.circleHalf,
                   size: 18, color: WispColors.secondaryText(context)),
               const SizedBox(width: 10),
               Text('主题', style: Theme.of(context).textTheme.bodyLarge),
@@ -2157,34 +2217,35 @@ class _Group extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 7),
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.1,
                 color: WispColors.secondaryText(context),
               ),
             ),
           ),
-          DecoratedBox(
+          Container(
             decoration: BoxDecoration(
               color: WispColors.surface(context),
-              border: Border(
-                top: BorderSide(color: WispColors.line(context), width: 0.5),
-                bottom: BorderSide(color: WispColors.line(context), width: 0.5),
-              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: WispColors.line(context)),
+              boxShadow: WispColors.cardShadow(context),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: <Widget>[
                 for (int i = 0; i < children.length; i++) ...<Widget>[
                   children[i],
                   if (i != children.length - 1)
                     Divider(
-                      height: 0.5,
-                      thickness: 0.5,
-                      indent: 48,
-                      color: WispColors.line(context),
+                      height: 1,
+                      thickness: 1,
+                      indent: 56,
+                      color: WispColors.line(context).withValues(alpha: 0.7),
                     ),
                 ],
               ],
@@ -2219,10 +2280,23 @@ class _SettingRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: WechatMetrics.settingsRow),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         child: Row(
           children: <Widget>[
-            Icon(icon, size: 20, color: WispColors.secondaryText(context)),
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: WispColors.accentSoft(context),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: WispColors.accent(context),
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -2232,7 +2306,8 @@ class _SettingRow extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w500,
                       color: WispColors.text(context),
                     ),
                   ),
@@ -2241,7 +2316,8 @@ class _SettingRow extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
+                        height: 1.45,
                         color: WispColors.secondaryText(context),
                       ),
                     ),
@@ -2252,24 +2328,29 @@ class _SettingRow extends StatelessWidget {
             const SizedBox(width: 10),
             if (value != null)
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 170),
+                constraints: const BoxConstraints(maxWidth: 190),
                 child: Text(
                   value!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
                     color: WispColors.secondaryText(context),
                   ),
                 ),
               ),
             if (trailing != null) trailing!,
             if (onTap != null && trailing == null)
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: WispColors.secondaryText(context),
+              Padding(
+                padding: const EdgeInsets.only(left: 2),
+                child: Icon(
+                  WispIcons.caretRight,
+                  size: 18,
+                  color: WispColors.secondaryText(context)
+                      .withValues(alpha: 0.7),
+                ),
               ),
           ],
         ),
@@ -2433,7 +2514,7 @@ class _PendingUpdateRowState extends State<_PendingUpdateRow> {
       return const SizedBox.shrink();
     }
     return _SettingRow(
-      icon: Icons.system_update_alt_rounded,
+      icon: WispIcons.downloadSimple,
       title: _busy ? '正在安装…' : '安装已下载的更新',
       value: 'v${apk.version}',
       subtitle: '上次没装完，点这里继续（不用重新下载）',
@@ -2470,7 +2551,7 @@ class _LaunchAtLoginRowState extends State<_LaunchAtLoginRow> {
   Widget build(BuildContext context) {
     final AppState state = context.watch<AppState>();
     return _SettingRow(
-      icon: Icons.power_settings_new_rounded,
+      icon: WispIcons.power,
       title: '开机启动',
       subtitle: '登录系统后自动运行 Wisp，在后台等着接收文件',
       trailing: state.launchAtLoginBusy
@@ -2512,18 +2593,18 @@ const List<_PolicyDef> _policyDefs = <_PolicyDef>[
     ReceivePolicy.ask,
     '每次询问',
     '所有设备都弹确认卡，最保守',
-    Icons.visibility_outlined,
+    WispIcons.eye,
   ),
   _PolicyDef(
     ReceivePolicy.trusted,
     '仅白名单设备',
     '信任的设备直接落盘，其余仍需同意',
-    Icons.shield_outlined,
+    WispIcons.shield,
   ),
   _PolicyDef(
     ReceivePolicy.all,
     '全部自动接收',
     '任何设备都不再询问，风险自负',
-    Icons.folder_open_rounded,
+    WispIcons.folderOpen,
   ),
 ];

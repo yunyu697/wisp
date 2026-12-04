@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/design/wisp_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../models/contact.dart';
@@ -53,11 +54,25 @@ class _MessagesPageState extends State<MessagesPage> {
   bool _mobileChat = false;
   String _query = '';
   final TextEditingController _search = TextEditingController();
+
+  /// 搜索框焦点：和聊天输入框同一套口径，焦点只压深底色、不画描边。
+  final FocusNode _searchFocus = FocusNode();
   int _consumedOpenTick = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFocus.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -153,10 +168,9 @@ class _MessagesPageState extends State<MessagesPage> {
           SizedBox(
             width: WispMetrics.inspector,
             child: DecoratedBox(
+              // 资料栏靠下沉一度分层，白卡才浮得起来；分栏线一并去掉。
               decoration: BoxDecoration(
-                color: WispColors.surface(context),
-                border:
-                    Border(left: BorderSide(color: WispColors.line(context))),
+                color: WispColors.sunken(context),
               ),
               child: ContactInspector(
                 key: ValueKey<String>('insp-${_selectedKey!}'),
@@ -218,7 +232,11 @@ class _MessagesPageState extends State<MessagesPage> {
         color: WispColors.surface(context),
         border: fullWidth
             ? null
-            : Border(right: BorderSide(color: WispColors.line(context))),
+            : Border(
+                right: BorderSide(
+                  color: WispColors.line(context).withValues(alpha: 0.8),
+                ),
+              ),
       ),
       child: SafeArea(
         top: false,
@@ -230,31 +248,37 @@ class _MessagesPageState extends State<MessagesPage> {
                   ? WechatMetrics.listHead
                   : WechatMetrics.mobileHead,
               child: Padding(
-                padding: const EdgeInsets.only(left: 14, right: 8),
+                padding: const EdgeInsets.only(left: 16, right: 10),
                 child: Row(
                   children: <Widget>[
                     Expanded(
                       child: Text(
                         '会话',
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.5,
+                          color: WispColors.text(context),
+                        ),
                       ),
                     ),
                     Tooltip(
                       message: '新消息',
                       child: IconButton(
                         onPressed: () => _pickDevice(context, state),
-                        icon: const Icon(Icons.add_rounded, size: 20),
-                        color: WispColors.secondaryText(context),
-                        visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints.tightFor(
-                          width: WechatMetrics.smallControl,
-                          height: WechatMetrics.smallControl,
+                        icon: const Icon(WispIcons.plus, size: 22),
+                        color: WispColors.text(context),
+                        // 标题旁的「＋」不再套方框：方框按钮是旧版工具栏的写法。
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(36, 36),
+                          maximumSize: const Size(36, 36),
+                          padding: EdgeInsets.zero,
+                          backgroundColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
-                        padding: EdgeInsets.zero,
                       ),
                     ),
                   ],
@@ -262,11 +286,12 @@ class _MessagesPageState extends State<MessagesPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: SizedBox(
-                height: 32,
+                height: WechatMetrics.listSearch,
                 child: TextField(
                   controller: _search,
+                  focusNode: _searchFocus,
                   onChanged: (String value) => setState(() => _query = value),
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlignVertical: TextAlignVertical.center,
@@ -274,19 +299,29 @@ class _MessagesPageState extends State<MessagesPage> {
                     hintText: '搜索会话、文件或内容',
                     hintStyle: Theme.of(context).textTheme.bodySmall,
                     prefixIcon: Icon(
-                      Icons.search_rounded,
-                      size: 16,
+                      WispIcons.magnifyingGlass,
+                      size: 17,
                       color: WispColors.secondaryText(context),
                     ),
                     prefixIconConstraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
+                        const BoxConstraints(minWidth: 34, minHeight: 34),
                     isDense: true,
                     filled: true,
-                    fillColor: WispColors.surfaceAlt(context),
+                    fillColor: _searchFocus.hasFocus
+                        ? WispColors.sunken(context)
+                        : WispColors.surfaceAlt(context),
                     contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(9),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(9),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(9),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -296,27 +331,29 @@ class _MessagesPageState extends State<MessagesPage> {
             Expanded(
               child: total == 0
                   ? (query.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Text(
-                              '还没有会话。点右上角 + 选一台附近的设备，\n'
-                              '文字、图片、文件都会留在这里。',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(height: 1.6),
-                            ),
+                      ? EmptyState(
+                          compact: true,
+                          tone: EmptyTone.brand,
+                          icon: WispIcons.devices,
+                          title: '还没有会话',
+                          subtitle: '这台电脑会自动发现同一网络里的设备，选中一台就能开始。',
+                          action: FilledButton.icon(
+                            onPressed: () => _pickDevice(context, state),
+                            icon: const Icon(WispIcons.plus, size: 16),
+                            label: const Text('选择设备'),
+                          ),
+                          secondary: TextButton(
+                            onPressed: () => state.rescan(),
+                            child: const Text('重新扫描'),
                           ),
                         )
                       : EmptyState(
-                          icon: Icons.search_off_rounded,
+                          icon: WispIcons.magnifyingGlassMinus,
                           title: '没有匹配的会话',
                           subtitle: '没有找到包含“$query”的会话、消息或文件。',
                           action: TextButton.icon(
                             onPressed: _clearSearch,
-                            icon: const Icon(Icons.close_rounded, size: 16),
+                            icon: const Icon(WispIcons.close, size: 16),
                             label: const Text('清除搜索'),
                           ),
                         ))
@@ -348,14 +385,31 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   Widget _section(BuildContext context, String title, int count) => Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 5),
         child: Row(
           children: <Widget>[
             Expanded(
-              child:
-                  Text(title, style: Theme.of(context).textTheme.labelMedium),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.3,
+                      color: WispColors.secondaryText(context)
+                          .withValues(alpha: 0.85),
+                    ),
+              ),
             ),
-            Text('$count', style: Theme.of(context).textTheme.labelMedium),
+            // 计数不再做成胶囊徽章：分组头上挂药丸，是典型的表格/后台味道。
+            Text(
+              '$count',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w400,
+                    color: WispColors.secondaryText(context)
+                        .withValues(alpha: 0.75),
+                  ),
+            ),
           ],
         ),
       );
@@ -394,20 +448,19 @@ class _MessagesPageState extends State<MessagesPage> {
   Widget _thread(BuildContext context, AppState state) {
     final String? key = _selectedKey;
     if (key == null || state.conversationOf(key) == null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(Icons.forum_outlined,
-                size: 38,
-                color:
-                    WispColors.secondaryText(context).withValues(alpha: 0.5)),
-            const SizedBox(height: 12),
-            Text('选一个会话开始', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 6),
-            Text('文字、图片、文件都在同一条会话里',
-                style: Theme.of(context).textTheme.bodySmall),
-          ],
+      return EmptyState(
+        icon: WispIcons.chat,
+        tone: EmptyTone.brand,
+        title: '选一台设备开始',
+        subtitle: '同一网络里的设备会自动出现在左边。选一台，就能发文字、图片和文件。',
+        action: FilledButton.icon(
+          onPressed: () => _pickDevice(context, state),
+          icon: const Icon(WispIcons.plus, size: 16),
+          label: const Text('选择设备'),
+        ),
+        secondary: TextButton(
+          onPressed: () => state.rescan(),
+          child: const Text('重新扫描附近'),
         ),
       );
     }
@@ -592,22 +645,17 @@ class _ConversationRowState extends State<ConversationRow> {
           onTap: widget.onTap,
           onSecondaryTapUp: (TapUpDetails details) =>
               widget.onMenu(details.globalPosition),
-          child: Container(
-            height: widget.height,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            curve: Curves.easeOut,
+            height: widget.height - 4,
+            margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: widget.selected
-                  ? (Theme.of(context).brightness == Brightness.dark
-                      ? WispColors.surfaceAlt(context)
-                      : const Color(0xFFE9E9E9))
-                  : (_hover
-                      ? WispColors.surfaceAlt(context).withValues(alpha: 0.56)
-                      : null),
-              border: Border(
-                bottom: BorderSide(
-                  color: WispColors.line(context).withValues(alpha: 0.7),
-                ),
-              ),
+                  ? WispColors.selection(context)
+                  : (_hover ? WispColors.hover(context) : Colors.transparent),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
               children: <Widget>[
@@ -646,7 +694,7 @@ class _ConversationRowState extends State<ConversationRow> {
                       Row(
                         children: <Widget>[
                           if (widget.pinned) ...<Widget>[
-                            Icon(Icons.push_pin_rounded,
+                            Icon(WispIcons.pushPin,
                                 size: 12,
                                 color: WispColors.secondaryText(context)),
                             const SizedBox(width: 4),
@@ -660,8 +708,9 @@ class _ConversationRowState extends State<ConversationRow> {
                                   .textTheme
                                   .titleMedium
                                   ?.copyWith(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w500,
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.2,
                                   ),
                             ),
                           ),
@@ -673,10 +722,10 @@ class _ConversationRowState extends State<ConversationRow> {
                                   .textTheme
                                   .labelMedium
                                   ?.copyWith(
-                                    fontSize: 11,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w400,
                                     color: WispColors.secondaryText(context)
-                                        .withValues(alpha: 0.8),
+                                        .withValues(alpha: 0.65),
                                   ),
                             ),
                           ],
@@ -798,7 +847,7 @@ class _RowMenuButtonState extends State<_RowMenuButton> {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Icon(
-                    Icons.more_horiz_rounded,
+                    WispIcons.dotsThree,
                     size: 16,
                     color: WispColors.secondaryText(context),
                   ),

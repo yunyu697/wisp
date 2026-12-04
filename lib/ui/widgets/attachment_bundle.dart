@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/open_file.dart';
 import '../../models/message.dart';
@@ -49,6 +50,7 @@ class AttachmentBundle extends StatelessWidget {
         color: WispColors.surface(context),
         border: Border.all(color: WispColors.line(context)),
         borderRadius: BorderRadius.circular(16),
+        boxShadow: WispColors.cardShadow(context),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -106,6 +108,7 @@ class AttachmentBundle extends StatelessWidget {
         color: WispColors.surface(context),
         border: Border.all(color: WispColors.line(context)),
         borderRadius: BorderRadius.circular(16),
+        boxShadow: WispColors.cardShadow(context),
       ),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
       child: Column(
@@ -184,7 +187,7 @@ class AttachmentBundle extends StatelessWidget {
               ),
               TextButton.icon(
                 onPressed: onToggle,
-                icon: Icon(expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                icon: Icon(expanded ? WispIcons.caretUp : WispIcons.caretDown,
                     size: 16),
                 label: Text(expanded ? '收起' : '展开 ${attachments.length} 项',
                     style: const TextStyle(fontSize: 11.5)),
@@ -233,7 +236,7 @@ class AttachmentBundle extends StatelessWidget {
 
   Widget _placeholder(BuildContext context, ChatAttachment attachment, double size) {
     return Icon(
-      attachment.isImage ? Icons.image_outlined : Icons.insert_drive_file_rounded,
+      attachment.isImage ? WispIcons.image : WispIcons.file,
       size: size * 0.45,
       color: WispColors.secondaryText(context).withValues(alpha: 0.7),
     );
@@ -247,7 +250,7 @@ class AttachmentBundle extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Icon(
-            attachment.isImage ? Icons.broken_image_outlined : Icons.insert_drive_file_rounded,
+            attachment.isImage ? WispIcons.imageBroken : WispIcons.file,
             size: 30,
             color: WispColors.secondaryText(context).withValues(alpha: 0.65),
           ),

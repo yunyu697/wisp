@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
-import 'wisp_tokens.dart';
 
 /// 全局主题。排版、圆角、间距按合同（DPP-1.0 / Apple HIG）：
 /// 标题 22/28·700、小标题 17/24·600、正文 14/20·400、辅助 12.5/18、
@@ -18,7 +17,10 @@ class WispTheme {
   static const List<String> kFontFallback = <String>[
     'SF Pro Text',
     'SF Pro Display',
+    'Segoe UI Variable Text',
+    'Segoe UI',
     'PingFang SC',
+    'Microsoft YaHei UI',
     'Microsoft YaHei',
     'Inter',
   ];
@@ -35,13 +37,26 @@ class WispTheme {
       primary: isDark ? const Color(0xFF3DDC84) : const Color(0xFF0FA85C),
       onPrimary: isDark ? const Color(0xFF063018) : Colors.white,
       secondary: WispColors.tealLight,
-      surface: isDark ? WispColorsDark.surface : WispColorsLight.surface,
-      error: isDark ? WispColorsDark.danger : WispColorsLight.danger,
+      surface: isDark ? WispColors.darkSurface : WispColors.lightSurface,
+      onSurface: isDark ? WispColors.darkText : WispColors.lightText,
+      onSurfaceVariant:
+          isDark ? WispColors.darkTextSecondary : WispColors.lightTextSecondary,
+      surfaceContainerHighest:
+          isDark ? WispColors.darkSurfaceAlt : WispColors.lightSurfaceAlt,
+      outlineVariant: isDark ? WispColors.darkLine : WispColors.lightLine,
+      error: isDark ? WispColors.darkDanger : WispColors.lightDanger,
     );
 
-    final Color text = isDark ? WispColorsDark.text : WispColorsLight.text;
-    final Color secondary = isDark ? WispColorsDark.text2 : WispColorsLight.text2;
-    final Color bg = isDark ? WispColorsDark.bg : WispColorsLight.bg;
+    final Color text = isDark ? WispColors.darkText : WispColors.lightText;
+    final Color secondary =
+        isDark ? WispColors.darkTextSecondary : WispColors.lightTextSecondary;
+    final Color bg = isDark ? WispColors.darkBg : WispColors.lightBg;
+    final Color surface =
+        isDark ? WispColors.darkSurface : WispColors.lightSurface;
+    final Color surfaceAlt =
+        isDark ? WispColors.darkSurfaceAlt : WispColors.lightSurfaceAlt;
+    final Color line = isDark ? WispColors.darkLine : WispColors.lightLine;
+    final Color accent = isDark ? const Color(0xFF3DDC84) : WispColors.teal;
 
     TextStyle t(double size, FontWeight w, {double height = 1.25, double? spacing}) => TextStyle(
           fontSize: size,
@@ -61,7 +76,7 @@ class WispTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: bg,
       canvasColor: bg,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       visualDensity: VisualDensity.standard,
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamily != null ? null : kFontFallback,
@@ -69,34 +84,96 @@ class WispTheme {
       textTheme: TextTheme(
         displayLarge: t(34, FontWeight.w700, height: 1.15, spacing: -0.8),
         displayMedium: t(28, FontWeight.w700, height: 1.18, spacing: -0.6),
-        headlineMedium: t(22, FontWeight.w700, height: 1.27, spacing: -0.3),
-        headlineSmall: t(17, FontWeight.w600, height: 1.41),
-        titleLarge: t(17, FontWeight.w600, height: 1.41),
-        titleMedium: t(14, FontWeight.w600, height: 1.43),
-        bodyLarge: t(14, FontWeight.w400, height: 1.43),
-        bodyMedium: t(14, FontWeight.w400, height: 1.43),
-        bodySmall: t(12.5, FontWeight.w400, height: 1.44),
+        headlineMedium: t(18, FontWeight.w600, height: 1.35, spacing: -0.2),
+        headlineSmall: t(18, FontWeight.w600, height: 1.35),
+        titleLarge: t(20, FontWeight.w600, height: 1.3, spacing: -0.3),
+        titleMedium: t(15.5, FontWeight.w600, height: 1.35, spacing: -0.15),
+        bodyLarge: t(15, FontWeight.w400, height: 1.5),
+        bodyMedium: t(14.5, FontWeight.w400, height: 1.5),
+        bodySmall: t(13, FontWeight.w400, height: 1.5),
         labelLarge: t(14, FontWeight.w600, height: 1.43),
       ).apply(
         bodyColor: text,
         displayColor: text,
       ).copyWith(
-        bodySmall: t(12.5, FontWeight.w400, height: 1.44).copyWith(color: secondary),
-        labelMedium: t(12, FontWeight.w600, height: 1.33).copyWith(color: secondary),
+        bodySmall: t(13, FontWeight.w400, height: 1.5)
+            .copyWith(color: secondary),
+        labelMedium: t(12.5, FontWeight.w500, height: 1.33)
+            .copyWith(color: secondary),
       ),
       dividerTheme: DividerThemeData(
-        color: isDark ? WispColors.darkLine : WispColors.lightLine,
+        color: line.withValues(alpha: 0.85),
         thickness: 1,
         space: 1,
       ),
-      iconTheme: IconThemeData(color: text, size: 22),
+      iconTheme: IconThemeData(color: secondary, size: 20),
       appBarTheme: AppBarTheme(
-        backgroundColor: bg,
+        backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: t(18, FontWeight.w600),
-        iconTheme: IconThemeData(color: text, size: 22),
+        titleTextStyle: t(16, FontWeight.w600),
+        iconTheme: IconThemeData(color: text, size: 20),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: surfaceAlt,
+        isDense: true,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        hintStyle: t(12.5, FontWeight.w400).copyWith(color: secondary),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: accent.withValues(alpha: 0.55)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 38),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          backgroundColor: accent,
+          foregroundColor: isDark ? const Color(0xFF063018) : Colors.white,
+          elevation: 0,
+          textStyle: t(13, FontWeight.w600),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 38),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          foregroundColor: text,
+          side: BorderSide(color: line),
+          textStyle: t(13, FontWeight.w600),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 34),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          foregroundColor: accent,
+          textStyle: t(13, FontWeight.w600),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -141,29 +218,29 @@ class WispTheme {
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
       cardTheme: CardThemeData(
-        color: isDark ? WispColorsDark.surface : WispColorsLight.surface,
+        color: surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(WispMetrics.radiusCard),
-          side: BorderSide(color: isDark ? WispColorsDark.line : WispColorsLight.line),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: line),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: isDark ? WispColorsDark.surface : WispColorsLight.surface,
+        backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(WispMetrics.radiusSheet),
+          borderRadius: BorderRadius.circular(20),
         ),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
-          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
         },
       ),
     );

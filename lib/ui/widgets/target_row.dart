@@ -27,46 +27,61 @@ class TargetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color accent = WispColors.accent(context);
     return Material(
-      color: selected ? accent.withValues(alpha: 0.08) : Colors.transparent,
+      color: selected ? accent.withValues(alpha: 0.07) : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
+        hoverColor: WispColors.surfaceAlt(context),
+        child: Container(
           height: 52,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: <Widget>[
-                DeviceAvatar(kind: device.kind, size: 36),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        device.alias,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      Text(
-                        '${device.modelLabel} · ${device.ip}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                if (trailing != null) ...<Widget>[
-                  const SizedBox(width: 8),
-                  trailing!,
-                ],
-              ],
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected
+                  ? accent.withValues(alpha: 0.28)
+                  : Colors.transparent,
             ),
+          ),
+          child: Row(
+            children: <Widget>[
+              DeviceAvatar(kind: device.kind, size: 36),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      device.alias,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: WispColors.text(context),
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '${device.modelLabel} · ${device.ip}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: WispColors.secondaryText(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (trailing != null) ...<Widget>[
+                const SizedBox(width: 8),
+                trailing!,
+              ],
+            ],
           ),
         ),
       ),

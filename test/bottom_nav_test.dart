@@ -4,10 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:wisp/core/design/app_colors.dart';
 import 'package:wisp/core/design/app_theme.dart';
-import 'package:wisp/core/design/t1_icons.dart';
+import 'package:wisp/core/design/wisp_icons.dart';
 import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
 
-import 'support/t1_assets.dart';
 import 'support/test_fonts.dart';
 
 /// 底栏专项测试。
@@ -21,11 +20,6 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     fontFamily = await loadTestFonts();
-  });
-
-  // 先于所有截图用例执行，把图标解码进共享 ImageCache；否则深色图标会截成空白。
-  testWidgets('预热 t1 图标资源', (WidgetTester tester) async {
-    await warmUpT1Icons(tester);
   });
 
   Widget host(int index, {ThemeMode mode = ThemeMode.light}) {
@@ -58,7 +52,7 @@ void main() {
     final Rect barRect = tester.getRect(find.byType(WispBottomNav));
     final Rect iconRect = tester.getRect(
       find.byWidgetPredicate(
-        (Widget w) => w is WispT1Icon && w.glyph == T1Glyph.chat,
+        (Widget w) => w is Icon && w.icon == WispIcons.chat,
       ).first,
     );
     final Rect labelRect = tester.getRect(find.text('会话'));
@@ -119,7 +113,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     final Finder chatIcon = find.byWidgetPredicate(
-      (Widget w) => w is WispT1Icon && w.glyph == T1Glyph.chat,
+      (Widget w) => w is Icon && w.icon == WispIcons.chat,
     );
     final Rect iconBefore = tester.getRect(chatIcon);
     final RenderParagraph labelBefore =

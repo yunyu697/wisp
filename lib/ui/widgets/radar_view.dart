@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/wisp_icons.dart';
 
 /// 扫描雷达：三圈错相位扩散的光环。
 ///
@@ -59,7 +60,7 @@ class _RadarViewState extends State<RadarView> with SingleTickerProviderStateMix
                     ),
                   ],
                 ),
-                child: const Icon(Icons.wifi_tethering_rounded, color: Colors.white, size: 32),
+                child: const Icon(WispIcons.wifiHigh, color: Colors.white, size: 32),
               ),
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/utils/format.dart';
 import '../../models/contact.dart';
 import '../../models/device.dart';
@@ -38,7 +39,7 @@ class ContactInspector extends StatelessWidget {
     final bool online = device != null;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 20),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -49,7 +50,7 @@ class ContactInspector extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    DeviceAvatar(kind: contact?.kind ?? device?.kind ?? DeviceKind.unknown, size: 56),
+                    DeviceAvatar(kind: contact?.kind ?? device?.kind ?? DeviceKind.unknown, size: 60),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -59,45 +60,83 @@ class ContactInspector extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontSize: 16,
+                                    fontSize: 17,
                                     fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.2,
                                   )),
-                          const SizedBox(height: 4),
-                          Text(
-                            online ? '在线 · 可直达' : '离线 · 记录仍在这里',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  fontSize: 11.5,
+                          const SizedBox(height: 5),
+                          Row(
+                            children: <Widget>[
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: online
+                                      ? WispColors.successOf(context)
+                                      : WispColors.secondaryText(context)
+                                          .withValues(alpha: 0.45),
+                                  shape: BoxShape.circle,
                                 ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                online ? '在线 · 可直达' : '离线 · 记录仍在这里',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      fontSize: 12,
+                                    ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          _card(
+            context,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '设备信息',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: WispColors.text(context),
+                  ),
+                ),
+                const SizedBox(height: 4),
                 _kv(context, '稳定标识', hasIdentity ? _short(fingerprint) : '无身份'),
                 _kv(context, '当前地址', device?.ip ?? conversation?.peerIp ?? '—'),
                 _kv(context, '曾用网络', '${contact?.knownIps.length ?? 0} 个'),
                 _kv(context, '首次交互',
                     contact == null ? '—' : Format.dayLabel(contact.firstSeen)),
-                _kv(context, '会话状态', contact?.stateLabel ?? '未保留'),
+                _kv(context, '会话状态', contact?.stateLabel ?? '未保留',
+                    last: true),
+                const SizedBox(height: 10),
+                // 说明文字收进卡内：悬在画布上的灰色小字像调试备注，不像界面。
+                Text(
+                  '换 Wi-Fi、换网段都还是同一台设备；对方重装或重置证书后标识会变，不会自动合并。',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: WispColors.secondaryText(context)
+                        .withValues(alpha: 0.85),
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            '换 Wi-Fi、换网段都还是同一台设备。对方重装或重置证书后标识会变，不会自动合并。',
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.5,
-              color: WispColors.secondaryText(context),
-            ),
-          ),
+          const SizedBox(height: 10),
           if (contact != null && contact.isTemporary) ...<Widget>[
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => state.keepContact(contact.id),
-              icon: const Icon(Icons.person_add_alt_rounded, size: 16),
+              icon: const Icon(WispIcons.userPlus, size: 16),
               label: const Text('保留为联系人', style: TextStyle(fontSize: 12.5)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: WispColors.accent(context),
@@ -163,17 +202,25 @@ class ContactInspector extends StatelessWidget {
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(
+              // 破坏性动作不再是一行裸红字（那是上一代的「文本链接」写法），
+              // 改成软底的次级按钮：面积够点、语气仍低。
+              child: TextButton.icon(
                 onPressed: () => _confirmDelete(context, state, alias),
                 style: TextButton.styleFrom(
                   foregroundColor: WispColors.dangerOf(context),
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                  minimumSize: const Size(0, 36),
+                  backgroundColor: WispColors.surfaceAlt(context),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 9),
+                  minimumSize: const Size(0, 38),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text(
+                icon: const Icon(WispIcons.trash, size: 16),
+                label: const Text(
                   '删除这段对话',
-                  style: TextStyle(fontSize: 12.5),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                 ),
               ),
             ),
@@ -269,11 +316,11 @@ class ContactInspector extends StatelessWidget {
                               cacheWidth: 128,
                               fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => Icon(
-                                    Icons.image_outlined,
+                                    WispIcons.image,
                                     size: 18,
                                     color: WispColors.secondaryText(context),
                                   ))
-                          : Icon(Icons.image_outlined,
+                          : Icon(WispIcons.image,
                               size: 18,
                               color: WispColors.secondaryText(context)),
                     ),
@@ -286,30 +333,46 @@ class ContactInspector extends StatelessWidget {
     );
   }
 
+  // 卡只靠白色面 + 一层柔影浮在浅灰画布上，不再叠 1px 描边；
+  // 同时把圆角从 14 收到 16，视觉上更「一体」。
   Widget _card(BuildContext context, {required Widget child}) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        color: Colors.transparent,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: WispColors.surface(context),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: WispColors.cardShadow(context),
+        ),
         child: child,
       );
 
-  Widget _kv(BuildContext context, String label, String value) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: WispColors.line(context).withValues(alpha: 0.7),
-            ),
-          ),
-        ),
+  // 信息行不再画逐行分隔线：四行「表格式」虚线是 2015 的台账语言，
+  // 改成 11px 行距 + 标签/数值两档字重，靠留白分组。
+  Widget _kv(
+    BuildContext context,
+    String label,
+    String value, {
+    bool last = false,
+  }) =>
+      Container(
+        padding: EdgeInsets.only(top: 5, bottom: last ? 2 : 10),
         child: Row(
           children: <Widget>[
             Text(label,
                 style: TextStyle(
-                    fontSize: 12, color: WispColors.secondaryText(context))),
+                    fontSize: 12.5, color: WispColors.secondaryText(context))),
             const Spacer(),
-            Text(value,
+            Flexible(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
                 style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w500)),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ],
         ),
       );

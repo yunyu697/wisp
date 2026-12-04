@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/design/wisp_tokens.dart';
 import '../../models/device.dart';
 import '../../state/app_state.dart';
@@ -61,7 +62,15 @@ class _TargetPickerSheet extends StatelessWidget {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: Text(title, style: Theme.of(context).textTheme.headlineSmall),
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                      color: WispColors.text(context),
+                    ),
+                  ),
                 ),
                 Text(
                   devices.isEmpty ? '附近没有设备' : '${devices.length} 台在线',
@@ -69,7 +78,7 @@ class _TargetPickerSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             if (devices.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 32),
@@ -87,9 +96,10 @@ class _TargetPickerSheet extends StatelessWidget {
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 2),
                   itemCount: devices.length,
                   separatorBuilder: (BuildContext c, int i) =>
-                      Divider(height: 1, color: WispColors.line(context)),
+                      const SizedBox(height: 2),
                   itemBuilder: (BuildContext context, int index) {
                     final WispDevice device = devices[index];
                     return TargetRow(
@@ -100,9 +110,11 @@ class _TargetPickerSheet extends StatelessWidget {
                       onLongPress: () => showDeviceSheet(context, state, device),
                       trailing: Text(
                         confirmLabel,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: WispColors.accent(context),
-                            ),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: WispColors.accent(context),
+                        ),
                       ),
                     );
                   },
@@ -113,7 +125,7 @@ class _TargetPickerSheet extends StatelessWidget {
               height: 36,
               child: OutlinedButton.icon(
                 onPressed: () => showManualConnect(context, state),
-                icon: const Icon(Icons.link_rounded, size: 16),
+                icon: const Icon(WispIcons.link, size: 16),
                 label: const Text('手动输入 IP 连接'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: WispColors.text(context),

@@ -7,6 +7,7 @@ import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/core/release_notes.dart';
 import 'package:wisp/services/update_service.dart';
 import 'package:wisp/ui/widgets/update_sheet.dart';
+import 'package:wisp/core/design/wisp_icons.dart';
 
 import 'support/test_fonts.dart';
 
@@ -192,7 +193,7 @@ void main() {
       )));
 
       expect(find.text('重试'), findsOneWidget);
-      expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+      expect(find.byIcon(WispIcons.warningCircle), findsOneWidget);
     });
   });
 }

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/t1_icons.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/design/wisp_tokens.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/open_file.dart';
@@ -26,7 +27,10 @@ import '../widgets/attachment_bundle.dart';
 import '../widgets/contact_inspector.dart';
 import '../widgets/device_sheets.dart';
 import '../widgets/device_tile.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/soft_icon_button.dart';
 import '../widgets/transfer_banner.dart';
+import '../widgets/wisp_motion.dart';
 import 'transfer_page.dart';
 
 /// 消息右键/长按菜单里的一条操作。桌面右键菜单与手机长按弹层共用它，
@@ -80,6 +84,10 @@ class _ChatPageState extends State<ChatPage> {
   final TextEditingController _input = TextEditingController();
   final TextEditingController _search = TextEditingController();
   final ScrollController _scroll = ScrollController();
+
+  /// 输入框焦点：焦点态只把软底压深一档，不再叠一圈绿描边——
+  /// 「底色变 + 描边亮」是两套线索说同一件事，也是上一代最显旧的信号之一。
+  final FocusNode _inputFocus = FocusNode();
   AppState? _state;
   bool _sending = false;
 
@@ -92,6 +100,16 @@ class _ChatPageState extends State<ChatPage> {
   /// 切换会话（didUpdateWidget）或退出重进（父层用 ValueKey 重建）时清空，
   /// 新消息、滚动、rebuild 都不会动它。
   final Set<String> _expandedBundles = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _inputFocus.addListener(_onInputFocus);
+  }
+
+  void _onInputFocus() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void didChangeDependencies() {
@@ -127,6 +145,7 @@ class _ChatPageState extends State<ChatPage> {
     _state?.leaveChat();
     _input.dispose();
     _search.dispose();
+    _inputFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -359,9 +378,7 @@ class _ChatPageState extends State<ChatPage> {
       ],
     );
     // 嵌进壳里时外面不再有 Scaffold，补一层 Material，否则输入框拿不到墨水层。
-    final Color chatBg = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF111111)
-        : const Color(0xFFF2F2F2);
+    final Color chatBg = WispColors.surfaceAlt(context);
     if (widget.embedded) {
       return Material(color: chatBg, child: body);
     }
@@ -413,8 +430,7 @@ class _ChatPageState extends State<ChatPage> {
         state.settings.trustedFingerprints.contains(fingerprint);
     final String status = device == null
         ? '不在线 · 等它重新出现在附近'
-        : '在线 · ${device.ip}'
-            '${fingerprint.isEmpty ? '' : ' · 稳定标识 ${device.shortFingerprint}'}';
+        : '在线 · ${device.ip}';
 
     return Row(
       children: <Widget>[
@@ -428,7 +444,7 @@ class _ChatPageState extends State<ChatPage> {
                 Navigator.of(context).maybePop();
               }
             },
-            icon: const Icon(Icons.arrow_back_rounded, size: 20),
+            icon: const Icon(WispIcons.arrowLeft, size: 20),
             color: WispColors.secondaryText(context),
             constraints: const BoxConstraints.tightFor(
               width: WechatMetrics.smallControl,
@@ -455,8 +471,9 @@ class _ChatPageState extends State<ChatPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontSize: 15,
+                            fontSize: 17,
                             fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
                           ),
                     ),
                   ),
@@ -472,21 +489,23 @@ class _ChatPageState extends State<ChatPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
-                      height: 1.2,
+                      fontSize: 12,
+                      height: 1.25,
+                      color: WispColors.secondaryText(context)
+                          .withValues(alpha: 0.9),
                     ),
               ),
             ],
           ),
         ),
         _HeaderAction(
-          icon: Icons.search_rounded,
+          icon: WispIcons.magnifyingGlass,
           tooltip: '搜索这段对话',
           onTap: _startSearch,
         ),
         const SizedBox(width: 2),
         _HeaderAction(
-          icon: Icons.people_alt_outlined,
+          icon: WispIcons.users,
           tooltip: '联系人资料',
           onTap: () => _showInspector(state),
         ),
@@ -529,7 +548,7 @@ class _ChatPageState extends State<ChatPage> {
           widget.onClose?.call();
         }
       },
-      child: const _HeaderActionBox(icon: Icons.more_horiz_rounded),
+      child: const _HeaderActionBox(icon: WispIcons.dotsThree),
     );
   }
 
@@ -556,7 +575,7 @@ class _ChatPageState extends State<ChatPage> {
       children: <Widget>[
         const SizedBox(width: 8),
         Icon(
-          Icons.search_rounded,
+          WispIcons.magnifyingGlass,
           size: 18,
           color: WispColors.secondaryText(context),
         ),
@@ -661,7 +680,7 @@ class _ChatPageState extends State<ChatPage> {
                                 tooltip: '关闭资料',
                                 onPressed: () =>
                                     Navigator.of(dialogContext).pop(),
-                                icon: const Icon(Icons.close_rounded, size: 18),
+                                icon: const Icon(WispIcons.close, size: 18),
                                 constraints: const BoxConstraints.tightFor(
                                   width: 44,
                                   height: 44,
@@ -722,60 +741,29 @@ class _ChatPageState extends State<ChatPage> {
     final List<ChatMessage> all = conversation?.messages ?? <ChatMessage>[];
     final List<ChatMessage> messages = _filter(all);
     if (messages.isEmpty && all.isNotEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.search_off_rounded,
-                size: 30,
-                color: WispColors.secondaryText(context).withValues(alpha: 0.6),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '没有找到「${_search.text.trim()}」',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '换个词试试，消息正文和文件名都能搜',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
+      return EmptyState(
+        compact: true,
+        icon: WispIcons.magnifyingGlassMinus,
+        title: '没有找到「${_search.text.trim()}」',
+        subtitle: '换个词试试，消息正文和文件名都能搜。',
       );
     }
     if (messages.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.chat_bubble_outline_rounded,
-                size: 30,
-                color: WispColors.secondaryText(context).withValues(alpha: 0.6),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '和 ${conversation?.peerAlias ?? '这台设备'} 的对话还没有开始',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '点左下角的按钮，把剪贴板里的一段话直接发过去',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
+      return EmptyState(
+        icon: WispIcons.chat,
+        tone: EmptyTone.brand,
+        title: '对话还没开始',
+        subtitle: '${conversation?.peerAlias ?? '这台设备'} 就在附近。'
+            '发一条消息或一个文件，这段对话会留在这里。',
+        action: FilledButton.icon(
+          onPressed: device == null ? null : _sendClipboard,
+          icon: const Icon(WispIcons.clipboardText, size: 16),
+          label: const Text('发送剪贴板'),
+        ),
+        secondary: TextButton.icon(
+          onPressed: device == null ? null : _attachAndSend,
+          icon: const Icon(WispIcons.paperclip, size: 16),
+          label: const Text('发文件'),
         ),
       );
     }
@@ -790,12 +778,11 @@ class _ChatPageState extends State<ChatPage> {
       itemBuilder: (BuildContext context, int index) {
         final Object item = items[items.length - 1 - index];
         if (item is String) return _dayLabel(context, item);
-        return _bubble(
-          context,
-          state,
-          item as ChatMessage,
-          device,
-          conversation,
+        final ChatMessage message = item as ChatMessage;
+        // 新消息浮上来：只在这一条首次构建时跑，滚动复用不重放。
+        return WispRise(
+          key: ValueKey<String>('rise-${message.id}'),
+          child: _bubble(context, state, message, device, conversation),
         );
       },
     );
@@ -823,8 +810,11 @@ class _ChatPageState extends State<ChatPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: WispColors.surfaceAlt(context),
-            borderRadius: BorderRadius.circular(8),
+            color: WispColors.surface(context).withValues(alpha: 0.82),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: WispColors.line(context).withValues(alpha: 0.7),
+            ),
           ),
           child: Text(
             label,
@@ -853,12 +843,12 @@ class _ChatPageState extends State<ChatPage> {
     final bool hasText = message.text.trim().isNotEmpty;
     final bool expanded = _expandedBundles.contains(message.id);
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    // 微信：自己发的是浅绿底黑字，对方是白底黑字；深色下自己发深绿白字。
+    // 品牌绿实底 + 白字，比微信 2011 的浅绿更干净；对方白底轻描边。
     final Color bubbleColor = outgoing
-        ? (isDark ? const Color(0xFF2E7D4F) : const Color(0xFF95EC69))
+        ? (isDark ? const Color(0xFF1F6B45) : WispColors.teal)
         : (isDark ? WispColors.darkSurfaceAlt : Colors.white);
-    final Color textColor = outgoing && !isDark
-        ? const Color(0xFF111111)
+    final Color textColor = outgoing
+        ? Colors.white
         : (isDark ? WispColors.darkText : WispColors.lightText);
 
     // 左右方向 + 头像 + 配色三重区分：只看颜色在深色主题/色弱下不够。
@@ -893,15 +883,20 @@ class _ChatPageState extends State<ChatPage> {
                     child: Container(
                       constraints: BoxConstraints(maxWidth: maxWidth),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 9),
+                          horizontal: 13, vertical: 10),
                       decoration: BoxDecoration(
                         color: bubbleColor,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: outgoing
+                            ? null
+                            : WispColors.cardShadow(context),
                       ),
                       child: Text(
                         message.text,
                         style: TextStyle(
-                            fontSize: 14, height: 20 / 14, color: textColor),
+                            fontSize: 15,
+                            height: 22 / 15,
+                            color: textColor),
                       ),
                     ),
                   ),
@@ -926,16 +921,18 @@ class _ChatPageState extends State<ChatPage> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
                       Format.clock(message.time),
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelMedium
-                          ?.copyWith(fontSize: 10.5),
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w400,
+                            color: WispColors.secondaryText(context)
+                                .withValues(alpha: 0.7),
+                          ),
                     ),
                     if (outgoing) ...<Widget>[
                       const SizedBox(width: 6),
@@ -961,14 +958,10 @@ class _ChatPageState extends State<ChatPage> {
                                 ),
                           ),
                         )
+                      // 成功送达不再逐条写「已送达」：每条消息挂一个确认词，
+                      // 是上一代 IM 的噪音；失败与发送中仍然明说。
                       else
-                        Text(
-                          '已送达',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium
-                              ?.copyWith(fontSize: 10.5),
-                        ),
+                        const SizedBox.shrink(),
                     ]
                     // 入站失败以前什么都不显示：一条没传下来的文件看起来和
                     // 正常收到的一模一样，用户会去下载目录里白找一遍。
@@ -985,17 +978,8 @@ class _ChatPageState extends State<ChatPage> {
                         ),
                       ),
                     const SizedBox(width: 2),
-                    SizedBox(
-                      width: 24,
-                      height: 20,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        iconSize: 15,
-                        tooltip: '消息操作',
-                        color: WispColors.secondaryText(context),
-                        icon: const Icon(Icons.more_horiz_rounded),
-                        onPressed: () => _showMessageActions(state, message),
-                      ),
+                    _MessageActionDot(
+                      onTap: () => _showMessageActions(state, message),
                     ),
                   ],
                 ),
@@ -1029,7 +1013,7 @@ class _ChatPageState extends State<ChatPage> {
 
     if (message.text.trim().isNotEmpty) {
       actions.add(_MsgAction(
-        icon: const Icon(Icons.copy_all_rounded),
+        icon: const Icon(WispIcons.copy),
         label: '复制文字',
         onTap: () => unawaited(_copy(message.text)),
       ));
@@ -1040,14 +1024,14 @@ class _ChatPageState extends State<ChatPage> {
       final ChatAttachment a = attachments.first;
       final bool exists = a.hasPath && File(a.path).existsSync();
       actions.add(_MsgAction(
-        icon: const Icon(Icons.content_copy_rounded),
+        icon: const Icon(WispIcons.copy),
         label: '复制文件名',
         subtitle: a.name,
         onTap: () => unawaited(_copy(a.name)),
       ));
       if (exists) {
         actions.add(_MsgAction(
-          icon: const Icon(Icons.open_in_new_rounded),
+          icon: const Icon(WispIcons.arrowSquareOut),
           label: '打开文件',
           subtitle: a.name,
           onTap: () async {
@@ -1056,7 +1040,7 @@ class _ChatPageState extends State<ChatPage> {
           },
         ));
         actions.add(_MsgAction(
-          icon: const Icon(Icons.folder_open_rounded),
+          icon: const Icon(WispIcons.folderOpen),
           label: '打开所在文件夹',
           subtitle: a.name,
           onTap: () async {
@@ -1069,7 +1053,7 @@ class _ChatPageState extends State<ChatPage> {
       // 多附件不再按文件平铺三倍动作：一个入口进去逐条处理，
       // 否则 5 个附件就会把右键菜单撑成 16 行。
       actions.add(_MsgAction(
-        icon: const Icon(Icons.attach_file_rounded),
+        icon: const Icon(WispIcons.paperclip),
         label: '附件操作',
         subtitle: '${attachments.length} 个文件',
         onTap: () => _showAttachmentActions(attachments),
@@ -1085,7 +1069,7 @@ class _ChatPageState extends State<ChatPage> {
     }
 
     actions.add(_MsgAction(
-      icon: const Icon(Icons.delete_outline_rounded),
+      icon: const Icon(WispIcons.trash),
       label: '删除这条消息',
       subtitle: '只删本地这一条，不影响对方',
       danger: true,
@@ -1247,7 +1231,7 @@ class _ChatPageState extends State<ChatPage> {
                     final ChatAttachment a = attachments[i];
                     final bool exists = a.hasPath && File(a.path).existsSync();
                     return ListTile(
-                      leading: const Icon(Icons.insert_drive_file_outlined),
+                      leading: const Icon(WispIcons.file),
                       title: Text(
                         a.name,
                         maxLines: 1,
@@ -1264,7 +1248,7 @@ class _ChatPageState extends State<ChatPage> {
                           IconButton(
                             tooltip: '复制文件名',
                             icon: const Icon(
-                              Icons.content_copy_rounded,
+                              WispIcons.copy,
                               size: 19,
                             ),
                             onPressed: () {
@@ -1277,7 +1261,7 @@ class _ChatPageState extends State<ChatPage> {
                             IconButton(
                               tooltip: '打开文件',
                               icon: const Icon(
-                                Icons.open_in_new_rounded,
+                                WispIcons.arrowSquareOut,
                                 size: 19,
                               ),
                               onPressed: () async {
@@ -1293,7 +1277,7 @@ class _ChatPageState extends State<ChatPage> {
                             IconButton(
                               tooltip: '打开所在文件夹',
                               icon: const Icon(
-                                Icons.folder_open_rounded,
+                                WispIcons.folderOpen,
                                 size: 19,
                               ),
                               onPressed: () async {
@@ -1325,14 +1309,13 @@ class _ChatPageState extends State<ChatPage> {
 
     return Container(
       key: const ValueKey<String>('composer'),
-      decoration: BoxDecoration(
-        color: WispColors.surface(context),
-        border: Border(top: BorderSide(color: WispColors.line(context))),
-      ),
+      // 输入区靠底色分区，不再画一条顶边——画布是浅灰、条是白面，
+      // 边线属于 2015 的后台分隔线语言。
+      decoration: BoxDecoration(color: WispColors.surface(context)),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -1341,7 +1324,7 @@ class _ChatPageState extends State<ChatPage> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
                     children: <Widget>[
-                      Icon(Icons.cloud_off_rounded,
+                      Icon(WispIcons.cloudSlash,
                           size: 14, color: WispColors.warning),
                       const SizedBox(width: 6),
                       Expanded(
@@ -1359,55 +1342,21 @@ class _ChatPageState extends State<ChatPage> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
-                  // 「+」= 附件（文件选择器，走文件通道直发）；设计稿 03 的输入区。
-                  Tooltip(
-                    message: '发送文件',
-                    child: Material(
-                      color: WispColors.surfaceAlt(context),
-                      borderRadius: BorderRadius.circular(4),
-                      child: InkWell(
-                        onTap: canSend ? _attachAndSend : null,
-                        borderRadius: BorderRadius.circular(4),
-                        child: SizedBox(
-                          width: WechatMetrics.smallControl,
-                          height: WechatMetrics.smallControl,
-                          child: Icon(
-                            Icons.add_rounded,
-                            size: 19,
-                            color: canSend
-                                ? WispColors.secondaryText(context)
-                                : WispColors.secondaryText(context)
-                                    .withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ),
-                    ),
+                  // 「＋」= 附件（文件选择器，走文件通道直发）；设计稿 03 的输入区。
+                  // 常驻方底已去掉，只留字形 + 悬停反馈。
+                  SoftIconButton(
+                    icon: WispIcons.plus,
+                    tooltip: '发送文件',
+                    onPressed: canSend ? _attachAndSend : null,
                   ),
-                  const SizedBox(width: 6),
-                  Tooltip(
-                    message: '发送剪贴板内容',
-                    child: Material(
-                      color: WispColors.accent(context).withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(4),
-                      child: InkWell(
-                        onTap: canSend ? _sendClipboard : null,
-                        borderRadius: BorderRadius.circular(4),
-                        child: SizedBox(
-                          width: WechatMetrics.smallControl,
-                          height: WechatMetrics.smallControl,
-                          child: Icon(
-                            Icons.content_paste_rounded,
-                            size: 18,
-                            color: canSend
-                                ? WispColors.accent(context)
-                                : WispColors.secondaryText(context)
-                                    .withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ),
-                    ),
+                  const SizedBox(width: 2),
+                  SoftIconButton(
+                    icon: WispIcons.clipboardText,
+                    tooltip: '发送剪贴板内容',
+                    color: WispColors.accent(context),
+                    onPressed: canSend ? _sendClipboard : null,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: CallbackShortcuts(
                       bindings: <ShortcutActivator, VoidCallback>{
@@ -1420,6 +1369,7 @@ class _ChatPageState extends State<ChatPage> {
                       },
                       child: TextField(
                         controller: _input,
+                        focusNode: _inputFocus,
                         enabled: online,
                         minLines: 1,
                         maxLines: 5,
@@ -1429,18 +1379,28 @@ class _ChatPageState extends State<ChatPage> {
                           hintText: online ? '发消息' : '对方不在线',
                           isDense: true,
                           filled: true,
-                          fillColor: WispColors.surfaceAlt(context),
+                          fillColor: _inputFocus.hasFocus
+                              ? WispColors.sunken(context)
+                              : WispColors.surfaceAlt(context),
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 9),
+                              horizontal: 14, vertical: 11),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
                             borderSide: BorderSide.none,
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   _sendButton(context, canSend),
                 ],
               ),
@@ -1463,20 +1423,20 @@ class _ChatPageState extends State<ChatPage> {
           color: enabled
               ? WispColors.accent(context)
               : WispColors.surfaceAlt(context),
+          boxShadow: enabled ? WispColors.cardShadow(context) : null,
         ),
-        // 渐变底上用浅描边版；禁用态降透明度而不是换回 Material 图标。
-        child: WispT1Icon(
-          T1Glyph.send,
-          size: 17,
-          forceDark: true,
-          opacity: enabled ? 1 : 0.38,
+        // 单一图标家族：实心底上直接用白色线性图标，禁用态只降不透明度。
+        child: Icon(
+          WispIcons.paperPlaneTilt,
+          size: 18,
+          color: Colors.white.withValues(alpha: enabled ? 1 : 0.38),
         ),
       ),
     );
   }
 }
 
-/// 设计稿 01 聊天头右侧的圆角方按钮外观（34×34 · r12 · 1px 描边）。
+/// 聊天头右侧的圆角方按钮外观（34×34 · r10 · hover 软底）。
 class _HeaderActionBox extends StatelessWidget {
   const _HeaderActionBox({required this.icon});
 
@@ -1489,14 +1449,14 @@ class _HeaderActionBox extends StatelessWidget {
       height: WechatMetrics.smallControl,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Icon(icon, size: 19, color: WispColors.secondaryText(context)),
     );
   }
 }
 
-class _HeaderAction extends StatelessWidget {
+class _HeaderAction extends StatefulWidget {
   const _HeaderAction({
     required this.icon,
     required this.tooltip,
@@ -1508,13 +1468,81 @@ class _HeaderAction extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_HeaderAction> createState() => _HeaderActionState();
+}
+
+class _HeaderActionState extends State<_HeaderAction> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: _HeaderActionBox(icon: icon),
+      message: widget.tooltip,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            decoration: BoxDecoration(
+              color: _hover
+                  ? WispColors.surfaceAlt(context)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: _HeaderActionBox(icon: widget.icon),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 消息尾部的动作点：静止压到 45% 不透明度，指针进入才提亮。
+///
+/// 上一版每条消息都挂一个满不透明度的「⋯」，一屏六七条就是六七个
+/// 同样的点，把气泡的时间行挤成一条工具栏；功能不变，只是退到背景里。
+class _MessageActionDot extends StatefulWidget {
+  const _MessageActionDot({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  State<_MessageActionDot> createState() => _MessageActionDotState();
+}
+
+class _MessageActionDotState extends State<_MessageActionDot> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color base = WispColors.secondaryText(context);
+    return Tooltip(
+      message: '消息操作',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: 22,
+            height: 20,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _hover ? WispColors.hover(context) : Colors.transparent,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(
+              WispIcons.dotsThree,
+              size: 15,
+              color: base.withValues(alpha: _hover ? 1 : 0.45),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1536,7 +1564,7 @@ class _TrustPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(Icons.verified_user_rounded, size: 11, color: accent),
+          Icon(WispIcons.shieldCheck, size: 11, color: accent),
           const SizedBox(width: 3),
           Text(
             '免确认接收',

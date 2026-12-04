@@ -4,6 +4,7 @@ import '../../core/design/app_colors.dart';
 import '../../core/release_notes.dart';
 
 import '../../state/app_state.dart';
+import '../../core/design/wisp_icons.dart';
 
 /// 本机身份卡：设备名、局域网地址、指纹、可见性开关。
 ///
@@ -74,12 +75,12 @@ class IdentityCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               _Chip(
-                icon: state.encrypted ? Icons.lock_rounded : Icons.lock_open_rounded,
+                icon: state.encrypted ? WispIcons.lock : WispIcons.lockOpen,
                 label: state.encrypted ? '加密传输' : '未加密',
                 tint: state.encrypted ? WispColors.success : WispColors.warning,
               ),
               _Chip(
-                icon: Icons.fingerprint_rounded,
+                icon: WispIcons.fingerprint,
                 label: state.settings.fingerprint.length >= 8
                     ? state.settings.fingerprint.substring(0, 8).toUpperCase()
                     : state.settings.fingerprint.toUpperCase(),
@@ -87,7 +88,7 @@ class IdentityCard extends StatelessWidget {
               ),
               if (state.settings.hasUsername)
                 _Chip(
-                  icon: Icons.person_outline_rounded,
+                  icon: WispIcons.user,
                   label: state.settings.username,
                   tint: WispColors.teal,
                 ),

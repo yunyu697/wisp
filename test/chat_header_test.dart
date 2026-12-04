@@ -7,6 +7,7 @@ import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/chat_page.dart';
+import 'package:wisp/core/design/wisp_icons.dart';
 
 /// 聊天头对齐设计稿 01 的护栏：三个圆角方按钮「搜索 / 联系人 / ⋯」。
 ///
@@ -73,7 +74,7 @@ void main() {
     expect(find.byTooltip('联系人资料'), findsOneWidget);
     expect(find.byTooltip('更多'), findsOneWidget);
     expect(
-      find.byIcon(Icons.delete_outline_rounded),
+      find.byIcon(WispIcons.trash),
       findsNothing,
       reason: '删除应改进「⋯」菜单，头部只留设计稿的三个按钮',
     );
