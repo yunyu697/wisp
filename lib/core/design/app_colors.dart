@@ -10,33 +10,34 @@ import 'package:flutter/material.dart';
 ///   容器 #fff、布局 #f5f5f5、描边 #d9d9d9、次级描边 #f0f0f0）；
 /// - `.../themes/dark/colors.js`：暗色用 #000 底 + 8%/12% 提亮容器。
 ///
-/// 与 Ant 的唯一差别：colorPrimary 沿用 Wisp 品牌绿 #0FA85C（Ant 的
-/// colorPrimary 是可配置 seed，换主色不等于离开规范），语义色直接用
-/// Ant 的 success/warning/error。
+/// 与 Ant 的唯一差别：colorPrimary 用 Wisp 自己的品牌色——应用图标上的
+/// 青绿 #0E7C86 → 浅青 #3AC8CB（1.x 色板原值，见 git 2e4f366:app_colors.dart）。
+/// 绿色从来不是这个软件的主色：2.4.0 微信化那一版把主色改成了 #0FA85C，
+/// 是误用，已在此纠正。Ant 的 colorPrimary 是可配置 seed，换主色不等于离开规范。
 class WispColors {
   const WispColors._();
 
   // ---- 主色（colorPrimary，可配置 seed）----
-  static const Color teal = Color(0xFF0FA85C);
-  static const Color tealLight = Color(0xFF52C41A);
-  static const Color mint = Color(0xFF13C2C2);
-  static const Color coral = Color(0xFFFA8C16);
+  static const Color teal = Color(0xFF0E7C86); // 图标深端
+  static const Color tealLight = Color(0xFF3AC8CB); // 图标浅端
+  static const Color mint = Color(0xFF2FBF9A); // 第三色，极小面积
+  static const Color coral = Color(0xFFFF7A59); // 图标上那颗点
 
   /// 悬停/按下按 Ant 的「主色向白/黑各 10%」推算。
-  static const Color tealHover = Color(0xFF3BBF7D);
-  static const Color tealActive = Color(0xFF0A7F45);
-  static const Color tealDark = Color(0xFF2BC77E);
+  static const Color tealHover = Color(0xFF128E99);
+  static const Color tealActive = Color(0xFF0A6770);
+  static const Color tealDark = Color(0xFF3AC8CB);
 
   static const LinearGradient brandGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: <Color>[teal, Color(0xFF0B8F4D)],
+    colors: <Color>[teal, Color(0xFF23A2A9)],
   );
 
   static const LinearGradient softGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: <Color>[Color(0xFF0FA85C), Color(0xFF46CE85)],
+    colors: <Color>[Color(0xFF1B8F98), Color(0xFF45C4C6)],
   );
 
   // ---- 语义色（Ant colorSuccess / colorWarning / colorError）----
@@ -53,7 +54,7 @@ class WispColors {
   static const Color lightTextSecondary = Color(0xA6000000);
   static const Color lightLine = Color(0xFFF0F0F0);
   static const Color lightBorder = Color(0xFFD9D9D9);
-  static const Color lightAccentSoft = Color(0xFFE7F7EE);
+  static const Color lightAccentSoft = Color(0xFFE6F4F5);
 
   // ---- 深色：Ant dark algorithm（#000 底、容器 8%、浮层 12%）----
   static const Color darkBg = Color(0xFF000000);
@@ -64,7 +65,7 @@ class WispColors {
   static const Color darkTextSecondary = Color(0xA6FFFFFF);
   static const Color darkLine = Color(0xFF303030);
   static const Color darkBorder = Color(0xFF424242);
-  static const Color darkAccentSoft = Color(0xFF0E2A1C);
+  static const Color darkAccentSoft = Color(0xFF08272B);
 
   static const Color lightSuccess = success;
   static const Color lightWarn = warning;
@@ -81,13 +82,13 @@ class WispColors {
 
   /// hover / active 主色，按钮与链接用。
   static Color accentHover(BuildContext context) =>
-      _dark(context) ? const Color(0xFF4FD896) : WispColors.tealHover;
+      _dark(context) ? const Color(0xFF5AD9DC) : WispColors.tealHover;
 
   static Color accentActive(BuildContext context) =>
-      _dark(context) ? const Color(0xFF1FA967) : WispColors.tealActive;
+      _dark(context) ? const Color(0xFF2AB4B9) : WispColors.tealActive;
 
   static Color onAccent(BuildContext context) =>
-      _dark(context) ? const Color(0xFF06170F) : Colors.white;
+      _dark(context) ? const Color(0xFF001417) : Colors.white;
 
   static Color successOf(BuildContext context) =>
       _dark(context) ? WispColors.darkSuccess : WispColors.lightSuccess;
@@ -149,7 +150,7 @@ class WispColors {
 
   /// 选中底：Ant colorPrimaryBg，主色 10% 摊在白/黑底上。
   static Color selection(BuildContext context) => _dark(context)
-      ? const Color(0xFF0E2A1C)
+      ? const Color(0xFF08272B)
       : WispColors.lightAccentSoft;
 
   /// 下沉面：Ant colorBgLayout 的实底，用来托起白卡（资料栏、侧栏）。

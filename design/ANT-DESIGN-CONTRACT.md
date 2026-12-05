@@ -37,9 +37,9 @@
 | text3 | `rgba(0,0,0,.45)` | `.45 白` | colorTextTertiary |
 | line（split） | `#F0F0F0` | `#303030` | colorSplit / colorBorderSecondary |
 | border | `#D9D9D9` | `#424242` | colorBorder |
-| accent（seed） | `#0FA85C` | `#2BC77E` | **偏离 D1**：品牌绿替代 #1677FF |
+| accent（seed） | `#0E7C86` | `#3AC8CB` | **偏离 D1**：品牌青绿替代 #1677FF（绿色非品牌色） |
 | accentHover / Active | `#3BBF7D` / `#0A7F45` | `#4FD896` / `#1FA967` | 主色向白/黑各 10% |
-| accentSoft（primaryBg） | `#E7F7EE` | `#0E2A1C` | 主色 10% 摊底 |
+| accentSoft（primaryBg） | `#E6F4F5` | `#08272B` | 主色 10% 摊底 |
 | success / warn / danger | `#52C41A` / `#FAAD14` / `#FF4D4F` | `#73D13D` / `#FFC53D` / `#FF7875` | colorSuccess/Warning/Error |
 
 阴影：内容卡 **无投影**，只有 1px 描边；浮层（Menu / Modal / Tooltip）用
@@ -119,7 +119,7 @@
 
 | 编号 | 偏离 | 原因 | 批准 |
 | --- | --- | --- | --- |
-| D1 | 主色用品牌绿 `#0FA85C`，不用 `#1677FF` | `colorPrimary` 是可配置 seed；产品品牌不能因为换皮肤而消失 | 用户既有品牌口径 |
+| D1 | 主色用品牌青绿 `#0E7C86`（图标同源），不用 `#1677FF` | `colorPrimary` 是可配置 seed；产品品牌不能因为换皮肤而消失 | 用户既有品牌口径 |
 | D2 | 桌面不逐字复刻桌面 fig（radius 2 / #1890FF），改用 Ant 5 的 6/8 与 5 档中性色 | 桌面 fig 为 Ant 4 期，照搬会放大"界面过时"的观感；移动 fig 已是 5 期，两端需同代 | 本轮设计决策，待用户确认 |
 | D3 | 会话行高 56、行内圆角 6 | 菜单式导航用 Menu 的 40 会过密，List 的 56 更贴合双行内容；数值仍在 Ant 令牌内 | 同上 |
 | D4 | Switch 沿用 Flutter Material 的 44×22 造型 | Ant Switch 同为 44×22，形态一致；不为像素重写自绘控件 | 同上 |

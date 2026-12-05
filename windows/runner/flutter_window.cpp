@@ -575,17 +575,17 @@ void DrawMiniIcon(Gdiplus::Graphics& g, const Gdiplus::RectF& rc) {
     return Gdiplus::PointF(x + s * nx, y + s * ny);
   };
 
-  // 绿色 squircle 底（#4ED77A → #0FA85C）。
+  // 品牌青绿 squircle 底（#3AC8CB → #0E7C86，与 1.x 图标同源）。
   Gdiplus::RectF bg_rc(x, y, s, s);
   Gdiplus::GraphicsPath* bg = RoundedRect(bg_rc, s * 0.236f);
   Gdiplus::LinearGradientBrush grad(
-      bg_rc, Gdiplus::Color(255, 78, 215, 122),
-      Gdiplus::Color(255, 15, 168, 92), 45.0f, false);
+      bg_rc, Gdiplus::Color(255, 58, 200, 203),
+      Gdiplus::Color(255, 14, 124, 134), 45.0f, false);
   g.FillPath(&grad, bg);
   delete bg;
 
-  const Gdiplus::Color pale_rgb(255, 232, 248, 238);
-  const Gdiplus::Color green_rgb(255, 15, 168, 92);
+  const Gdiplus::Color pale_rgb(255, 230, 244, 245);
+  const Gdiplus::Color ink_rgb(255, 14, 124, 134);
   Gdiplus::SolidBrush pale(pale_rgb);
 
   // 后置浅绿文件卡 + 右下气泡尾。
@@ -600,7 +600,7 @@ void DrawMiniIcon(Gdiplus::Graphics& g, const Gdiplus::RectF& rc) {
   g.FillPath(&pale, &back_path);
 
   // 三个绿点：聊天消息的视觉锚点。
-  Gdiplus::SolidBrush ink(green_rgb);
+  Gdiplus::SolidBrush ink(ink_rgb);
   const float dots[3] = {0.609f, 0.718f, 0.827f};
   for (float cx : dots) {
     g.FillEllipse(&ink, box(cx - 0.023f, 0.541f, 0.046f, 0.046f));
@@ -619,7 +619,7 @@ void DrawMiniIcon(Gdiplus::Graphics& g, const Gdiplus::RectF& rc) {
   g.FillPath(&white, &front_path);
 
   // 卡内「文件 + 上传箭头」符号：折线画法，小尺寸下比圆角路径更清楚。
-  Gdiplus::Pen pen(green_rgb, s * 0.020f);
+  Gdiplus::Pen pen(ink_rgb, s * 0.020f);
   pen.SetLineJoin(Gdiplus::LineJoinRound);
   pen.SetLineCap(Gdiplus::LineCapRound, Gdiplus::LineCapRound,
                  Gdiplus::DashCapRound);

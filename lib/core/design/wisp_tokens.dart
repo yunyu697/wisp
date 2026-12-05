@@ -10,8 +10,8 @@ class WispColorsLight {
   static const Color text = Color(0xE0000000);
   static const Color text2 = Color(0xA6000000);
   static const Color line = Color(0xFFF0F0F0);
-  static const Color accent = Color(0xFF0FA85C);
-  static const Color accentSoft = Color(0xFFE7F7EE);
+  static const Color accent = Color(0xFF0E7C86);
+  static const Color accentSoft = Color(0xFFE6F4F5);
   static const Color onAccent = Color(0xFFFFFFFF);
   static const Color success = Color(0xFF52C41A);
   static const Color warn = Color(0xFFFAAD14);
@@ -25,9 +25,9 @@ class WispColorsDark {
   static const Color text = Color(0xD9FFFFFF);
   static const Color text2 = Color(0xA6FFFFFF);
   static const Color line = Color(0xFF303030);
-  static const Color accent = Color(0xFF2BC77E);
-  static const Color accentSoft = Color(0xFF0E2A1C);
-  static const Color onAccent = Color(0xFF06140D);
+  static const Color accent = Color(0xFF3AC8CB);
+  static const Color accentSoft = Color(0xFF08272B);
+  static const Color onAccent = Color(0xFF001417);
   static const Color success = Color(0xFF73D13D);
   static const Color warn = Color(0xFFFFC53D);
   static const Color danger = Color(0xFFFF7875);

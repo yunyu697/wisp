@@ -40,14 +40,14 @@
       "bg": "#F5F5F5", "surface": "#FFFFFF", "surfaceAlt": "#FAFAFA",
       "text": "#E0000000", "text2": "#A6000000", "text3": "#73000000", "text4": "#40000000",
       "line": "#F0F0F0", "border": "#D9D9D9",
-      "accent": "#0FA85C", "accentHover": "#3BBF7D", "accentActive": "#0A7F45", "accentSoft": "#E7F7EE",
+      "accent": "#0E7C86", "accentHover": "#128E99", "accentActive": "#0A6770", "accentSoft": "#E6F4F5",
       "success": "#52C41A", "warn": "#FAAD14", "danger": "#FF4D4F"
     },
     "dark": {
       "bg": "#000000", "surface": "#141414", "surfaceAlt": "#1F1F1F",
       "text": "#D9FFFFFF", "text2": "#A6FFFFFF", "text3": "#73FFFFFF", "text4": "#40FFFFFF",
       "line": "#303030", "border": "#424242",
-      "accent": "#2BC77E", "accentHover": "#4FD896", "accentActive": "#1FA967", "accentSoft": "#0E2A1C",
+      "accent": "#3AC8CB", "accentHover": "#5AD9DC", "accentActive": "#2AB4B9", "accentSoft": "#08272B",
       "success": "#73D13D", "warn": "#FFC53D", "danger": "#FF7875"
     }
   },
@@ -72,7 +72,7 @@
   },
   "motion": { "durations": [100, 200, 300, 400], "curve": "ease-out", "bounce": false },
   "deviations": [
-    { "id": "D1", "what": "primary = #0FA85C instead of #1677FF", "why": "colorPrimary 为可配置 seed，保留品牌绿", "open": false },
+    { "id": "D1", "what": "primary = #0E7C86 instead of #1677FF", "why": "colorPrimary 为可配置 seed，用 1.x 图标青绿（绿色非品牌色，2.4.0 误用已纠正）", "open": false },
     { "id": "D2", "what": "not pixel-copying Ant 4 desktop kit; using Ant 5 radius/neutral scale", "why": "desktop fig is Ant 4 (radius 2), conflicts with refresh goal", "open": true },
     { "id": "D3", "what": "list row 56 instead of menu 40", "why": "two-line content density", "open": true },
     { "id": "D4", "what": "Material switch 44x22 kept", "why": "same geometry as Ant Switch", "open": true }
