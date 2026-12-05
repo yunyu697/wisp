@@ -234,7 +234,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
                   'v${info.latestVersion}',
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
                 ),
@@ -244,7 +244,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
                 '发现新版本',
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: WispColors.teal,
                 ),
               ),

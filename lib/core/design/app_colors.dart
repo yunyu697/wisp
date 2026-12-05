@@ -40,8 +40,13 @@ class WispColors {
     colors: <Color>[Color(0xFF1B8F98), Color(0xFF45C4C6)],
   );
 
-  // ---- 语义色（Ant colorSuccess / colorWarning / colorError）----
-  static const Color success = Color(0xFF52C41A);
+  // ---- 语义色 ----
+  //
+  // 语义绿不照抄 Ant 的 #52C41A：那是配蓝主色的黄绿（色相 ~100°），
+  // 摆在品牌青绿 #0E7C86（~185°）旁边色相差 85°，10px 的在线点会成为
+  // 整屏最跳的一颗颜色——「一个界面两套绿」正是不协调的来源。
+  // 这里取同族绿（~160°），保住「绿=在线/成功」的语义，同时和主色同温。
+  static const Color success = Color(0xFF2BA471);
   static const Color warning = Color(0xFFFAAD14);
   static const Color danger = Color(0xFFFF4D4F);
 
@@ -79,7 +84,7 @@ class WispColors {
   static const Color lightSuccess = success;
   static const Color lightWarn = warning;
   static const Color lightDanger = danger;
-  static const Color darkSuccess = Color(0xFF73D13D);
+  static const Color darkSuccess = Color(0xFF4CC79B);
   static const Color darkWarn = Color(0xFFFFC53D);
   static const Color darkDanger = Color(0xFFFF7875);
 

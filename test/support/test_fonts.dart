@@ -39,6 +39,7 @@ Future<String> loadTestFonts() async {
   final FontLoader sansLoader = FontLoader('WispSans');
   for (final String path in <String>[
     'assets/fonts/WispSans-Regular.ttf',
+    'assets/fonts/WispSans-Medium.ttf',
     'assets/fonts/WispSans-SemiBold.ttf',
   ]) {
     final File file = File(path);

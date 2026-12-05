@@ -45,7 +45,7 @@ def main() -> None:
         handle.write(text)
     print("charset", len(text))
 
-    for weight, name in ((400, "Regular"), (600, "SemiBold")):
+    for weight, name in ((400, "Regular"), (500, "Medium"), (600, "SemiBold")):
         instance = os.path.join(WORK, f"WispSans-{name}-full.ttf")
         subprocess.run(
             [sys.executable, "-m", "fontTools.varLib.instancer", SRC,

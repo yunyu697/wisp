@@ -694,22 +694,8 @@ class _ConversationRowState extends State<ConversationRow> {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Stack(
+              clipBehavior: Clip.none,
               children: <Widget>[
-                // 选中态再给一条 2px 竖向色标：淡底 + 主色字在浅灰列里对比不够，
-                // 一条硬边是整列唯一的竖直线索，隔着两米也能看出选中的是哪一行。
-                if (widget.selected)
-                  Positioned(
-                    left: 0,
-                    top: 12,
-                    bottom: 12,
-                    child: Container(
-                      width: 2,
-                      decoration: BoxDecoration(
-                        color: WispColors.accent(context),
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ),
                 Row(
               children: <Widget>[
                 Stack(
@@ -828,7 +814,7 @@ class _ConversationRowState extends State<ConversationRow> {
                                   color: Colors.white,
                                   fontSize: 10,
                                   height: 1,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
@@ -850,6 +836,23 @@ class _ConversationRowState extends State<ConversationRow> {
                 ),
               ],
                 ),
+                // 选中态的 2px 竖向色标：淡底 + 主色字在浅灰列里对比不够，
+                // 一条硬边是整列唯一的竖直线索。必须画在内容之后、并挪到
+                // 内距里（left: -8）——画在内容之前会被头像方块盖住中间一段，
+                // 只剩上下两截，看着像像素错位而不是选中标记。
+                if (widget.selected)
+                  Positioned(
+                    left: -8,
+                    top: 12,
+                    bottom: 12,
+                    child: Container(
+                      width: 2,
+                      decoration: BoxDecoration(
+                        color: WispColors.accent(context),
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

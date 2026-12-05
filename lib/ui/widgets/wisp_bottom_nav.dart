@@ -369,7 +369,7 @@ class _SiderHeader extends StatelessWidget {
                     Text(
                       '局域网直传',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         height: 1.5,
                         color: WispColors.tertiaryText(context),
                       ),

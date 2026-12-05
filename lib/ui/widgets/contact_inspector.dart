@@ -379,8 +379,8 @@ class ContactInspector extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
                 style: TextStyle(
-                  fontSize: 13,
-                  height: 20 / 13,
+                  fontSize: 14,
+                  height: 20 / 14,
                   color: WispColors.text(context),
                 ),
               ),
