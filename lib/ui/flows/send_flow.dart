@@ -65,7 +65,7 @@ Future<String?> _askPin(BuildContext context, String alias) {
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       backgroundColor: WispColors.surface(dialogContext),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('需要 PIN'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -82,13 +82,13 @@ Future<String?> _askPin(BuildContext context, String alias) {
             keyboardType: TextInputType.number,
             maxLength: 6,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22, letterSpacing: 8, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 20, letterSpacing: 8, fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               counterText: '',
               filled: true,
               fillColor: WispColors.surfaceAlt(dialogContext),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide.none,
               ),
             ),

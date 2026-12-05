@@ -13,7 +13,7 @@ import 'package:wisp/models/transfer.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/send_page.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
-import 'package:wisp/ui/wechat_metrics.dart';
+import 'package:wisp/ui/ant_metrics.dart';
 import 'package:wisp/ui/widgets/contact_inspector.dart';
 import 'package:wisp/ui/widgets/target_row.dart';
 import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
@@ -86,20 +86,20 @@ void main() {
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
 
-    expectSize(tester, find.byType(WispNavRail), WechatMetrics.rail, 900,
+    expectSize(tester, find.byType(WispNavRail), AntMetrics.rail, 900,
         reason: '导航轨');
     expectSize(tester, find.byKey(const ValueKey<String>('messages-list')),
-        WechatMetrics.chatList, 900, reason: '会话列表');
+        AntMetrics.chatList, 900, reason: '会话列表');
     expectSize(tester, find.byType(ContactInspector), 280, 900,
         reason: '资料栏');
     const double headWidth = 1440 -
-        WechatMetrics.rail -
-        WechatMetrics.chatList -
+        AntMetrics.rail -
+        AntMetrics.chatList -
         280;
     expectSize(tester, find.byKey(const ValueKey<String>('chat-head')),
-        headWidth, WechatMetrics.chatHead, reason: '聊天头');
+        headWidth, AntMetrics.chatHead, reason: '聊天头');
     expectSize(tester, find.byKey(const ValueKey<String>('send-button')),
-        WechatMetrics.smallControl, WechatMetrics.smallControl,
+        AntMetrics.smallControl, AntMetrics.smallControl,
         reason: '发送按钮');
     expect(find.byType(WispBottomNav), findsNothing);
   });
@@ -114,21 +114,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expectSize(tester, find.byType(WispBottomNav), 420,
-        WechatMetrics.tabBar, reason: '底栏');
+        AntMetrics.tabBar, reason: '底栏');
     expectSize(tester, find.byKey(const ValueKey<String>('messages-list')),
-        420, 900 - WechatMetrics.tabBar, reason: '单栏列表');
+        420, 900 - AntMetrics.tabBar, reason: '单栏列表');
     expect(find.byType(WispNavRail), findsNothing);
 
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
 
     expectSize(tester, find.byKey(const ValueKey<String>('chat-head')), 420,
-        WechatMetrics.mobileHead, reason: '单栏聊天头');
+        AntMetrics.mobileHead, reason: '单栏聊天头');
     expectSize(tester, find.byKey(const ValueKey<String>('send-button')),
-        WechatMetrics.smallControl, WechatMetrics.smallControl,
+        AntMetrics.smallControl, AntMetrics.smallControl,
         reason: '单栏发送按钮');
     expectSize(tester, find.byType(WispBottomNav), 420,
-        WechatMetrics.tabBar, reason: '聊天时底栏仍在');
+        AntMetrics.tabBar, reason: '聊天时底栏仍在');
   });
 
   testWidgets('900：资料是右侧 320 浮层，可关闭、Esc 可退',
@@ -198,7 +198,7 @@ void main() {
     expect(find.text('客厅的 Mac mini'), findsOneWidget);
   });
 
-  testWidgets('发送是 560 弹层，目标行 52，复用共享 TargetRow',
+  testWidgets('发送是 560 弹层，目标行 48，复用共享 TargetRow',
       (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(1440, 900);
@@ -222,7 +222,7 @@ void main() {
     expect(find.text('内容'), findsOneWidget);
     expect(find.text('发给谁'), findsOneWidget);
     expect(find.byType(TargetRow), findsNWidgets(2));
-    expectSize(tester, find.byType(TargetRow).first, 512, 52,
+    expectSize(tester, find.byType(TargetRow).first, 512, 48,
         reason: '目标行');
   });
 

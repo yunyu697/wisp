@@ -1,0 +1,86 @@
+{
+  "contract": "wisp-ant-visual",
+  "version": "ant-1.0.0",
+  "dpp": "1.9.0",
+  "frozenAt": "2026-12-05",
+  "kits": [
+    {
+      "skin": "Ant Design 5",
+      "id": "ant",
+      "file": "ant/Ant Design Open Source (Community).fig",
+      "bytes": 31152256,
+      "sha256": "4a1d5078a961aaee9f157b698b620f3a0fb9d918d3030c0fbd1206a4da0f094e",
+      "generation": "Ant 4 (radius 2, #1890FF)",
+      "source": "https://ant.design/docs/resources",
+      "usedFor": ["Button/Default·Primary", "Menu/Item·Selected", "Table/Header", "Modal", "Alert", "Card", "Tag", "Tabs"],
+      "valueSource": "antd@5.29.3 (es/theme/themes/seed.js, shared/genFontSizes.js, default|dark/colors.js, menu/style/index.js)"
+    },
+    {
+      "skin": "Ant Design Mobile 5",
+      "id": "ant-mobile",
+      "file": "ant/Ant Design Mobile (Community).fig",
+      "bytes": 2460663,
+      "sha256": "f841ac5ca795a18653a4658c5a58c1675262a51190e6a099db84e0f105129792",
+      "generation": "Ant Design Mobile 5",
+      "source": "https://mobile.ant.design/docs/resources",
+      "usedFor": ["NavBar", "TabBar", "List/Item", "Button", "Input"]
+    }
+  ],
+  "icons": {
+    "family": "Ant Design Icons (Outlined)",
+    "package": "@ant-design/icons-svg@4.6.0",
+    "license": "MIT",
+    "font": "assets/fonts/wisp-icons.ttf",
+    "glyphs": 85,
+    "codePoints": "0xEA01-0xEA55",
+    "dart": "lib/core/design/wisp_icons.dart"
+  },
+  "color": {
+    "light": {
+      "bg": "#F5F5F5", "surface": "#FFFFFF", "surfaceAlt": "#FAFAFA",
+      "text": "#E0000000", "text2": "#A6000000", "text3": "#73000000", "text4": "#40000000",
+      "line": "#F0F0F0", "border": "#D9D9D9",
+      "accent": "#0FA85C", "accentHover": "#3BBF7D", "accentActive": "#0A7F45", "accentSoft": "#E7F7EE",
+      "success": "#52C41A", "warn": "#FAAD14", "danger": "#FF4D4F"
+    },
+    "dark": {
+      "bg": "#000000", "surface": "#141414", "surfaceAlt": "#1F1F1F",
+      "text": "#D9FFFFFF", "text2": "#A6FFFFFF", "text3": "#73FFFFFF", "text4": "#40FFFFFF",
+      "line": "#303030", "border": "#424242",
+      "accent": "#2BC77E", "accentHover": "#4FD896", "accentActive": "#1FA967", "accentSoft": "#0E2A1C",
+      "success": "#73D13D", "warn": "#FFC53D", "danger": "#FF7875"
+    }
+  },
+  "shadow": {
+    "card": "none (1px colorSplit border)",
+    "overlay": ["0 6px 16px rgba(0,0,0,.08)", "0 3px 6px -4px rgba(0,0,0,.12)", "0 9px 28px 8px rgba(0,0,0,.05)"]
+  },
+  "metric": {
+    "sider": 200, "siderCollapsed": 80, "siderAutoExpandAt": 1120,
+    "menuItemHeight": 40, "menuItemRadius": 6, "menuItemMargin": 4, "menuItemPadding": 16,
+    "menuIconSize": 16, "menuIconGap": 10,
+    "controlHeight": 32, "controlHeightSM": 24, "controlHeightLG": 40,
+    "radiusXS": 2, "radiusSM": 4, "radius": 6, "radiusLG": 8, "radiusPill": 999,
+    "row": 56, "listColumn": 280, "inspector": 280,
+    "tabBar": 50, "navBar": 48, "avatar": 40,
+    "spaceUnit": 4, "spaceUnitGap": 8, "spaceMD": 16, "spaceLG": 24
+  },
+  "type": {
+    "steps": [12, 14, 16, 20, 24, 30, 38],
+    "lineHeight": "size + 8",
+    "weights": { "regular": 400, "medium": 500, "semibold": 600 }
+  },
+  "motion": { "durations": [100, 200, 300, 400], "curve": "ease-out", "bounce": false },
+  "deviations": [
+    { "id": "D1", "what": "primary = #0FA85C instead of #1677FF", "why": "colorPrimary 为可配置 seed，保留品牌绿", "open": false },
+    { "id": "D2", "what": "not pixel-copying Ant 4 desktop kit; using Ant 5 radius/neutral scale", "why": "desktop fig is Ant 4 (radius 2), conflicts with refresh goal", "open": true },
+    { "id": "D3", "what": "list row 56 instead of menu 40", "why": "two-line content density", "open": true },
+    { "id": "D4", "what": "Material switch 44x22 kept", "why": "same geometry as Ant Switch", "open": true }
+  ],
+  "acceptance": {
+    "analyze": "0 issue",
+    "tests": 418,
+    "goldens": 25,
+    "kitReady": "6/7 (visionOS unrelated)"
+  }
+}

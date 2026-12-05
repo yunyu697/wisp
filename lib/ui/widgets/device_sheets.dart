@@ -118,7 +118,7 @@ class _ManualConnectSheetState extends State<ManualConnectSheet> {
             const SizedBox(height: 10),
             Text(
               _error!,
-              style: const TextStyle(color: WispColors.danger, fontSize: 13),
+              style: const TextStyle(color: WispColors.danger, fontSize: 12),
             ),
           ],
         ],
@@ -149,7 +149,7 @@ Future<void> showDeviceSheet(BuildContext context, AppState state, WispDevice de
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
               color: WispColors.surface(sheetContext),
               border: Border.all(color: WispColors.line(sheetContext)),
             ),
@@ -224,7 +224,7 @@ class PresenceDot extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label!,
-            style: TextStyle(fontSize: 11.5, color: color, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
           ),
         ],
       ],

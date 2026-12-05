@@ -87,7 +87,7 @@ class EmptyState extends StatelessWidget {
                   maxLines: tight ? 2 : null,
                   overflow: tight ? TextOverflow.ellipsis : null,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 13,
+                        fontSize: 12,
                         height: 1.6,
                         color: WispColors.secondaryText(context)
                             .withValues(alpha: 0.92),

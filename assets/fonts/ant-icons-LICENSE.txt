@@ -1,0 +1,31 @@
+Ant Design Icons — 字形来源说明
+================================
+
+本目录的 `wisp-icons.ttf` 由 `@ant-design/icons-svg@4.6.0`（npm，`outlined` 集）中的
+SVG 路径抽取后，经 svgicons2svgfont + svg2ttf 合成为字体；未改动笔画几何。
+
+- 上游项目：https://github.com/ant-design/ant-design-icons
+- 许可：MIT（见上游 LICENSE，npm 包 license 字段为 MIT）
+- 版权：Copyright (c) Ant Design / Ant Design Icons contributors
+- 覆盖范围：Wisp 界面用到的 85 个字形（84 个 Ant Outlined + 1 个手绘空心圆）
+- 随仓库分发的是字体二进制，不含上游源码；如需重新生成，按 README 的说明重跑脚本。
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

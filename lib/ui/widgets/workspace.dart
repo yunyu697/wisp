@@ -121,7 +121,7 @@ class WispSectionLabel extends StatelessWidget {
             Text(
               trailing!,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 color: WispColors.secondaryText(context).withValues(alpha: 0.8),
               ),
             ),

@@ -40,14 +40,14 @@ class TransferBanner extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
       child: Material(
         color: tint.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: tint.withValues(alpha: 0.18)),
             ),
             child: Row(
@@ -57,7 +57,7 @@ class TransferBanner extends StatelessWidget {
                   height: 32,
                   decoration: BoxDecoration(
                     color: tint.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     outgoing
@@ -82,7 +82,7 @@ class TransferBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 5),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: BorderRadius.circular(4),
                         child: LinearProgressIndicator(
                           value: session.progress.clamp(0.0, 1.0),
                           minHeight: 4,

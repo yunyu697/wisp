@@ -173,7 +173,7 @@ void main() {
     expect(find.text('接收'), findsNothing);
   });
 
-  testWidgets('接收弹层是 460 单卡，接收/拒绝按钮 38',
+  testWidgets('接收弹层是 460 单卡，接收/拒绝按钮 32',
       (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(900, 900);
@@ -197,13 +197,13 @@ void main() {
     expect(find.textContaining('1 个文件'), findsOneWidget);
     expect(
         tester.getRect(find.widgetWithText(FilledButton, '接收')).height,
-        closeTo(38, 1),
+        closeTo(32, 1),
         reason: '接收按钮高度');
     expect(
         tester
             .getRect(find.widgetWithText(OutlinedButton, '拒绝'))
             .height,
-        closeTo(38, 1),
+        closeTo(32, 1),
         reason: '拒绝按钮高度');
   });
 
@@ -247,7 +247,7 @@ void main() {
         reason: '多文件时列表必须可滚');
     expect(
         tester.getRect(find.widgetWithText(FilledButton, '接收')).height,
-        closeTo(38, 1));
+        closeTo(32, 1));
     expect(tester.takeException(), isNull);
   });
 }

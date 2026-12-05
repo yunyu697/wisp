@@ -25,25 +25,21 @@ class TargetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = WispColors.accent(context);
     return Material(
-      color: selected ? accent.withValues(alpha: 0.07) : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
+      // 选中只换 Ant 的 colorPrimaryBg，不加描边：描边会让人以为是输入框。
+      color: selected ? WispColors.selection(context) : Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
-        borderRadius: BorderRadius.circular(10),
-        hoverColor: WispColors.surfaceAlt(context),
+        borderRadius: BorderRadius.circular(8),
+        hoverColor: WispColors.hover(context),
         child: Container(
-          height: 52,
+          height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected
-                  ? accent.withValues(alpha: 0.28)
-                  : Colors.transparent,
-            ),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.transparent),
           ),
           child: Row(
             children: <Widget>[
@@ -70,7 +66,7 @@ class TargetRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: WispColors.secondaryText(context),
                       ),
                     ),

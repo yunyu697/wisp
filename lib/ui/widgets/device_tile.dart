@@ -86,19 +86,19 @@ class DeviceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: WispColors.surface(context),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
         // 桌面右键等价于长按：鼠标用户不该被迫学长按。
         onSecondaryTap: onLongPress,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(8),
         splashColor: WispColors.teal.withValues(alpha: 0.06),
         highlightColor: Colors.transparent,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: WispColors.line(context)),
           ),
           child: Row(

@@ -243,7 +243,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
               Text(
                 '发现新版本',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: WispColors.teal,
                 ),
@@ -431,7 +431,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
               child: DropdownButton<WispUpdateSourceOption>(
                 value: _source,
                 isDense: true,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
                 style: Theme.of(context).textTheme.bodyMedium,
                 items: <DropdownMenuItem<WispUpdateSourceOption>>[
                   for (final WispUpdateSourceOption option

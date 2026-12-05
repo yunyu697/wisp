@@ -82,7 +82,7 @@ class _LaunchViewState extends State<_LaunchView> with SingleTickerProviderState
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(8),
                   child: Image.asset(
                     'assets/icon/wisp_icon_1024.png',
                     width: 96,

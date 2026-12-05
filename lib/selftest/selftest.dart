@@ -806,7 +806,7 @@ class _SelfTestAppState extends State<SelfTestApp> {
       home: Scaffold(
         backgroundColor: const Color(0xFFF7F8FC),
         body: Center(
-          child: Text(_status, style: const TextStyle(fontSize: 18)),
+          child: Text(_status, style: const TextStyle(fontSize: 16)),
         ),
       ),
     );

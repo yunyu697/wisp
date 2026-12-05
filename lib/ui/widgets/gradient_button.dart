@@ -134,10 +134,10 @@ class GhostButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: WispColors.accent(context).withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(8),
         child: Container(
           height: 46,
           width: expand ? double.infinity : null,
@@ -154,7 +154,7 @@ class GhostButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: WispColors.accent(context),
-                  fontSize: 14.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),

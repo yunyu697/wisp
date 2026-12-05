@@ -22,7 +22,7 @@ import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../flows/send_flow.dart';
 import '../responsive.dart';
-import '../wechat_metrics.dart';
+import '../ant_metrics.dart';
 import '../widgets/attachment_bundle.dart';
 import '../widgets/contact_inspector.dart';
 import '../widgets/device_sheets.dart';
@@ -256,7 +256,7 @@ class _ChatPageState extends State<ChatPage> {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         backgroundColor: WispColors.surface(dialogContext),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         title: const Text('发送剪贴板内容？'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -270,7 +270,7 @@ class _ChatPageState extends State<ChatPage> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: WispColors.surfaceAlt(dialogContext),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 text.length <= 240 ? text : '${text.substring(0, 240)}…',
@@ -318,7 +318,7 @@ class _ChatPageState extends State<ChatPage> {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         backgroundColor: WispColors.surface(dialogContext),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         title: const Text('删除这段对话'),
         content: Text('会删掉和 ${conversation.peerAlias} 的全部聊天记录，不影响任何文件。'),
         actions: <Widget>[
@@ -378,7 +378,8 @@ class _ChatPageState extends State<ChatPage> {
       ],
     );
     // 嵌进壳里时外面不再有 Scaffold，补一层 Material，否则输入框拿不到墨水层。
-    final Color chatBg = WispColors.surfaceAlt(context);
+    // 画布用 Ant 的 colorBgLayout（#f5f5f5），让白色消息块真的“浮”在灰底上。
+    final Color chatBg = WispColors.bg(context);
     if (widget.embedded) {
       return Material(color: chatBg, child: body);
     }
@@ -405,8 +406,8 @@ class _ChatPageState extends State<ChatPage> {
         bottom: false,
         child: SizedBox(
           height: isWideLayout(context)
-              ? WechatMetrics.chatHead
-              : WechatMetrics.mobileHead,
+              ? AntMetrics.chatHead
+              : AntMetrics.mobileHead,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(6, 0, 8, 0),
             child: _searching
@@ -447,8 +448,8 @@ class _ChatPageState extends State<ChatPage> {
             icon: const Icon(WispIcons.arrowLeft, size: 20),
             color: WispColors.secondaryText(context),
             constraints: const BoxConstraints.tightFor(
-              width: WechatMetrics.smallControl,
-              height: WechatMetrics.smallControl,
+              width: AntMetrics.smallControl,
+              height: AntMetrics.smallControl,
             ),
             padding: EdgeInsets.zero,
           )
@@ -471,7 +472,7 @@ class _ChatPageState extends State<ChatPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontSize: 17,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
                           ),
@@ -522,7 +523,7 @@ class _ChatPageState extends State<ChatPage> {
       position: PopupMenuPosition.under,
       padding: EdgeInsets.zero,
       color: WispColors.surface(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       itemBuilder: (BuildContext menuContext) => <PopupMenuEntry<String>>[
         if (device != null)
           const PopupMenuItem<String>(
@@ -604,7 +605,7 @@ class _ChatPageState extends State<ChatPage> {
           ),
         TextButton(
           onPressed: _stopSearch,
-          child: const Text('取消', style: TextStyle(fontSize: 13)),
+          child: const Text('取消', style: TextStyle(fontSize: 12)),
         ),
       ],
     );
@@ -819,7 +820,7 @@ class _ChatPageState extends State<ChatPage> {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
               color: WispColors.secondaryText(context),
             ),
@@ -886,15 +887,16 @@ class _ChatPageState extends State<ChatPage> {
                           horizontal: 13, vertical: 10),
                       decoration: BoxDecoration(
                         color: bubbleColor,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: outgoing
+                        borderRadius: BorderRadius.circular(8),
+                        // Ant 的消息块靠 1px 描边分层，不用投影。
+                        border: outgoing
                             ? null
-                            : WispColors.cardShadow(context),
+                            : Border.all(color: WispColors.line(context)),
                       ),
                       child: Text(
                         message.text,
                         style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 14,
                             height: 22 / 15,
                             color: textColor),
                       ),
@@ -928,7 +930,7 @@ class _ChatPageState extends State<ChatPage> {
                     Text(
                       Format.clock(message.time),
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w400,
                             color: WispColors.secondaryText(context)
                                 .withValues(alpha: 0.7),
@@ -942,7 +944,7 @@ class _ChatPageState extends State<ChatPage> {
                           style: Theme.of(context)
                               .textTheme
                               .labelMedium
-                              ?.copyWith(fontSize: 10.5),
+                              ?.copyWith(fontSize: 12),
                         )
                       else if (message.failed)
                         GestureDetector(
@@ -953,7 +955,7 @@ class _ChatPageState extends State<ChatPage> {
                                 .textTheme
                                 .labelMedium
                                 ?.copyWith(
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                   color: WispColors.danger,
                                 ),
                           ),
@@ -972,7 +974,7 @@ class _ChatPageState extends State<ChatPage> {
                           '没有收下来',
                           style:
                               Theme.of(context).textTheme.labelMedium?.copyWith(
-                                    fontSize: 10.5,
+                                    fontSize: 12,
                                     color: WispColors.danger,
                                   ),
                         ),
@@ -990,7 +992,7 @@ class _ChatPageState extends State<ChatPage> {
                   Text(
                     message.error!.trim(),
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          fontSize: 11,
+                          fontSize: 12,
                           height: 1.35,
                           color: WispColors.danger,
                         ),
@@ -1150,7 +1152,7 @@ class _ChatPageState extends State<ChatPage> {
       context: context,
       backgroundColor: WispColors.surface(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
       ),
       builder: (BuildContext sheetContext) => SafeArea(
         child: Column(
@@ -1162,7 +1164,7 @@ class _ChatPageState extends State<ChatPage> {
               height: 4,
               decoration: BoxDecoration(
                 color: WispColors.line(sheetContext),
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
             const SizedBox(height: 6),
@@ -1201,7 +1203,7 @@ class _ChatPageState extends State<ChatPage> {
       context: context,
       backgroundColor: WispColors.surface(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
       ),
       builder: (BuildContext sheetContext) => SafeArea(
         child: ConstrainedBox(
@@ -1385,15 +1387,15 @@ class _ChatPageState extends State<ChatPage> {
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 11),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(8),
                             borderSide: BorderSide.none,
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(8),
                             borderSide: BorderSide.none,
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(8),
                             borderSide: BorderSide.none,
                           ),
                         ),
@@ -1412,24 +1414,27 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Widget _sendButton(BuildContext context, bool enabled) {
-    return GestureDetector(
-      onTap: enabled ? _send : null,
-      child: Container(
-        key: const ValueKey<String>('send-button'),
-        width: WechatMetrics.smallControl,
-        height: WechatMetrics.smallControl,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: enabled
-              ? WispColors.accent(context)
-              : WispColors.surfaceAlt(context),
-          boxShadow: enabled ? WispColors.cardShadow(context) : null,
-        ),
-        // 单一图标家族：实心底上直接用白色线性图标，禁用态只降不透明度。
-        child: Icon(
-          WispIcons.paperPlaneTilt,
-          size: 18,
-          color: Colors.white.withValues(alpha: enabled ? 1 : 0.38),
+    return Tooltip(
+      message: '发送',
+      child: Material(
+        color: enabled ? WispColors.accent(context) : WispColors.hover(context),
+        borderRadius: BorderRadius.circular(6),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: enabled ? _send : null,
+          child: SizedBox(
+            key: const ValueKey<String>('send-button'),
+            // Ant 主按钮是 32 高的方角块（r6），不是圆形悬浮球。
+            width: AntMetrics.smallControl,
+            height: AntMetrics.smallControl,
+            child: Icon(
+              WispIcons.paperPlaneTilt,
+              size: 16,
+              color: enabled
+                  ? WispColors.onAccent(context)
+                  : WispColors.quaternaryText(context),
+            ),
+          ),
         ),
       ),
     );
@@ -1445,11 +1450,11 @@ class _HeaderActionBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: WechatMetrics.smallControl,
-      height: WechatMetrics.smallControl,
+      width: AntMetrics.smallControl,
+      height: AntMetrics.smallControl,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Icon(icon, size: 19, color: WispColors.secondaryText(context)),
     );
@@ -1490,7 +1495,7 @@ class _HeaderActionState extends State<_HeaderAction> {
               color: _hover
                   ? WispColors.surfaceAlt(context)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: _HeaderActionBox(icon: widget.icon),
           ),
@@ -1534,7 +1539,7 @@ class _MessageActionDotState extends State<_MessageActionDot> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: _hover ? WispColors.hover(context) : Colors.transparent,
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Icon(
               WispIcons.dotsThree,
@@ -1569,7 +1574,7 @@ class _TrustPill extends StatelessWidget {
           Text(
             '免确认接收',
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
               color: accent,
             ),
@@ -1634,7 +1639,7 @@ class _TrustToggleState extends State<_TrustToggle> {
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall
-                    ?.copyWith(fontSize: 10.5),
+                    ?.copyWith(fontSize: 12),
               ),
             ],
           ),

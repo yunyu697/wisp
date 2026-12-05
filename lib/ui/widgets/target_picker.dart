@@ -65,7 +65,7 @@ class _TargetPickerSheet extends StatelessWidget {
                   child: Text(
                     title,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.2,
                       color: WispColors.text(context),

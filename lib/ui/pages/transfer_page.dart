@@ -159,7 +159,7 @@ class _PeerHeader extends StatelessWidget {
         Text(
           session.peerAlias,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
             color: WispColors.text(context),
@@ -302,7 +302,7 @@ class _FileRow extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(
               color: tint.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(FileKind.iconFor(file.name), size: 18, color: tint),
           ),

@@ -170,7 +170,7 @@ class _HomeShellState extends State<HomeShell> {
       barrierColor: Colors.black.withValues(alpha: 0.28),
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
       ),
       builder: (BuildContext sheetContext) => _IncomingSheet(request: request),
     );
@@ -297,7 +297,7 @@ class _IncomingSheet extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: WispColors.text(context),
                         ),
@@ -361,7 +361,7 @@ class _IncomingSheet extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 13.5,
+                                  fontSize: 14,
                                   color: WispColors.text(context),
                                 ),
                               ),
@@ -385,7 +385,7 @@ class _IncomingSheet extends StatelessWidget {
                       state.rejectIncoming();
                     },
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 38),
+                      minimumSize: const Size(0, 32),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       foregroundColor: WispColors.secondaryText(context),
                       side: BorderSide(color: WispColors.line(context)),
@@ -401,7 +401,7 @@ class _IncomingSheet extends StatelessWidget {
                       state.acceptIncoming();
                     },
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 38),
+                      minimumSize: const Size(0, 32),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     child: const Text('接收'),

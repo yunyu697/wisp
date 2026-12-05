@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// 中文和图标都会渲染成方块，所以这里显式把系统字体灌进去。
 /// 找不到中文字体时退回 Roboto，图标则退回 Flutter 自带的那份。
 Future<String> loadTestFonts() async {
-  // 图标字体：仓库自带的 Lucide（WispIcons），不灌就会渲染成方块。
-  final File iconFile = File('assets/fonts/lucide.ttf');
+  // 图标字体：仓库自带的 Ant Design Icons 子集（WispIcons），不灌就是方块。
+  final File iconFile = File('assets/fonts/wisp-icons.ttf');
   if (await iconFile.exists()) {
     final Uint8List iconBytes = await iconFile.readAsBytes();
     final FontLoader iconLoader = FontLoader('WispIcons')

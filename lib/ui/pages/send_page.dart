@@ -97,7 +97,7 @@ class _SendPageState extends State<SendPage> {
                 autofocus: true,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(8),
                     boxShadow: <BoxShadow>[
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.16),
@@ -111,7 +111,7 @@ class _SendPageState extends State<SendPage> {
                     color: WispColors.surface(context),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(8),
                       side: BorderSide(color: WispColors.line(context)),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -150,7 +150,7 @@ class _SendPageState extends State<SendPage> {
             child: Text(
               '发送',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
                 color: WispColors.text(context),
@@ -251,16 +251,24 @@ class _SendPageState extends State<SendPage> {
                     HapticFeedback.selectionClick();
                     setState(() => _targetKey = device.key);
                   },
-                  trailing: Icon(
-                    selected
-                        ? WispIcons.checkCircle
-                        : WispIcons.circle,
-                    size: 19,
-                    color: selected
-                        ? WispColors.accent(context)
-                        : WispColors.secondaryText(context)
-                            .withValues(alpha: 0.5),
-                  ),
+                  // Ant Radio：未选中是 16 的空心圈（1px #d9d9d9），
+                  // 选中才是主色实心勾；不用图标字体画圆圈，避免描边粗细随字号漂。
+                  trailing: selected
+                      ? Icon(
+                          WispIcons.checkCircle,
+                          size: 16,
+                          color: WispColors.accent(context),
+                        )
+                      : Container(
+                          width: 16,
+                          height: 16,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: WispColors.border(context),
+                            ),
+                          ),
+                        ),
                 );
               },
             ),
@@ -279,7 +287,7 @@ class _SendPageState extends State<SendPage> {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: const Text('手动输入 IP',
-                style: TextStyle(fontSize: 12.5)),
+                style: TextStyle(fontSize: 12)),
           ),
         ),
       ],
@@ -312,7 +320,7 @@ class _SendPageState extends State<SendPage> {
           TextButton(
             onPressed: () => Navigator.of(context).maybePop(),
             style: TextButton.styleFrom(
-              minimumSize: const Size(0, 38),
+              minimumSize: const Size(0, 32),
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
             child: const Text('取消'),
@@ -355,13 +363,13 @@ class _AddContent extends StatelessWidget {
       children: <Widget>[
         Material(
           color: WispColors.surfaceAlt(context),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           child: InkWell(
             onTap: busy ? null : onFiles,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             child: Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: WispColors.line(context)),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -372,7 +380,7 @@ class _AddContent extends StatelessWidget {
                     height: 38,
                     decoration: BoxDecoration(
                       color: WispColors.accentSoft(context),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(WispIcons.plus,
                         size: 20, color: WispColors.accent(context)),
@@ -442,15 +450,15 @@ class _PickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: WispColors.surface(context),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         hoverColor: WispColors.surfaceAlt(context),
         child: Container(
           height: 42,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: WispColors.line(context)),
           ),
           child: Row(
@@ -461,7 +469,7 @@ class _PickAction extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: WispColors.secondaryText(context),
                 ),
@@ -488,10 +496,10 @@ class _SheetClose extends StatelessWidget {
       height: 34,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           hoverColor: WispColors.surfaceAlt(context),
           child: Tooltip(
             message: '关闭发送',
@@ -529,7 +537,7 @@ class _DraftList extends StatelessWidget {
           Divider(height: 1, color: WispColors.line(context)),
           InkWell(
             onTap: onAdd,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Row(
@@ -553,7 +561,7 @@ class _DraftList extends StatelessWidget {
                       minimumSize: const Size(0, 32),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    child: const Text('清空', style: TextStyle(fontSize: 13)),
+                    child: const Text('清空', style: TextStyle(fontSize: 12)),
                   ),
                 ],
               ),
@@ -583,7 +591,7 @@ class _DraftRow extends StatelessWidget {
             height: 38,
             decoration: BoxDecoration(
               color: tint.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(FileKind.iconFor(file.name), size: 19, color: tint),
           ),
@@ -634,7 +642,7 @@ class _TextSheetState extends State<_TextSheet> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: WispColors.surface(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('发送文字'),
       content: TextField(
         controller: _controller,
@@ -646,7 +654,7 @@ class _TextSheetState extends State<_TextSheet> {
           filled: true,
           fillColor: WispColors.surfaceAlt(context),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide.none,
           ),
         ),

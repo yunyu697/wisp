@@ -168,6 +168,11 @@ void main() {
   test('浅色/深色主题都能构建', () {
     expect(WispTheme.light().brightness, Brightness.light);
     expect(WispTheme.dark().brightness, Brightness.dark);
-    expect(WispTheme.light().textTheme.displayLarge?.fontSize, 34);
+    // Ant 字号阶梯顶格是 38（genFontSizes(14) 的末项），行高 46/38。
+    expect(WispTheme.light().textTheme.displayLarge?.fontSize, 38);
+    expect(
+      WispTheme.light().filledButtonTheme.style?.minimumSize?.resolve(<WidgetState>{}),
+      const Size(0, 32),
+    );
   });
 }

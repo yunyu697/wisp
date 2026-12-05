@@ -3,17 +3,20 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// 全局主题。排版、圆角、间距按合同（DPP-1.0 / Apple HIG）：
-/// 标题 22/28·700、小标题 17/24·600、正文 14/20·400、辅助 12.5/18、
-/// 标签 12/16·600；圆角 8 / 12 / 18 / 999。
+/// 全局主题 —— Ant Design 5 的令牌口径。
+///
+/// 字号阶梯不是手挑的，按 `genFontSizes(14)` 的等比数列取：
+/// 12 / 14 / 16 / 20 / 24 / 30 / 38，行高按 `(size + 8) / size`；
+/// 圆角 base 6（sm 4 / lg 8），控件高度 32（sm 24 / lg 40），
+/// 间距走 4 的倍数（4 / 8 / 16 / 24）。按钮字重回到 400——Ant 的主按钮
+/// 是常规字重，只有标题用 600。
 class WispTheme {
   const WispTheme._();
 
   /// 字体回退链。系统装了第一个就用第一个——中文最终落到「微软雅黑」/「苹方」。
   ///
   /// 这份列表必须跟着每个 TextStyle 一起走：只要有一处样式**只**设了
-  /// fontFamily 却没带 fallback，那处文字就会掉回系统默认字体，
-  /// 英文数字的字形和其它地方明显不同（这正是操作提示曾经"字体不一致"的原因）。
+  /// fontFamily 却没带 fallback，那处文字就会掉回系统默认字体。
   static const List<String> kFontFallback = <String>[
     'SF Pro Text',
     'SF Pro Display',
@@ -25,6 +28,23 @@ class WispTheme {
     'Inter',
   ];
 
+  // ---- Ant 尺寸令牌（组件里直接引用，避免各处再写魔法数）----
+  static const double radiusXS = 2;
+  static const double radiusSM = 4;
+  static const double radius = 6;
+  static const double radiusLG = 8;
+  static const double controlHeightSM = 24;
+  static const double controlHeight = 32;
+  static const double controlHeightLG = 40;
+  static const double fontSizeSM = 12;
+  static const double fontSize = 14;
+  static const double fontSizeLG = 16;
+  static const double fontSizeXL = 20;
+  static const double paddingXS = 4;
+  static const double paddingSM = 8;
+  static const double padding = 16;
+  static const double paddingLG = 24;
+
   static ThemeData light({String? fontFamily}) => _build(Brightness.light, fontFamily);
   static ThemeData dark({String? fontFamily}) => _build(Brightness.dark, fontFamily);
 
@@ -34,8 +54,8 @@ class WispTheme {
       seedColor: WispColors.teal,
       brightness: brightness,
     ).copyWith(
-      primary: isDark ? const Color(0xFF3DDC84) : const Color(0xFF0FA85C),
-      onPrimary: isDark ? const Color(0xFF063018) : Colors.white,
+      primary: isDark ? WispColors.tealDark : WispColors.teal,
+      onPrimary: isDark ? const Color(0xFF06170F) : Colors.white,
       secondary: WispColors.tealLight,
       surface: isDark ? WispColors.darkSurface : WispColors.lightSurface,
       onSurface: isDark ? WispColors.darkText : WispColors.lightText,
@@ -43,6 +63,7 @@ class WispTheme {
           isDark ? WispColors.darkTextSecondary : WispColors.lightTextSecondary,
       surfaceContainerHighest:
           isDark ? WispColors.darkSurfaceAlt : WispColors.lightSurfaceAlt,
+      outline: isDark ? WispColors.darkBorder : WispColors.lightBorder,
       outlineVariant: isDark ? WispColors.darkLine : WispColors.lightLine,
       error: isDark ? WispColors.darkDanger : WispColors.lightDanger,
     );
@@ -53,15 +74,14 @@ class WispTheme {
     final Color bg = isDark ? WispColors.darkBg : WispColors.lightBg;
     final Color surface =
         isDark ? WispColors.darkSurface : WispColors.lightSurface;
-    final Color surfaceAlt =
-        isDark ? WispColors.darkSurfaceAlt : WispColors.lightSurfaceAlt;
     final Color line = isDark ? WispColors.darkLine : WispColors.lightLine;
-    final Color accent = isDark ? const Color(0xFF3DDC84) : WispColors.teal;
+    final Color border = isDark ? WispColors.darkBorder : WispColors.lightBorder;
+    final Color accent = isDark ? WispColors.tealDark : WispColors.teal;
 
-    TextStyle t(double size, FontWeight w, {double height = 1.25, double? spacing}) => TextStyle(
+    TextStyle t(double size, FontWeight w, {double? height, double? spacing}) => TextStyle(
           fontSize: size,
           fontWeight: w,
-          height: height,
+          height: height ?? (size + 8) / size,
           letterSpacing: spacing,
           color: text,
           fontFamily: fontFamily,
@@ -76,37 +96,34 @@ class WispTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: bg,
       canvasColor: bg,
-      splashFactory: InkRipple.splashFactory,
+      splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamily != null ? null : kFontFallback,
-      // 行高按合同换算成倍数：22/28=1.27，17/24=1.41，14/20=1.43，12.5/18=1.44，12/16=1.33。
       textTheme: TextTheme(
-        displayLarge: t(34, FontWeight.w700, height: 1.15, spacing: -0.8),
-        displayMedium: t(28, FontWeight.w700, height: 1.18, spacing: -0.6),
-        headlineMedium: t(18, FontWeight.w600, height: 1.35, spacing: -0.2),
-        headlineSmall: t(18, FontWeight.w600, height: 1.35),
-        titleLarge: t(20, FontWeight.w600, height: 1.3, spacing: -0.3),
-        titleMedium: t(15.5, FontWeight.w600, height: 1.35, spacing: -0.15),
-        bodyLarge: t(15, FontWeight.w400, height: 1.5),
-        bodyMedium: t(14.5, FontWeight.w400, height: 1.5),
-        bodySmall: t(13, FontWeight.w400, height: 1.5),
-        labelLarge: t(14, FontWeight.w600, height: 1.43),
+        displayLarge: t(38, FontWeight.w600, height: 46 / 38),
+        displayMedium: t(30, FontWeight.w600, height: 38 / 30),
+        headlineMedium: t(24, FontWeight.w600, height: 32 / 24),
+        headlineSmall: t(20, FontWeight.w600, height: 28 / 20),
+        titleLarge: t(20, FontWeight.w600, height: 28 / 20),
+        titleMedium: t(16, FontWeight.w600, height: 24 / 16),
+        bodyLarge: t(16, FontWeight.w400, height: 24 / 16),
+        bodyMedium: t(14, FontWeight.w400, height: 22 / 14),
+        bodySmall: t(12, FontWeight.w400, height: 20 / 12),
+        labelLarge: t(14, FontWeight.w500, height: 22 / 14),
       ).apply(
         bodyColor: text,
         displayColor: text,
       ).copyWith(
-        bodySmall: t(13, FontWeight.w400, height: 1.5)
-            .copyWith(color: secondary),
-        labelMedium: t(12.5, FontWeight.w500, height: 1.33)
-            .copyWith(color: secondary),
+        bodySmall: t(12, FontWeight.w400, height: 20 / 12).copyWith(color: secondary),
+        labelMedium: t(12, FontWeight.w500, height: 20 / 12).copyWith(color: secondary),
       ),
       dividerTheme: DividerThemeData(
-        color: line.withValues(alpha: 0.85),
+        color: line,
         thickness: 1,
         space: 1,
       ),
-      iconTheme: IconThemeData(color: secondary, size: 20),
+      iconTheme: IconThemeData(color: secondary, size: fontSizeLG),
       appBarTheme: AppBarTheme(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
@@ -114,125 +131,128 @@ class WispTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: t(16, FontWeight.w600),
-        iconTheme: IconThemeData(color: text, size: 20),
+        iconTheme: IconThemeData(color: text, size: fontSizeLG),
       ),
+      // Ant Input：32 高、6 圆角、1px #d9d9d9 描边、白底；聚焦时描边转主色
+      // 并补一层 2px 主色 10% 的外扩（antd 的 activeShadow）。
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surfaceAlt,
+        fillColor: surface,
         isDense: true,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        hintStyle: t(12.5, FontWeight.w400).copyWith(color: secondary),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        hintStyle: t(14, FontWeight.w400).copyWith(
+          color: isDark ? Colors.white.withValues(alpha: 0.3) : Colors.black.withValues(alpha: 0.25),
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: accent.withValues(alpha: 0.55)),
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: BorderSide(color: accent),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radius),
+          borderSide: BorderSide(color: scheme.error),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 38),
+          minimumSize: const Size(0, controlHeight),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 15),
           backgroundColor: accent,
-          foregroundColor: isDark ? const Color(0xFF063018) : Colors.white,
+          foregroundColor: isDark ? const Color(0xFF06170F) : Colors.white,
+          disabledBackgroundColor: isDark ? const Color(0xFF2A2A2A) : Colors.black.withValues(alpha: 0.04),
+          disabledForegroundColor: Colors.black.withValues(alpha: 0.25),
           elevation: 0,
-          textStyle: t(13, FontWeight.w600),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          textStyle: t(14, FontWeight.w400),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 38),
+          minimumSize: const Size(0, controlHeight),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 15),
           foregroundColor: text,
-          side: BorderSide(color: line),
-          textStyle: t(13, FontWeight.w600),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          backgroundColor: surface,
+          side: BorderSide(color: border),
+          textStyle: t(14, FontWeight.w400),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(0, 34),
+          minimumSize: const Size(0, controlHeight),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           foregroundColor: accent,
-          textStyle: t(13, FontWeight.w600),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          textStyle: t(14, FontWeight.w400),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
         ),
       ),
+      // Ant message：深色胶囊换成 8 圆角的深底条，字 14。
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isDark ? WispColors.darkSurfaceAlt : WispColors.lightText,
-        contentTextStyle: t(14, FontWeight.w500).copyWith(
+        backgroundColor: isDark ? WispColors.darkSurfaceAlt : text,
+        contentTextStyle: t(14, FontWeight.w400).copyWith(
           color: isDark ? WispColors.darkText : Colors.white,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLG)),
         insetPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       ),
-      // 悬停提示（"重新扫描"「手动连接」这类）默认用 bodySmall 的灰色前景，
-      // 放在深色气泡上几乎看不清，而且字体也不跟全局走，这里统一掉。
+      // Ant Tooltip：rgba(0,0,0,0.85) 底、6 圆角、12 字。
       tooltipTheme: TooltipThemeData(
-        waitDuration: const Duration(milliseconds: 450),
+        waitDuration: const Duration(milliseconds: 400),
         decoration: BoxDecoration(
-          color: isDark ? WispColors.darkSurfaceAlt : WispColors.lightText,
-          borderRadius: BorderRadius.circular(8),
+          color: isDark ? WispColors.darkSurfaceAlt : Colors.black.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(radius),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        textStyle: t(12.5, FontWeight.w500, height: 1.3).copyWith(
-          color: isDark ? WispColors.darkText : Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        textStyle: t(12, FontWeight.w400, height: 20 / 12).copyWith(
+          color: Colors.white,
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: isDark ? WispColors.darkSurface : WispColors.lightSurface,
+        backgroundColor: isDark ? WispColors.darkSurfaceAlt : surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(radiusLG)),
         ),
         showDragHandle: true,
-        dragHandleColor: isDark ? WispColors.darkLine : WispColors.lightLine,
+        dragHandleColor: border,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
           if (states.contains(WidgetState.selected)) return Colors.white;
-          return isDark ? const Color(0xFF6E7A78) : Colors.white;
+          return isDark ? const Color(0xFF6E6E6E) : Colors.white;
         }),
         trackColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-          if (states.contains(WidgetState.selected)) return scheme.primary;
-          return isDark ? WispColors.darkSurfaceAlt : const Color(0xFFDEDBD2);
+          if (states.contains(WidgetState.selected)) return accent;
+          return isDark ? const Color(0xFF303030) : Colors.black.withValues(alpha: 0.25);
         }),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
+      // Ant Card：8 圆角、1px #f0f0f0、无投影、内距 24（紧凑档 16）。
       cardTheme: CardThemeData(
-        color: surface,
+        color: isDark ? WispColors.darkSurface : surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: line),
+          borderRadius: BorderRadius.circular(radiusLG),
+          side: BorderSide(color: isDark ? WispColors.darkLine : line),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: surface,
+        backgroundColor: isDark ? WispColors.darkSurfaceAlt : surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLG)),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: <TargetPlatform, PageTransitionsBuilder>{
@@ -245,4 +265,15 @@ class WispTheme {
       ),
     );
   }
+}
+
+/// Ant 的动效时长：fast 0.1s / mid 0.2s / slow 0.3s，缓动 ease-out。
+class WispMotion {
+  const WispMotion._();
+
+  static const Duration fast = Duration(milliseconds: 100);
+  static const Duration mid = Duration(milliseconds: 200);
+  static const Duration slow = Duration(milliseconds: 300);
+  static const Curve easeOut = Cubic(0.215, 0.61, 0.355, 1);
+  static const Curve easeInOut = Cubic(0.645, 0.045, 0.355, 1);
 }

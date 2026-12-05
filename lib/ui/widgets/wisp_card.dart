@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
 
-/// 通用卡片：靠 1px 描边 + 极浅阴影分层，而不是重投影。
+/// 通用卡片：Ant Card 口径 —— 8 圆角、1px 描边、没有投影。
 class WispCard extends StatelessWidget {
   const WispCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
-    this.radius = 24,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 8,
     this.onTap,
     this.onSecondaryTap,
     this.color,
@@ -28,8 +28,7 @@ class WispCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final BorderRadius r = BorderRadius.circular(radius);
+   final BorderRadius r = BorderRadius.circular(radius);
     return Material(
       color: color ?? WispColors.surface(context),
       borderRadius: r,
@@ -44,15 +43,6 @@ class WispCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: r,
             border: border ? Border.all(color: WispColors.line(context)) : null,
-            boxShadow: isDark
-                ? null
-                : <BoxShadow>[
-                    BoxShadow(
-                      color: const Color(0xFF10201F).withValues(alpha: 0.04),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
           ),
           child: child,
         ),

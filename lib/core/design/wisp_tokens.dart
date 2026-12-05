@@ -1,46 +1,52 @@
-// GENERATED from design/design-contract.json — 不要手改。
-// contract v1.0.0 / DPP-1.0 v1.2.1 / frozen 2026-12-02
+// GENERATED from design/ant-contract.json — 不要手改。
+// contract ant-1.0.0 / DPP-1.0 v1.9.0 / frozen 2026-12-05
+// 视觉层权威文件：design/ANT-DESIGN-CONTRACT.md
 import 'dart:ui' show Color;
 
 class WispColorsLight {
-  static const Color bg = Color(0xFFF7F6F2);
+  static const Color bg = Color(0xFFF5F5F5);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surface2 = Color(0xFFEDEBE4);
-  static const Color text = Color(0xFF17191A);
-  static const Color text2 = Color(0xFF6B7170);
-  static const Color line = Color(0xFFE5E2DA);
-  static const Color accent = Color(0xFF0E7C86);
+  static const Color surface2 = Color(0xFFFAFAFA);
+  static const Color text = Color(0xE0000000);
+  static const Color text2 = Color(0xA6000000);
+  static const Color line = Color(0xFFF0F0F0);
+  static const Color accent = Color(0xFF0FA85C);
+  static const Color accentSoft = Color(0xFFE7F7EE);
   static const Color onAccent = Color(0xFFFFFFFF);
-  static const Color success = Color(0xFF2E9E52);
-  static const Color warn = Color(0xFFB26A00);
-  static const Color danger = Color(0xFFC7362C);
+  static const Color success = Color(0xFF52C41A);
+  static const Color warn = Color(0xFFFAAD14);
+  static const Color danger = Color(0xFFFF4D4F);
 }
 
 class WispColorsDark {
-  static const Color bg = Color(0xFF0A0F10);
-  static const Color surface = Color(0xFF111A1B);
-  static const Color surface2 = Color(0xFF192526);
-  static const Color text = Color(0xFFF0F5F5);
-  static const Color text2 = Color(0xFF93A5A6);
-  static const Color line = Color(0xFF233032);
-  static const Color accent = Color(0xFF4FD3D2);
-  static const Color onAccent = Color(0xFF062022);
-  static const Color success = Color(0xFF4ED27A);
-  static const Color warn = Color(0xFFFFB340);
-  static const Color danger = Color(0xFFFF6B61);
+  static const Color bg = Color(0xFF000000);
+  static const Color surface = Color(0xFF141414);
+  static const Color surface2 = Color(0xFF1F1F1F);
+  static const Color text = Color(0xD9FFFFFF);
+  static const Color text2 = Color(0xA6FFFFFF);
+  static const Color line = Color(0xFF303030);
+  static const Color accent = Color(0xFF2BC77E);
+  static const Color accentSoft = Color(0xFF0E2A1C);
+  static const Color onAccent = Color(0xFF06140D);
+  static const Color success = Color(0xFF73D13D);
+  static const Color warn = Color(0xFFFFC53D);
+  static const Color danger = Color(0xFFFF7875);
 }
 
 class WispMetrics {
-  static const double rail = 72;
-  static const double list = 320;
+  static const double rail = 200;
+  static const double railCollapsed = 80;
+  static const double railAutoExpandAt = 1120;
+  static const double list = 280;
   static const double inspector = 280;
   static const double chatMin = 480;
   static const double row = 56;
-  static const double rowCompact = 44;
+  static const double rowCompact = 40;
   static const double head = 56;
-  static const double radiusControl = 8;
-  static const double radiusCard = 12;
-  static const double radiusSheet = 18;
+  static const double control = 32;
+  static const double radiusControl = 6;
+  static const double radiusCard = 8;
+  static const double radiusSheet = 8;
   static const double radiusPill = 999;
   static const double spaceInline = 4;
   static const double spaceControl = 8;
@@ -50,26 +56,29 @@ class WispMetrics {
   static const double spacePage = 32;
   static const double breakpointThreeColumn = 1200;
   static const double breakpointTwoColumn = 900;
-  static const double tabbarHeight = 56;
+  static const double tabbarHeight = 50;
 }
 
 class WispType {
-  static const double titleSize = 22;
-  static const int titleWeight = 700;
-  static const double titleHeight = 28;
-  static const double headingSize = 17;
+  static const double displaySize = 38;
+  static const int displayWeight = 600;
+  static const double displayHeight = 46;
+  static const double titleSize = 30;
+  static const int titleWeight = 600;
+  static const double titleHeight = 38;
+  static const double headingSize = 20;
   static const int headingWeight = 600;
-  static const double headingHeight = 24;
+  static const double headingHeight = 28;
   static const double bodySize = 14;
   static const int bodyWeight = 400;
-  static const double bodyHeight = 20;
+  static const double bodyHeight = 22;
   static const double bodyStrongSize = 14;
-  static const int bodyStrongWeight = 600;
-  static const double bodyStrongHeight = 20;
-  static const double smallSize = 12.5;
+  static const int bodyStrongWeight = 500;
+  static const double bodyStrongHeight = 22;
+  static const double smallSize = 12;
   static const int smallWeight = 400;
-  static const double smallHeight = 18;
+  static const double smallHeight = 20;
   static const double labelSize = 12;
-  static const int labelWeight = 600;
-  static const double labelHeight = 16;
+  static const int labelWeight = 500;
+  static const double labelHeight = 20;
 }

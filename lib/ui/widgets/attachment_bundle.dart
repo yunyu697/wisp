@@ -49,7 +49,7 @@ class AttachmentBundle extends StatelessWidget {
       decoration: BoxDecoration(
         color: WispColors.surface(context),
         border: Border.all(color: WispColors.line(context)),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         boxShadow: WispColors.cardShadow(context),
       ),
       clipBehavior: Clip.antiAlias,
@@ -80,14 +80,14 @@ class AttachmentBundle extends StatelessWidget {
                     attachment.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: 12),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   Format.bytes(attachment.size),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: WispColors.secondaryText(context),
                   ),
                 ),
@@ -107,7 +107,7 @@ class AttachmentBundle extends StatelessWidget {
       decoration: BoxDecoration(
         color: WispColors.surface(context),
         border: Border.all(color: WispColors.line(context)),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         boxShadow: WispColors.cardShadow(context),
       ),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
@@ -129,13 +129,13 @@ class AttachmentBundle extends StatelessWidget {
                       Text(
                         '共 ${attachments.length} 个文件',
                         style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w500),
+                            fontSize: 12, fontWeight: FontWeight.w500),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '合计 ${Format.bytes(total)}',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: WispColors.secondaryText(context),
                         ),
                       ),
@@ -158,14 +158,14 @@ class AttachmentBundle extends StatelessWidget {
                           a.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5),
+                          style: const TextStyle(fontSize: 12),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         Format.bytes(a.size),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: WispColors.secondaryText(context),
                         ),
                       ),
@@ -180,7 +180,7 @@ class AttachmentBundle extends StatelessWidget {
                 child: Text(
                   expanded ? '手动展开后保持，不会被新消息收起' : '已折叠 · 进入会话默认状态',
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 12,
                     color: WispColors.secondaryText(context).withValues(alpha: 0.8),
                   ),
                 ),
@@ -190,7 +190,7 @@ class AttachmentBundle extends StatelessWidget {
                 icon: Icon(expanded ? WispIcons.caretUp : WispIcons.caretDown,
                     size: 16),
                 label: Text(expanded ? '收起' : '展开 ${attachments.length} 项',
-                    style: const TextStyle(fontSize: 11.5)),
+                    style: const TextStyle(fontSize: 12)),
                 style: TextButton.styleFrom(
                   foregroundColor: WispColors.accent(context),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -218,7 +218,7 @@ class AttachmentBundle extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: WispColors.surfaceAlt(context),
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: image
             ? Image.file(
@@ -307,7 +307,7 @@ class AttachmentBundle extends StatelessWidget {
         child: GestureDetector(
           onTap: () => Navigator.of(dialogContext).pop(),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             child: Image.file(
               File(attachment.path),
               fit: BoxFit.contain,

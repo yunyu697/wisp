@@ -8,7 +8,7 @@ import '../../core/utils/format.dart';
 import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
-import '../wechat_metrics.dart';
+import '../ant_metrics.dart';
 import '../widgets/empty_state.dart';
 
 /// 文件页，按微信 PC 的「文件传输助手」列表重做：
@@ -50,7 +50,7 @@ class _HistoryPageState extends State<HistoryPage> {
         .length;
     final int incoming = records.length - outgoing;
     final bool wide = isWideLayout(context);
-    final double head = wide ? WechatMetrics.listHead : WechatMetrics.mobileHead;
+    final double head = wide ? AntMetrics.listHead : AntMetrics.mobileHead;
 
     final String subtitle = records.isEmpty
         ? '还没有传输记录'
@@ -78,7 +78,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 Text(
                   '文件',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
                     color: WispColors.text(context),
@@ -91,7 +91,7 @@ class _HistoryPageState extends State<HistoryPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       color: WispColors.secondaryText(context),
                     ),
                   ),
@@ -122,12 +122,13 @@ class _HistoryPageState extends State<HistoryPage> {
             alignment: Alignment.centerLeft,
             child: SizedBox(
               width: wide ? 296 : double.infinity,
-              height: 36,
+              height: 32,
               child: Container(
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
-                  color: WispColors.surfaceAlt(context),
-                  borderRadius: BorderRadius.circular(10),
+                  // Ant Segmented：容器是 4% 灰底，选中项才是白块。
+                  color: WispColors.hover(context),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
                   children: <Widget>[
@@ -178,16 +179,24 @@ class _HistoryPageState extends State<HistoryPage> {
       label: '只看$label',
       child: Material(
         color: selected ? WispColors.surface(context) : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(4),
         child: InkWell(
           onTap: () => setState(() => _filter = filter),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(4),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
+            duration: const Duration(milliseconds: 100),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: selected ? WispColors.cardShadow(context) : null,
+              borderRadius: BorderRadius.circular(4),
+              boxShadow: selected
+                  ? const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x0F000000),
+                        blurRadius: 4,
+                        offset: Offset(0, 1),
+                      ),
+                    ]
+                  : null,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -195,7 +204,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     color: tint,
                   ),
@@ -204,7 +213,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 Text(
                   '$count',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: tint.withValues(alpha: selected ? 0.9 : 0.6),
                   ),
                 ),
@@ -229,24 +238,17 @@ class _HistoryPageState extends State<HistoryPage> {
       itemBuilder: (BuildContext context, int index) {
         final Object item = items[index];
         if (item is String) {
+          // 日期分组头：Ant 的列表分组标题是纯文字（12 号、三档灰），
+          // 不套白条——白条会和下面的白卡连成一片，看不出分组。
           return Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-            child: Container(
-              height: 26,
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: WispColors.surfaceAlt(context),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                item,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                  color: WispColors.secondaryText(context),
-                ),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+            child: Text(
+              item,
+              style: TextStyle(
+                fontSize: 12,
+                height: 20 / 12,
+                fontWeight: FontWeight.w500,
+                color: WispColors.tertiaryText(context),
               ),
             ),
           );
@@ -278,7 +280,7 @@ class _HistoryPageState extends State<HistoryPage> {
       context: context,
       backgroundColor: WispColors.surface(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
       ),
       builder: (BuildContext sheetContext) => SafeArea(
         child: Padding(
@@ -392,26 +394,31 @@ class _HistoryTile extends StatelessWidget {
     final bool outgoing = record.direction == TransferDirection.outgoing;
     final Color tint = outgoing ? WispColors.accent(context) : WispColors.successOf(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        // Ant Card：白面 + 1px 描边，靠列表间距分条，不靠投影。
+        color: WispColors.surface(context),
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onActions,
           onSecondaryTap: onActions,
-          borderRadius: BorderRadius.circular(12),
-          hoverColor: WispColors.surfaceAlt(context),
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: WispColors.hover(context),
           child: Container(
-            height: 60,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: WispColors.line(context)),
+            ),
             child: Row(
               children: <Widget>[
                 Container(
-                  width: WechatMetrics.iconBlock,
-                  height: WechatMetrics.iconBlock,
+                  width: AntMetrics.iconBlock,
+                  height: AntMetrics.iconBlock,
                   decoration: BoxDecoration(
                     color: tint.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     outgoing
@@ -432,7 +439,7 @@ class _HistoryTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 14.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w500,
                           color: WispColors.text(context),
                         ),
@@ -443,7 +450,7 @@ class _HistoryTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: WispColors.secondaryText(context),
                         ),
                       ),
@@ -458,7 +465,7 @@ class _HistoryTile extends StatelessWidget {
                     Text(
                       Format.clock(record.time),
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: WispColors.secondaryText(context),
                       ),
                     ),
@@ -476,7 +483,7 @@ class _HistoryTile extends StatelessWidget {
                       child: Text(
                         record.success ? '完成' : '中断',
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: record.success
                               ? WispColors.successOf(context)
@@ -527,20 +534,20 @@ class _ActionRow extends StatelessWidget {
       opacity: enabled ? 1 : 0.45,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           child: SizedBox(
-            height: WechatMetrics.settingsRow,
+            height: AntMetrics.settingsRow,
             child: Row(
               children: <Widget>[
                 Container(
-                  width: WechatMetrics.iconBlock,
-                  height: WechatMetrics.iconBlock,
+                  width: AntMetrics.iconBlock,
+                  height: AntMetrics.iconBlock,
                   decoration: BoxDecoration(
                     color: tint.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: t1Icon ?? Icon(icon, size: 18, color: tint),
                 ),
@@ -561,7 +568,7 @@ class _ActionRow extends StatelessWidget {
                       Text(
                         hint,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: WispColors.secondaryText(context),
                         ),
                       ),

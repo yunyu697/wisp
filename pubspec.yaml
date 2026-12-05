@@ -1,7 +1,7 @@
 name: wisp
 description: "Wisp — 只在近处发生的文件传递。局域网点对点互传，不经过任何服务器。"
 publish_to: "none"
-version: 2.4.4+54
+version: 2.5.0+55
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -25,13 +25,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # 图标字体随仓库走（Lucide，ISC），见 assets/fonts/lucide-LICENSE.txt。
-  # 不自建 IconData 子类：Flutter 3.47 起 IconData 是 final class，
-  # phosphor_flutter / lucide_icons 这类 extends IconData 的包直接编不过。
+  # 图标字体随仓库走（Ant Design Icons Outlined，MIT），见 assets/fonts/ant-icons-LICENSE.txt。
+  # 字形抽出后经 svgicons2svgfont + svg2ttf 打进 wisp-icons.ttf，不依赖任何图标包；
+  # 也不自建 IconData 子类：Flutter 3.47 起 IconData 是 final class。
   fonts:
     - family: WispIcons
       fonts:
-        - asset: assets/fonts/lucide.ttf
+        - asset: assets/fonts/wisp-icons.ttf
   assets:
     - assets/icon/
     - assets/certs/

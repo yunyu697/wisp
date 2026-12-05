@@ -11,7 +11,7 @@ import '../../models/contact.dart';
 import '../../models/device.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
-import '../wechat_metrics.dart';
+import '../ant_metrics.dart';
 import '../widgets/device_sheets.dart';
 import '../widgets/device_tile.dart' show DeviceAvatar;
 import '../widgets/drop_target.dart';
@@ -150,7 +150,7 @@ class _ContactsPageState extends State<ContactsPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SizedBox(
-          width: WechatMetrics.chatList,
+          width: AntMetrics.chatList,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: WispColors.bg(context),
@@ -188,13 +188,13 @@ class _ContactsPageState extends State<ContactsPage> {
     required int online,
   }) {
     final double head = isWideLayout(context)
-        ? WechatMetrics.listHead
-        : WechatMetrics.mobileHead;
+        ? AntMetrics.listHead
+        : AntMetrics.mobileHead;
     final double avatar = isWideLayout(context)
-        ? WechatMetrics.listAvatar
-        : WechatMetrics.mobileAvatar;
+        ? AntMetrics.listAvatar
+        : AntMetrics.mobileAvatar;
     final double rowHeight =
-        isWideLayout(context) ? WechatMetrics.listRow : WechatMetrics.mobileRow;
+        isWideLayout(context) ? AntMetrics.listRow : AntMetrics.mobileRow;
 
     final bool empty = all.isEmpty && nearby.isEmpty;
     final bool noResult = _query.isNotEmpty &&
@@ -214,7 +214,7 @@ class _ContactsPageState extends State<ContactsPage> {
                 Text(
                   '联系人',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
                     color: WispColors.text(context),
@@ -235,8 +235,8 @@ class _ContactsPageState extends State<ContactsPage> {
                   ),
                 ),
                 SizedBox(
-                  width: WechatMetrics.smallControl,
-                  height: WechatMetrics.smallControl,
+                  width: AntMetrics.smallControl,
+                  height: AntMetrics.smallControl,
                   child: IconButton(
                     tooltip: '立即扫描网段',
                     padding: EdgeInsets.zero,
@@ -262,7 +262,7 @@ class _ContactsPageState extends State<ContactsPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           child: SizedBox(
-            height: WechatMetrics.listSearch,
+            height: AntMetrics.listSearch,
             child: TextField(
               controller: _search,
               onChanged: (String value) {
@@ -271,7 +271,7 @@ class _ContactsPageState extends State<ContactsPage> {
                   _selectedId = null;
                 });
               },
-              style: TextStyle(fontSize: 13, color: WispColors.text(context)),
+              style: TextStyle(fontSize: 12, color: WispColors.text(context)),
               decoration: InputDecoration(
                 isDense: true,
                 filled: true,
@@ -286,19 +286,19 @@ class _ContactsPageState extends State<ContactsPage> {
                     const BoxConstraints(minWidth: 34, minHeight: 34),
                 hintText: '搜索联系人',
                 hintStyle: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12,
                   color: WispColors.secondaryText(context),
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(color: WispColors.line(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(color: WispColors.line(context)),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(
                     color: WispColors.accent(context).withValues(alpha: 0.55),
                   ),
@@ -315,7 +315,7 @@ class _ContactsPageState extends State<ContactsPage> {
                       child: Text(
                         '没有匹配的联系人',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 12,
                           color: WispColors.secondaryText(context),
                         ),
                       ),
@@ -328,7 +328,7 @@ class _ContactsPageState extends State<ContactsPage> {
                             bottom: 24,
                             right: indexLetters.isEmpty
                                 ? 0
-                                : WechatMetrics.indexBar,
+                                : AntMetrics.indexBar,
                           ),
                           children: <Widget>[
                             _nearbyEntry(context, state, nearby),
@@ -411,16 +411,18 @@ class _ContactsPageState extends State<ContactsPage> {
         child: Row(
           children: <Widget>[
             Container(
-              width: WechatMetrics.iconBlock,
-              height: WechatMetrics.iconBlock,
+              width: AntMetrics.iconBlock,
+              height: AntMetrics.iconBlock,
               decoration: BoxDecoration(
-                color: WispColors.accent(context),
-                borderRadius: BorderRadius.circular(4),
+                // Ant 的图标块一律是主色 10% 软底 + 主色图标，不用实心色块：
+                // 实心块在列表里会变成第二个“主按钮”，抢走注意力。
+                color: WispColors.accentSoft(context),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 WispIcons.userPlus,
-                size: 22,
-                color: WispColors.onAccent(context),
+                size: 16,
+                color: WispColors.accent(context),
               ),
             ),
             const SizedBox(width: 12),
@@ -506,7 +508,7 @@ class _ContactsPageState extends State<ContactsPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: WispColors.secondaryText(context),
                         ),
                       ),
@@ -608,7 +610,7 @@ class _ContactsPageState extends State<ContactsPage> {
   }) {
     return Container(
       key: key,
-      height: WechatMetrics.sectionHead,
+      height: AntMetrics.sectionHead,
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       color: WispColors.surfaceAlt(context),
@@ -645,7 +647,7 @@ class _ContactsPageState extends State<ContactsPage> {
             Text(
               '已归档',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 color: WispColors.secondaryText(context),
               ),
             ),
@@ -653,7 +655,7 @@ class _ContactsPageState extends State<ContactsPage> {
             Text(
               '$count',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: WispColors.secondaryText(context),
               ),
             ),
@@ -673,23 +675,26 @@ class _ContactsPageState extends State<ContactsPage> {
 
   Widget _indexBar(BuildContext context, List<String> letters) {
     return SizedBox(
-      width: WechatMetrics.indexBar,
+      width: AntMetrics.indexBar,
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        // 顶部对齐：只有几个字母时居中会飘在列表中间，看着像漏画的装饰。
+        mainAxisAlignment: MainAxisAlignment.start,
         children: <Widget>[
+          const SizedBox(height: 4),
           for (final String letter in letters)
             InkWell(
               onTap: () => _jumpTo(letter),
               child: SizedBox(
-                height: WechatMetrics.indexBarRow,
-                width: WechatMetrics.indexBar,
+                height: AntMetrics.indexBarRow,
+                width: AntMetrics.indexBar,
                 child: Center(
                   child: Text(
                     letter,
                     style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: WispColors.secondaryText(context),
+                      fontSize: 12,
+                      height: 20 / 12,
+                      fontWeight: FontWeight.w400,
+                      color: WispColors.tertiaryText(context),
                     ),
                   ),
                 ),
@@ -735,7 +740,7 @@ class _ContactsPageState extends State<ContactsPage> {
             color: Colors.transparent,
             child: InkWell(
               onTap: open,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               onSecondaryTapDown: (TapDownDetails details) =>
                   _actions(context, state, contact, details.globalPosition),
               child: AnimatedContainer(
@@ -747,7 +752,7 @@ class _ContactsPageState extends State<ContactsPage> {
                   color: selected
                       ? WispColors.surface(context)
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   border: selected
                       ? Border.all(
                           color: WispColors.line(context).withValues(alpha: 0.9),
@@ -824,7 +829,7 @@ class _ContactsPageState extends State<ContactsPage> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: WispColors.secondaryText(context),
                             ),
                           ),
@@ -1015,7 +1020,7 @@ class _ContactsPageState extends State<ContactsPage> {
         padding: EdgeInsets.zero,
         children: <Widget>[
           SizedBox(
-            height: WechatMetrics.listHead,
+            height: AntMetrics.listHead,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Align(
@@ -1023,7 +1028,7 @@ class _ContactsPageState extends State<ContactsPage> {
                 child: Text(
                   '联系人资料',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
                     color: WispColors.text(context),
@@ -1078,7 +1083,7 @@ class _ContactsPageState extends State<ContactsPage> {
                                     ? '在线 · ${device.ip}'
                                     : '最近活跃 ${Format.relative(contact.lastActive)}',
                                 style: TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: 12,
                                   color: WispColors.secondaryText(context),
                                 ),
                               ),
@@ -1174,7 +1179,7 @@ class _ContactsPageState extends State<ContactsPage> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: WispColors.surface(context),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: WispColors.line(context)),
         boxShadow: WispColors.cardShadow(context),
       ),
@@ -1206,7 +1211,7 @@ class _ContactsPageState extends State<ContactsPage> {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 12,
                 color: WispColors.secondaryText(context),
               ),
             ),
@@ -1218,7 +1223,7 @@ class _ContactsPageState extends State<ContactsPage> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: WispColors.text(context),
               ),

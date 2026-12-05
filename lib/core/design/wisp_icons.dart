@@ -1,354 +1,351 @@
 import 'package:flutter/widgets.dart';
 
-/// 全站唯一图标出口。
+/// 全站唯一图标出口 —— Ant Design Icons 一套（Outlined、1024 网格、64 单位安全边）。
 ///
-/// 之前直接散用 `Icons.*_rounded`：Material 的 rounded 变体笔画随字号跳、
-/// 端点偏「安卓 2018」，和 t1 位图图标混着用，一眼两套语言。
-/// 现在收在 Lucide 一套线性图标（24 网格、1.75 描边、几何端点）上，
-/// 字体随仓库走 `assets/fonts/lucide.ttf`，不依赖任何图标包。
+/// 字形由 `@ant-design/icons-svg` 抽出、经 svgicons2svgfont + svg2ttf 打进
+/// `assets/fonts/wisp-icons.ttf`（family `WispIcons`），仓库自带、不依赖图标包。
+/// Ant 没有「空心圆」这一枚（Radio 的圈由 CSS 画），这里按 1px/16px 手绘补上。
 ///
 /// 取色一律在调用点用 `Icon(color:)`，这里只给字形。
 class WispIcons {
   const WispIcons._();
-
-  /// `contact`
+  /// Ant `ContactsOutlined`
   static const IconData addressBook =
-      IconData(0xf24d, fontFamily: 'WispIcons');
+      IconData(0xea01, fontFamily: 'WispIcons');
 
-  /// `archive`
+  /// Ant `InboxOutlined`
   static const IconData archive =
-      IconData(0xf130, fontFamily: 'WispIcons');
+      IconData(0xea02, fontFamily: 'WispIcons');
 
-  /// `rotateCw`
+  /// Ant `ReloadOutlined`
   static const IconData arrowClockwise =
-      IconData(0xf492, fontFamily: 'WispIcons');
+      IconData(0xea03, fontFamily: 'WispIcons');
 
-  /// `arrowDownLeft`
+  /// Ant `ArrowDownOutlined`
   static const IconData arrowDownLeft =
-      IconData(0xf142, fontFamily: 'WispIcons');
+      IconData(0xea04, fontFamily: 'WispIcons');
 
-  /// `arrowLeft`
+  /// Ant `ArrowLeftOutlined`
   static const IconData arrowLeft =
-      IconData(0xf14f, fontFamily: 'WispIcons');
+      IconData(0xea05, fontFamily: 'WispIcons');
 
-  /// `externalLink`
+  /// Ant `ExportOutlined`
   static const IconData arrowSquareOut =
-      IconData(0xf29b, fontFamily: 'WispIcons');
+      IconData(0xea06, fontFamily: 'WispIcons');
 
-  /// `arrowUpRight`
+  /// Ant `ArrowUpOutlined`
   static const IconData arrowUpRight =
-      IconData(0xf167, fontFamily: 'WispIcons');
+      IconData(0xea07, fontFamily: 'WispIcons');
 
-  /// `arrowDownUp`
+  /// Ant `SwapOutlined`
   static const IconData arrowsDownUp =
-      IconData(0xf14c, fontFamily: 'WispIcons');
+      IconData(0xea08, fontFamily: 'WispIcons');
 
-  /// `radio`
+  /// Ant `RadarChartOutlined`
   static const IconData broadcast =
-      IconData(0xf472, fontFamily: 'WispIcons');
+      IconData(0xea09, fontFamily: 'WispIcons');
 
-  /// `chevronDown`
+  /// Ant `DownOutlined`
   static const IconData caretDown =
-      IconData(0xf1f5, fontFamily: 'WispIcons');
+      IconData(0xea0a, fontFamily: 'WispIcons');
 
-  /// `chevronRight`
+  /// Ant `RightOutlined`
   static const IconData caretRight =
-      IconData(0xf1fb, fontFamily: 'WispIcons');
+      IconData(0xea0b, fontFamily: 'WispIcons');
 
-  /// `chevronUp`
+  /// Ant `UpOutlined`
   static const IconData caretUp =
-      IconData(0xf1fd, fontFamily: 'WispIcons');
+      IconData(0xea0c, fontFamily: 'WispIcons');
 
-  /// `messagesSquare`
+  /// Ant `MessageOutlined`
   static const IconData chat =
-      IconData(0xf3d1, fontFamily: 'WispIcons');
+      IconData(0xea0d, fontFamily: 'WispIcons');
 
-  /// `messagesSquare`
+  /// Ant `MessageOutlined`
   static const IconData chats =
-      IconData(0xf3d1, fontFamily: 'WispIcons');
+      IconData(0xea0e, fontFamily: 'WispIcons');
 
-  /// `check`
+  /// Ant `CheckOutlined`
   static const IconData check =
-      IconData(0xf1ee, fontFamily: 'WispIcons');
+      IconData(0xea0f, fontFamily: 'WispIcons');
 
-  /// `checkCircle2`
+  /// Ant `CheckCircleOutlined`
   static const IconData checkCircle =
-      IconData(0xf1f1, fontFamily: 'WispIcons');
+      IconData(0xea10, fontFamily: 'WispIcons');
 
-  /// `circle`
+  /// Ant `__ring__`
   static const IconData circle =
-      IconData(0xf20b, fontFamily: 'WispIcons');
+      IconData(0xea11, fontFamily: 'WispIcons');
 
-  /// `contrast`
+  /// Ant `BulbOutlined`
   static const IconData circleHalf =
-      IconData(0xf250, fontFamily: 'WispIcons');
+      IconData(0xea12, fontFamily: 'WispIcons');
 
-  /// `clipboardType`
+  /// Ant `ContainerOutlined`
   static const IconData clipboardText =
-      IconData(0xf21f, fontFamily: 'WispIcons');
+      IconData(0xea13, fontFamily: 'WispIcons');
 
-  /// `clock`
+  /// Ant `ClockCircleOutlined`
   static const IconData clock =
-      IconData(0xf221, fontFamily: 'WispIcons');
+      IconData(0xea14, fontFamily: 'WispIcons');
 
-  /// `history`
+  /// Ant `HistoryOutlined`
   static const IconData clockCounterClockwise =
-      IconData(0xf35d, fontFamily: 'WispIcons');
+      IconData(0xea15, fontFamily: 'WispIcons');
 
-  /// `x`
+  /// Ant `CloseOutlined`
   static const IconData close =
-      IconData(0xf59e, fontFamily: 'WispIcons');
+      IconData(0xea16, fontFamily: 'WispIcons');
 
-  /// `downloadCloud`
+  /// Ant `CloudDownloadOutlined`
   static const IconData cloudArrowDown =
-      IconData(0xf288, fontFamily: 'WispIcons');
+      IconData(0xea17, fontFamily: 'WispIcons');
 
-  /// `cloudOff`
+  /// Ant `DisconnectOutlined`
   static const IconData cloudSlash =
-      IconData(0xf236, fontFamily: 'WispIcons');
+      IconData(0xea18, fontFamily: 'WispIcons');
 
-  /// `copy`
+  /// Ant `CopyOutlined`
   static const IconData copy =
-      IconData(0xf252, fontFamily: 'WispIcons');
+      IconData(0xea19, fontFamily: 'WispIcons');
 
-  /// `cpu`
+  /// Ant `AppstoreOutlined`
   static const IconData cpu =
-      IconData(0xf262, fontFamily: 'WispIcons');
+      IconData(0xea1a, fontFamily: 'WispIcons');
 
-  /// `smartphone`
+  /// Ant `MobileOutlined`
   static const IconData deviceMobile =
-      IconData(0xf4dd, fontFamily: 'WispIcons');
+      IconData(0xea1b, fontFamily: 'WispIcons');
 
-  /// `monitorSmartphone`
+  /// Ant `DesktopOutlined`
   static const IconData devices =
-      IconData(0xf3e6, fontFamily: 'WispIcons');
+      IconData(0xea1c, fontFamily: 'WispIcons');
 
-  /// `moreHorizontal`
+  /// Ant `MoreOutlined`
   static const IconData dotsThree =
-      IconData(0xf3ed, fontFamily: 'WispIcons');
+      IconData(0xea1d, fontFamily: 'WispIcons');
 
-  /// `download`
+  /// Ant `DownloadOutlined`
   static const IconData downloadSimple =
-      IconData(0xf287, fontFamily: 'WispIcons');
+      IconData(0xea1e, fontFamily: 'WispIcons');
 
-  /// `eye`
+  /// Ant `EyeOutlined`
   static const IconData eye =
-      IconData(0xf29c, fontFamily: 'WispIcons');
+      IconData(0xea1f, fontFamily: 'WispIcons');
 
-  /// `eyeOff`
+  /// Ant `EyeInvisibleOutlined`
   static const IconData eyeSlash =
-      IconData(0xf29d, fontFamily: 'WispIcons');
+      IconData(0xea20, fontFamily: 'WispIcons');
 
-  /// `file`
+  /// Ant `FileOutlined`
   static const IconData file =
-      IconData(0xf2a5, fontFamily: 'WispIcons');
+      IconData(0xea21, fontFamily: 'WispIcons');
 
-  /// `fileText`
+  /// Ant `FilePdfOutlined`
   static const IconData filePdf =
-      IconData(0xf2d3, fontFamily: 'WispIcons');
+      IconData(0xea22, fontFamily: 'WispIcons');
 
-  /// `fileText`
+  /// Ant `FileTextOutlined`
   static const IconData fileText =
-      IconData(0xf2d3, fontFamily: 'WispIcons');
+      IconData(0xea23, fontFamily: 'WispIcons');
 
-  /// `fileArchive`
+  /// Ant `FileZipOutlined`
   static const IconData fileZip =
-      IconData(0xf2a6, fontFamily: 'WispIcons');
+      IconData(0xea24, fontFamily: 'WispIcons');
 
-  /// `clapperboard`
+  /// Ant `VideoCameraOutlined`
   static const IconData filmSlate =
-      IconData(0xf217, fontFamily: 'WispIcons');
+      IconData(0xea25, fontFamily: 'WispIcons');
 
-  /// `fingerprint`
+  /// Ant `ScanOutlined`
   static const IconData fingerprint =
-      IconData(0xf2e2, fontFamily: 'WispIcons');
+      IconData(0xea26, fontFamily: 'WispIcons');
 
-  /// `activity`
+  /// Ant `MedicineBoxOutlined`
   static const IconData firstAid =
-      IconData(0xf101, fontFamily: 'WispIcons');
+      IconData(0xea27, fontFamily: 'WispIcons');
 
-  /// `folder`
+  /// Ant `FolderOutlined`
   static const IconData folder =
-      IconData(0xf2f8, fontFamily: 'WispIcons');
+      IconData(0xea28, fontFamily: 'WispIcons');
 
-  /// `folderOpen`
+  /// Ant `FolderOpenOutlined`
   static const IconData folderOpen =
-      IconData(0xf30a, fontFamily: 'WispIcons');
+      IconData(0xea29, fontFamily: 'WispIcons');
 
-  /// `filterX`
+  /// Ant `FilterOutlined`
   static const IconData funnelSimpleX =
-      IconData(0xf2e1, fontFamily: 'WispIcons');
+      IconData(0xea2a, fontFamily: 'WispIcons');
 
-  /// `settings2`
+  /// Ant `SettingOutlined`
   static const IconData gearSix =
-      IconData(0xf4ba, fontFamily: 'WispIcons');
+      IconData(0xea2b, fontFamily: 'WispIcons');
 
-  /// `globe`
+  /// Ant `GlobalOutlined`
   static const IconData globe =
-      IconData(0xf33a, fontFamily: 'WispIcons');
+      IconData(0xea2c, fontFamily: 'WispIcons');
 
-  /// `globe2`
+  /// Ant `CompassOutlined`
   static const IconData globeHemisphereWest =
-      IconData(0xf33b, fontFamily: 'WispIcons');
+      IconData(0xea2d, fontFamily: 'WispIcons');
 
-  /// `server`
+  /// Ant `DatabaseOutlined`
   static const IconData hardDrives =
-      IconData(0xf4b5, fontFamily: 'WispIcons');
+      IconData(0xea2e, fontFamily: 'WispIcons');
 
-  /// `badge`
+  /// Ant `IdcardOutlined`
   static const IconData identificationCard =
-      IconData(0xf177, fontFamily: 'WispIcons');
+      IconData(0xea2f, fontFamily: 'WispIcons');
 
-  /// `image`
+  /// Ant `PictureOutlined`
   static const IconData image =
-      IconData(0xf365, fontFamily: 'WispIcons');
+      IconData(0xea30, fontFamily: 'WispIcons');
 
-  /// `imageOff`
+  /// Ant `FileImageOutlined`
   static const IconData imageBroken =
-      IconData(0xf367, fontFamily: 'WispIcons');
+      IconData(0xea31, fontFamily: 'WispIcons');
 
-  /// `info`
+  /// Ant `InfoCircleOutlined`
   static const IconData info =
-      IconData(0xf36e, fontFamily: 'WispIcons');
+      IconData(0xea32, fontFamily: 'WispIcons');
 
-  /// `laptop`
+  /// Ant `LaptopOutlined`
   static const IconData laptop =
-      IconData(0xf382, fontFamily: 'WispIcons');
+      IconData(0xea33, fontFamily: 'WispIcons');
 
-  /// `zap`
+  /// Ant `ThunderboltOutlined`
   static const IconData lightning =
-      IconData(0xf5a3, fontFamily: 'WispIcons');
+      IconData(0xea34, fontFamily: 'WispIcons');
 
-  /// `link`
+  /// Ant `LinkOutlined`
   static const IconData link =
-      IconData(0xf397, fontFamily: 'WispIcons');
+      IconData(0xea35, fontFamily: 'WispIcons');
 
-  /// `lock`
+  /// Ant `LockOutlined`
   static const IconData lock =
-      IconData(0xf3ae, fontFamily: 'WispIcons');
+      IconData(0xea36, fontFamily: 'WispIcons');
 
-  /// `unlock`
+  /// Ant `UnlockOutlined`
   static const IconData lockOpen =
-      IconData(0xf55f, fontFamily: 'WispIcons');
+      IconData(0xea37, fontFamily: 'WispIcons');
 
-  /// `search`
+  /// Ant `SearchOutlined`
   static const IconData magnifyingGlass =
-      IconData(0xf4ad, fontFamily: 'WispIcons');
+      IconData(0xea38, fontFamily: 'WispIcons');
 
-  /// `searchX`
+  /// Ant `ZoomOutOutlined`
   static const IconData magnifyingGlassMinus =
-      IconData(0xf4b1, fontFamily: 'WispIcons');
+      IconData(0xea39, fontFamily: 'WispIcons');
 
-  /// `network`
+  /// Ant `ApiOutlined`
   static const IconData network =
-      IconData(0xf40b, fontFamily: 'WispIcons');
+      IconData(0xea3a, fontFamily: 'WispIcons');
 
-  /// `stickyNote`
+  /// Ant `BookOutlined`
   static const IconData notebook =
-      IconData(0xf507, fontFamily: 'WispIcons');
+      IconData(0xea3b, fontFamily: 'WispIcons');
 
-  /// `send`
+  /// Ant `SendOutlined`
   static const IconData paperPlaneTilt =
-      IconData(0xf4b2, fontFamily: 'WispIcons');
+      IconData(0xea3c, fontFamily: 'WispIcons');
 
-  /// `paperclip`
+  /// Ant `PaperClipOutlined`
   static const IconData paperclip =
-      IconData(0xf431, fontFamily: 'WispIcons');
+      IconData(0xea3d, fontFamily: 'WispIcons');
 
-  /// `spline`
+  /// Ant `NodeIndexOutlined`
   static const IconData path =
-      IconData(0xf4ec, fontFamily: 'WispIcons');
+      IconData(0xea3e, fontFamily: 'WispIcons');
 
-  /// `plug`
+  /// Ant `UsbOutlined`
   static const IconData plug =
-      IconData(0xf45a, fontFamily: 'WispIcons');
+      IconData(0xea3f, fontFamily: 'WispIcons');
 
-  /// `plus`
+  /// Ant `PlusOutlined`
   static const IconData plus =
-      IconData(0xf45e, fontFamily: 'WispIcons');
+      IconData(0xea40, fontFamily: 'WispIcons');
 
-  /// `power`
+  /// Ant `PoweroffOutlined`
   static const IconData power =
-      IconData(0xf468, fontFamily: 'WispIcons');
+      IconData(0xea41, fontFamily: 'WispIcons');
 
-  /// `presentation`
+  /// Ant `FilePptOutlined`
   static const IconData presentation =
-      IconData(0xf46a, fontFamily: 'WispIcons');
+      IconData(0xea42, fontFamily: 'WispIcons');
 
-  /// `pin`
+  /// Ant `PushpinOutlined`
   static const IconData pushPin =
-      IconData(0xf450, fontFamily: 'WispIcons');
+      IconData(0xea43, fontFamily: 'WispIcons');
 
-  /// `layoutList`
+  /// Ant `BarsOutlined`
   static const IconData rows =
-      IconData(0xf38b, fontFamily: 'WispIcons');
+      IconData(0xea44, fontFamily: 'WispIcons');
 
-  /// `scrollText`
+  /// Ant `ProfileOutlined`
   static const IconData scroll =
-      IconData(0xf4ac, fontFamily: 'WispIcons');
+      IconData(0xea45, fontFamily: 'WispIcons');
 
-  /// `badgeCheck`
+  /// Ant `SafetyCertificateOutlined`
   static const IconData sealCheck =
-      IconData(0xf179, fontFamily: 'WispIcons');
+      IconData(0xea46, fontFamily: 'WispIcons');
 
-  /// `shield`
+  /// Ant `SecurityScanOutlined`
   static const IconData shield =
-      IconData(0xf4bf, fontFamily: 'WispIcons');
+      IconData(0xea47, fontFamily: 'WispIcons');
 
-  /// `shieldCheck`
+  /// Ant `SafetyCertificateOutlined`
   static const IconData shieldCheck =
-      IconData(0xf4c1, fontFamily: 'WispIcons');
+      IconData(0xea48, fontFamily: 'WispIcons');
 
-  /// `star`
+  /// Ant `StarOutlined`
   static const IconData star =
-      IconData(0xf500, fontFamily: 'WispIcons');
+      IconData(0xea49, fontFamily: 'WispIcons');
 
-  /// `table`
+  /// Ant `TableOutlined`
   static const IconData table =
-      IconData(0xf51c, fontFamily: 'WispIcons');
+      IconData(0xea4a, fontFamily: 'WispIcons');
 
-  /// `terminal`
+  /// Ant `CodeOutlined`
   static const IconData terminal =
-      IconData(0xf52a, fontFamily: 'WispIcons');
+      IconData(0xea4b, fontFamily: 'WispIcons');
 
-  /// `trash2`
+  /// Ant `DeleteOutlined`
   static const IconData trash =
-      IconData(0xf546, fontFamily: 'WispIcons');
+      IconData(0xea4c, fontFamily: 'WispIcons');
 
-  /// `gitBranch`
+  /// Ant `ApartmentOutlined`
   static const IconData treeStructure =
-      IconData(0xf32d, fontFamily: 'WispIcons');
+      IconData(0xea4d, fontFamily: 'WispIcons');
 
-  /// `user`
+  /// Ant `UserOutlined`
   static const IconData user =
-      IconData(0xf564, fontFamily: 'WispIcons');
+      IconData(0xea4e, fontFamily: 'WispIcons');
 
-  /// `userMinus`
+  /// Ant `UserDeleteOutlined`
   static const IconData userMinus =
-      IconData(0xf56c, fontFamily: 'WispIcons');
+      IconData(0xea4f, fontFamily: 'WispIcons');
 
-  /// `userPlus`
+  /// Ant `UserAddOutlined`
   static const IconData userPlus =
-      IconData(0xf56e, fontFamily: 'WispIcons');
+      IconData(0xea50, fontFamily: 'WispIcons');
 
-  /// `users`
+  /// Ant `TeamOutlined`
   static const IconData users =
-      IconData(0xf574, fontFamily: 'WispIcons');
+      IconData(0xea51, fontFamily: 'WispIcons');
 
-  /// `alertTriangle`
+  /// Ant `WarningOutlined`
   static const IconData warning =
-      IconData(0xf10d, fontFamily: 'WispIcons');
+      IconData(0xea52, fontFamily: 'WispIcons');
 
-  /// `alertCircle`
+  /// Ant `ExclamationCircleOutlined`
   static const IconData warningCircle =
-      IconData(0xf10b, fontFamily: 'WispIcons');
+      IconData(0xea53, fontFamily: 'WispIcons');
 
-  /// `waves`
+  /// Ant `AudioOutlined`
   static const IconData waveform =
-      IconData(0xf590, fontFamily: 'WispIcons');
+      IconData(0xea54, fontFamily: 'WispIcons');
 
-  /// `wifi`
+  /// Ant `WifiOutlined`
   static const IconData wifiHigh =
-      IconData(0xf596, fontFamily: 'WispIcons');
-
+      IconData(0xea55, fontFamily: 'WispIcons');
 }

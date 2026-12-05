@@ -18,7 +18,7 @@ import '../../services/update_installer.dart';
 import '../../services/update_service.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
-import '../wechat_metrics.dart';
+import '../ant_metrics.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/update_sheet.dart';
 import '../widgets/wisp_card.dart';
@@ -51,7 +51,7 @@ class SettingsPage extends StatefulWidget {
     final List<Widget> groups = _buildGroups(context, state);
     final bool wide = isWideLayout(context);
     final double head =
-        wide ? WechatMetrics.listHead : WechatMetrics.mobileHead;
+        wide ? AntMetrics.listHead : AntMetrics.mobileHead;
     final Widget content = CustomScrollView(
       key: scrollKey,
       controller: scrollController,
@@ -68,7 +68,7 @@ class SettingsPage extends StatefulWidget {
                   Text(
                     '设置',
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.2,
                       color: WispColors.text(context),
@@ -136,7 +136,7 @@ class SettingsPage extends StatefulWidget {
       return Column(
         children: <Widget>[
           SizedBox(
-            height: WechatMetrics.mobileHead,
+            height: AntMetrics.mobileHead,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -165,7 +165,7 @@ class SettingsPage extends StatefulWidget {
                       child: Text(
                         categories[index],
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontWeight:
                               active ? FontWeight.w600 : FontWeight.w400,
                           color: active
@@ -201,7 +201,7 @@ class SettingsPage extends StatefulWidget {
                         ? '接收服务已启动 · ${_policyLabel(state.settings.receivePolicy)}'
                         : '接收服务未启动',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       color: WispColors.secondaryText(context),
                     ),
                   ),
@@ -221,64 +221,58 @@ class SettingsPage extends StatefulWidget {
         // 否则 900 最小窗口会按 900 算成 180 + 720，溢出 64px。
         // 内容在剩余宽度里居中，最宽 860：1440 下不再右侧空 500。
         final double available =
-            (constraints.maxWidth - WechatMetrics.settingsRail)
+            (constraints.maxWidth - AntMetrics.settingsRail)
                 .clamp(0.0, double.infinity);
         final double contentWidth = available.clamp(0.0, 860.0);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Container(
-              width: WechatMetrics.settingsRail,
+              width: AntMetrics.settingsRail,
               decoration: BoxDecoration(
-                color: WispColors.bg(context),
+                // Ant 的设置侧栏是一块白色 Sider，靠 1px 分隔线与内容区
+                // 分开；选中项用 colorPrimaryBg，不再是浮起来的白卡。
+                color: WispColors.surface(context),
                 border: Border(
-                  right: BorderSide(
-                    color: WispColors.line(context).withValues(alpha: 0.7),
-                  ),
+                  right: BorderSide(color: WispColors.line(context)),
                 ),
               ),
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 20),
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 itemCount: categories.length,
                 itemBuilder: (BuildContext context, int index) {
                   final bool active = selected == index;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: 2),
                     child: Material(
                       color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(6),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(6),
+                        hoverColor: WispColors.hover(context),
                         onTap: () => onPick(index),
                         child: Semantics(
                           key: ValueKey<String>('settings-cat-$index'),
                           selected: active,
                           button: true,
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 140),
-                            height: WechatMetrics.settingsCatRow,
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 12),
+                            duration: const Duration(milliseconds: 100),
+                            height: AntMetrics.settingsCatRow,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             alignment: Alignment.centerLeft,
                             decoration: BoxDecoration(
                               color: active
-                                  ? WispColors.surface(context)
+                                  ? WispColors.selection(context)
                                   : Colors.transparent,
-                              borderRadius: BorderRadius.circular(10),
-                              border: active
-                                  ? Border.all(
-                                      color: WispColors.line(context),
-                                    )
-                                  : null,
-                              boxShadow: active
-                                  ? WispColors.cardShadow(context)
-                                  : null,
+                              borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               categories[index],
                               style: TextStyle(
                                 fontSize: 14,
+                                height: 22 / 14,
                                 fontWeight: active
-                                    ? FontWeight.w600
+                                    ? FontWeight.w500
                                     : FontWeight.w400,
                                 color: active
                                     ? WispColors.accent(context)
@@ -741,7 +735,7 @@ Future<void> _showCertificateSetup(
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       backgroundColor: WispColors.surface(dialogContext),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('生成证书'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -780,7 +774,7 @@ Future<void> _showCertificateSetup(
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       backgroundColor: WispColors.surface(dialogContext),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: Text(ok ? '证书已生成' : '生成失败'),
       content: Text(
         ok
@@ -803,7 +797,7 @@ void _showFingerprint(BuildContext context, AppState state) {
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       backgroundColor: WispColors.surface(dialogContext),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('证书指纹'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -812,7 +806,7 @@ void _showFingerprint(BuildContext context, AppState state) {
           SelectableText(
             fp ?? '没有可用证书',
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 12,
               height: 1.5,
               fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               color: WispColors.secondaryText(dialogContext),
@@ -876,7 +870,7 @@ Future<void> _editAlias(BuildContext context, AppState state) async {
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       backgroundColor: WispColors.surface(dialogContext),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('设备名称'),
       content: TextField(
         controller: controller,
@@ -887,7 +881,7 @@ Future<void> _editAlias(BuildContext context, AppState state) async {
           filled: true,
           fillColor: WispColors.surfaceAlt(dialogContext),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide.none,
           ),
         ),
@@ -914,7 +908,7 @@ Future<void> _editUsername(BuildContext context, AppState state) async {
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       backgroundColor: WispColors.surface(dialogContext),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('识别用户名'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -923,7 +917,7 @@ Future<void> _editUsername(BuildContext context, AppState state) async {
           const Text(
             '填了之后，只与用户名相同的设备互相可见：你看不到别人，别人也看不到你。'
             '留空表示不启用这个限制，此时只能看到同样留空的设备。',
-            style: TextStyle(fontSize: 13, height: 1.5),
+            style: TextStyle(fontSize: 12, height: 1.5),
           ),
           const SizedBox(height: 14),
           TextField(
@@ -936,7 +930,7 @@ Future<void> _editUsername(BuildContext context, AppState state) async {
               filled: true,
               fillColor: WispColors.surfaceAlt(dialogContext),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -965,7 +959,7 @@ Future<void> _editPort(BuildContext context, AppState state) async {
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       backgroundColor: WispColors.surface(dialogContext),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('监听端口'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -973,7 +967,7 @@ Future<void> _editPort(BuildContext context, AppState state) async {
         children: <Widget>[
           const Text(
             '默认 53317，与官方 LocalSend 一致。同机跑两个时改成别的端口。',
-            style: TextStyle(fontSize: 13, height: 1.5),
+            style: TextStyle(fontSize: 12, height: 1.5),
           ),
           const SizedBox(height: 14),
           TextField(
@@ -986,7 +980,7 @@ Future<void> _editPort(BuildContext context, AppState state) async {
               filled: true,
               fillColor: WispColors.surfaceAlt(dialogContext),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -1211,7 +1205,7 @@ Widget _receiveSection(BuildContext context, AppState state) {
           child: Text(
             '接收',
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.1,
               color: WispColors.secondaryText(context),
@@ -1384,7 +1378,7 @@ Widget _policyOption(
         color: selected
             ? accent.withValues(alpha: 0.08)
             : WispColors.surfaceAlt(context),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: selected
               ? accent.withValues(alpha: 0.75)
@@ -1407,7 +1401,7 @@ Widget _policyOption(
               Text(
                 def.title,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: selected
                       ? accent
@@ -1418,7 +1412,7 @@ Widget _policyOption(
               Text(
                 def.subtitle,
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 12,
                   height: 1.4,
                   color: WispColors.secondaryText(context),
                 ),
@@ -1463,7 +1457,7 @@ Widget _trustedCard(BuildContext context, AppState state) {
                 foregroundColor: WispColors.accent(context),
                 side: BorderSide(color: WispColors.line(context)),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -1601,7 +1595,7 @@ Widget _warningCard(BuildContext context) {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: WispColors.warning.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(8),
       border: Border.all(color: WispColors.warning.withValues(alpha: 0.35)),
     ),
     child: Row(
@@ -1750,7 +1744,7 @@ Widget _metric(BuildContext context, int value, String label) {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: WispColors.surfaceAlt(context),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1758,7 +1752,7 @@ Widget _metric(BuildContext context, int value, String label) {
         Text(
           '$value',
           style: TextStyle(
-            fontSize: 22,
+            fontSize: 20,
             height: 1.2,
             fontWeight: FontWeight.w500,
             color: WispColors.accent(context),
@@ -1793,7 +1787,7 @@ Future<void> _showAddTrustedDevice(BuildContext context, AppState state) async {
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       backgroundColor: WispColors.surface(dialogContext),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('添加白名单设备'),
       content: SizedBox(
         width: double.maxFinite,
@@ -1808,7 +1802,7 @@ Future<void> _showAddTrustedDevice(BuildContext context, AppState state) async {
                   child: Text(
                     '附近没有可添加的设备。等对方出现在「会话 → 新消息」的选择器里再来。',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       height: 1.5,
                       color: WispColors.secondaryText(dialogContext),
                     ),
@@ -1886,7 +1880,7 @@ Future<String?> _askPin(BuildContext context) async {
     context: context,
     builder: (BuildContext dialogContext) => AlertDialog(
       backgroundColor: WispColors.surface(dialogContext),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       title: const Text('设置 PIN'),
       content: TextField(
         controller: controller,
@@ -1895,14 +1889,14 @@ Future<String?> _askPin(BuildContext context) async {
         maxLength: 6,
         textAlign: TextAlign.center,
         style: const TextStyle(
-            fontSize: 22, letterSpacing: 8, fontWeight: FontWeight.w600),
+            fontSize: 20, letterSpacing: 8, fontWeight: FontWeight.w600),
         decoration: InputDecoration(
           counterText: '',
           hintText: '6 位数字',
           filled: true,
           fillColor: WispColors.surfaceAlt(dialogContext),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide.none,
           ),
         ),
@@ -1968,7 +1962,7 @@ class _DiscoveryModeSelector extends StatelessWidget {
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: WispColors.surfaceAlt(context),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               children: <Widget>[
@@ -1987,7 +1981,7 @@ class _DiscoveryModeSelector extends StatelessWidget {
                           color: mode == option
                               ? WispColors.surface(context)
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: BorderRadius.circular(8),
                           boxShadow: mode == option
                               ? <BoxShadow>[
                                   BoxShadow(
@@ -2006,7 +2000,7 @@ class _DiscoveryModeSelector extends StatelessWidget {
                           },
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: mode == option
                                 ? FontWeight.w600
                                 : FontWeight.w500,
@@ -2058,7 +2052,7 @@ class _DensitySelector extends StatelessWidget {
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: WispColors.surfaceAlt(context),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               children: <Widget>[
@@ -2081,7 +2075,7 @@ class _DensitySelector extends StatelessWidget {
                           color: density == entry.value
                               ? WispColors.surface(context)
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: BorderRadius.circular(8),
                           boxShadow: density == entry.value
                               ? <BoxShadow>[
                                   BoxShadow(
@@ -2096,7 +2090,7 @@ class _DensitySelector extends StatelessWidget {
                           entry.key,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: density == entry.value
                                 ? FontWeight.w600
                                 : FontWeight.w500,
@@ -2143,7 +2137,7 @@ class _ThemeSelector extends StatelessWidget {
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: WispColors.surfaceAlt(context),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               children: <Widget>[
@@ -2167,7 +2161,7 @@ class _ThemeSelector extends StatelessWidget {
                           color: mode == entry.value
                               ? WispColors.surface(context)
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: BorderRadius.circular(8),
                           boxShadow: mode == entry.value
                               ? <BoxShadow>[
                                   BoxShadow(
@@ -2182,7 +2176,7 @@ class _ThemeSelector extends StatelessWidget {
                           entry.key,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: mode == entry.value
                                 ? FontWeight.w600
                                 : FontWeight.w500,
@@ -2221,7 +2215,7 @@ class _Group extends StatelessWidget {
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.1,
                 color: WispColors.secondaryText(context),
@@ -2231,7 +2225,7 @@ class _Group extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: WispColors.surface(context),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: WispColors.line(context)),
               boxShadow: WispColors.cardShadow(context),
             ),
@@ -2279,7 +2273,7 @@ class _SettingRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: WechatMetrics.settingsRow),
+        constraints: const BoxConstraints(minHeight: AntMetrics.settingsRow),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         child: Row(
           children: <Widget>[
@@ -2289,7 +2283,7 @@ class _SettingRow extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: WispColors.accentSoft(context),
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 icon,
@@ -2306,7 +2300,7 @@ class _SettingRow extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: WispColors.text(context),
                     ),
@@ -2335,7 +2329,7 @@ class _SettingRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: WispColors.secondaryText(context),
                   ),

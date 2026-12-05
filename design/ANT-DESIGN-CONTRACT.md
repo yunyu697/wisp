@@ -1,0 +1,115 @@
+# Wisp · Ant 视觉层合同
+
+> 通用条款按 DPP-1.0 正文（本机 1.9.0，2026-12-05 核对）。本文件只写本项目的
+> kit 登记、实测数值、结构规则、实现映射与已批准偏离，不复制标准正文。
+> 上一代（HIG 口径）的合同见 `DESIGN-CONTRACT.md`，**视觉层以本文件为准**，
+> 结构与行为条款（分组、术语、状态机）仍沿用那份。
+
+## 1. 基准与 kit 登记（§7.2 四项）
+
+| 项 | 值 |
+| --- | --- |
+| 皮肤名 | Ant Design 5（桌面）/ Ant Design Mobile 5（移动） |
+| kit 名称 | `Ant Design Open Source (Community).fig`、`Ant Design Mobile (Community).fig` |
+| kit 版本 | 桌面套件为 **Ant 4 期**（组件 radius 2，主色 #1890ff）；移动套件为 **Ant 5 期**（#1677ff、radius 4、NavBar 42） |
+| 获取地址 | 设计资源页 `https://ant.design/docs/resources`、`https://mobile.ant.design/docs/resources`（社区 Figma 文件） |
+| 取值组件名 | `Button/Default·Primary`、`Menu/Item·Selected`、`Table/Header`、`Modal`、`Input`、`Switch`、`Alert`、`List/Item`、`Card`、`Tag`、`Tabs`、`Segmented`、`NavBar`、`TabBar` |
+| 补充取值源 | `antd@5.29.3` 源码：`es/theme/themes/seed.js`、`shared/genFontSizes.js`、`shared/genControlHeight.js`、`default|dark/colors.js`、`menu/style/index.js`；图标 `@ant-design/icons-svg@4.6.0` |
+| 本机 kit 就绪 | **6 / 7**（缺 visionOS 26，与本项目无关）；`ant` 29.7 MB、`ant-mobile` 2.3 MB 均 `[ok]`，sha256 见 `tools/parity/kits.json` |
+| 冻结日期 | 2026-12-05 |
+| 合同版本 | `ant-1.0.0` |
+
+> 为什么数值主要取自 antd 5.29.3 源码而不是桌面 fig：桌面 fig 是 Ant **4** 期，
+> 直接照搬会得到 `#1890FF` + 圆角 2 的 2020 观感，与"界面太旧"的原始诉求相反。
+> 移动 fig 是现行的 Ant 5，桌面改用与它同代（5.29.3）的官方实现值。
+
+## 2. 令牌（推荐值与出处）
+
+### 2.1 颜色
+
+| 槽位 | 浅色 | 深色 | 出处 |
+| --- | --- | --- | --- |
+| bg（layout） | `#F5F5F5` | `#000000` | `default/colors.js` / `dark/colors.js` |
+| surface（container） | `#FFFFFF` | `#141414` | 同上 |
+| surfaceAlt（elevated） | `#FAFAFA` | `#1F1F1F` | 同上 |
+| text | `rgba(0,0,0,.88)` | `rgba(255,255,255,.85)` | colorText |
+| text2 | `rgba(0,0,0,.65)` | `rgba(255,255,255,.65)` | colorTextSecondary |
+| text3 | `rgba(0,0,0,.45)` | `.45 白` | colorTextTertiary |
+| line（split） | `#F0F0F0` | `#303030` | colorSplit / colorBorderSecondary |
+| border | `#D9D9D9` | `#424242` | colorBorder |
+| accent（seed） | `#0FA85C` | `#2BC77E` | **偏离 D1**：品牌绿替代 #1677FF |
+| accentHover / Active | `#3BBF7D` / `#0A7F45` | `#4FD896` / `#1FA967` | 主色向白/黑各 10% |
+| accentSoft（primaryBg） | `#E7F7EE` | `#0E2A1C` | 主色 10% 摊底 |
+| success / warn / danger | `#52C41A` / `#FAAD14` / `#FF4D4F` | `#73D13D` / `#FFC53D` / `#FF7875` | colorSuccess/Warning/Error |
+
+阴影：内容卡 **无投影**，只有 1px 描边；浮层（Menu / Modal / Tooltip）用
+`boxShadowSecondary` 三层 `0 6 16 / .08`、`0 3 6 / .12`、`0 9 28 / .05`。
+
+### 2.2 尺寸
+
+| 令牌 | 值 | 出处 |
+| --- | --- | --- |
+| sider 展开 / 收起 | 200 / 80 | `menu.collapsedWidth = 80`；展开取 200 使中文不折行 |
+| menu item | 40 高 · r6 · 外距 4 · 内距 16 · 图标 16 / 间距 10 | `menu/style/index.js`（itemHeight = controlHeightLG；iconMargin = SM−fontSize） |
+| 控件高 | 32 / 24 / 40（默认 / SM / LG） | `controlHeight` + `genControlHeight` |
+| 圆角 | 2 / 4 / 6 / 8（XS / SM / 基准 / LG） | `borderRadius = 6` |
+| 列表行 | 56 | List item 默认 |
+| 卡片内距 | 16（紧凑）/ 24（标准） | Card bodyPadding |
+| 栅格 | 4 / 8 / 16 / 24 | sizeUnit 4 |
+| 移动 NavBar / TabBar | 48 / 50 | Ant Design Mobile 5 |
+
+### 2.3 字号（`genFontSizes(14)` 阶梯，行高 = (size+8)/size）
+
+| 角色 | 字号 / 行高 / 字重 |
+| --- | --- |
+| Display | 38 / 46 / 600 |
+| 页面标题 | 30 / 38 / 600 |
+| 区块标题 | 24 / 32 / 600 |
+| 小标题 · 弹层标题 | 20 / 28 / 600 |
+| 面板标题 | 16 / 24 / 600 |
+| 正文 · 行名 | 14 / 22 / 400（强调 500） |
+| 辅助 · 时间 · 分组头 | 12 / 20 / 400 |
+
+## 3. 结构规则（本轮重构后的事实）
+
+1. 壳层：`Layout = Sider + Content`。Sider 宽 200，窗口 < 1120 自动收起为 80 图标轨；底部触发器可手动切换，宽度跨档时重新跟随窗口。
+2. 菜单项选中 = 主色文字 + `accentSoft` 底（r6），**不是反白块**；悬停 = 4% 填充。
+3. 主区画布 `#F5F5F5`，面板（侧栏 / 会话列表 / 聊天头 / 输入区）为白色 `#FFF`，之间用 1px `#F0F0F0` 分隔。
+4. 内容卡：r8、1px `#F0F0F0`、无投影；分组头是纯文字（12 / 三档灰），不套白条。
+5. 控件：按钮 32 高 r6、输入框 32 高 r6 + 1px `#D9D9D9`（聚焦转主色）、分段控件轨道 4% 灰 + 选中白块 r4。
+6. 移动：底部 TabBar 50 高、图标 22、标签 10，选中只换主色，不缩放不加粗。
+7. 图标统一 Ant Outlined 家族，16px 为基准；`WispIcons` 由官方 SVG 生成，禁止与 Material/Phosphor 混用。
+8. 聊天：白卡气泡（1px 描边）+ 灰画布；发送键为 32×32 r6 主色块，不是圆形悬浮球。
+
+## 4. 实现映射
+
+| 合同 | 落点 |
+| --- | --- |
+| 颜色 / 阴影 / 语义色 | `lib/core/design/app_colors.dart` |
+| 字号阶梯 / 控件主题 / 动效 | `lib/core/design/app_theme.dart`、`app_motion.dart` |
+| 令牌镜像（供门禁读） | `lib/core/design/wisp_tokens.dart`、`design/ant-contract.json` |
+| 骨架尺寸 | `lib/ui/ant_metrics.dart` |
+| 侧栏 / 底栏 / 角标 | `lib/ui/widgets/wisp_bottom_nav.dart` |
+| 图标出口 | `lib/core/design/wisp_icons.dart` + `assets/fonts/wisp-icons.ttf` |
+| 会话列表 | `lib/ui/pages/messages_page.dart` |
+| 聊天 / 输入区 | `lib/ui/pages/chat_page.dart` |
+| 设置分类栏 | `lib/ui/pages/settings_page.dart` |
+| 文件页卡片 / 分段 | `lib/ui/pages/history_page.dart` |
+| 目标行 / 单选 | `lib/ui/widgets/target_row.dart`、`pages/send_page.dart` |
+| 基准图 | `test/goldens/*.png`（25 张，随本轮重录） |
+
+## 5. 已批准偏离（§8）
+
+| 编号 | 偏离 | 原因 | 批准 |
+| --- | --- | --- | --- |
+| D1 | 主色用品牌绿 `#0FA85C`，不用 `#1677FF` | `colorPrimary` 是可配置 seed；产品品牌不能因为换皮肤而消失 | 用户既有品牌口径 |
+| D2 | 桌面不逐字复刻桌面 fig（radius 2 / #1890FF），改用 Ant 5 的 6/8 与 5 档中性色 | 桌面 fig 为 Ant 4 期，照搬会放大"界面过时"的观感；移动 fig 已是 5 期，两端需同代 | 本轮设计决策，待用户确认 |
+| D3 | 会话行高 56、行内圆角 6 | 菜单式导航用 Menu 的 40 会过密，List 的 56 更贴合双行内容；数值仍在 Ant 令牌内 | 同上 |
+| D4 | Switch 沿用 Flutter Material 的 44×22 造型 | Ant Switch 同为 44×22，形态一致；不为像素重写自绘控件 | 同上 |
+
+## 6. 验收
+
+- `flutter analyze` 0 issue。
+- `flutter test` 418 项全绿；25 张 golden 已按本轮重录（`--update-goldens`）。
+- 逐皮肤实测值：见 `design/render-audit/` 的既有口径，本轮新增 Ant 组见交付卡。
+- kit 本机就绪 6/7（visionOS 与本项目无关）。

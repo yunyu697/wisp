@@ -60,7 +60,7 @@ class ContactInspector extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontSize: 17,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                     letterSpacing: -0.2,
                                   )),
@@ -104,7 +104,7 @@ class ContactInspector extends StatelessWidget {
                 Text(
                   '设备信息',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: WispColors.text(context),
                   ),
@@ -137,7 +137,7 @@ class ContactInspector extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => state.keepContact(contact.id),
               icon: const Icon(WispIcons.userPlus, size: 16),
-              label: const Text('保留为联系人', style: TextStyle(fontSize: 12.5)),
+              label: const Text('保留为联系人', style: TextStyle(fontSize: 12)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: WispColors.accent(context),
                 side: BorderSide(color: WispColors.line(context)),
@@ -154,14 +154,14 @@ class ContactInspector extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       const Text('免确认接收',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
                       const SizedBox(height: 3),
                       Text(
                         hasIdentity
                             ? (trusted ? '已加入白名单 · 按稳定标识' : '这台设备发来的文件仍需你同意')
                             : '老版本或匿名设备不能被加入白名单',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: WispColors.secondaryText(context),
                         ),
                       ),
@@ -211,16 +211,16 @@ class ContactInspector extends StatelessWidget {
                   backgroundColor: WispColors.surfaceAlt(context),
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 9),
-                  minimumSize: const Size(0, 38),
+                  minimumSize: const Size(0, 32),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 icon: const Icon(WispIcons.trash, size: 16),
                 label: const Text(
                   '删除这段对话',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
                 ),
               ),
             ),
@@ -289,12 +289,12 @@ class ContactInspector extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           const Text('共享内容',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
           const SizedBox(height: 8),
           Text(
             '全部 ${messages.length} · 图片 $images · 文件 $files · 文字 $texts',
             style: TextStyle(
-                fontSize: 11, color: WispColors.secondaryText(context)),
+                fontSize: 12, color: WispColors.secondaryText(context)),
           ),
           if (previews.isNotEmpty) ...<Widget>[
             const SizedBox(height: 10),
@@ -339,7 +339,7 @@ class ContactInspector extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: WispColors.surface(context),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(8),
           boxShadow: WispColors.cardShadow(context),
         ),
         child: child,
@@ -359,7 +359,7 @@ class ContactInspector extends StatelessWidget {
           children: <Widget>[
             Text(label,
                 style: TextStyle(
-                    fontSize: 12.5, color: WispColors.secondaryText(context))),
+                    fontSize: 12, color: WispColors.secondaryText(context))),
             const Spacer(),
             Flexible(
               child: Text(
@@ -368,7 +368,7 @@ class ContactInspector extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),

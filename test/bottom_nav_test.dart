@@ -42,7 +42,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  /// 底栏改成微信式之后不再有填充胶囊：选中只改图标和文字颜色。
+  /// 底栏按 Ant TabBar：选中只改图标和文字颜色，没有胶囊、没有缩放。
   /// 这里仍然量几何，防止图标/文字被 56 的底栏裁掉。
   testWidgets('选中项内容完整落在底栏内且文字变绿', (WidgetTester tester) async {
     usePhone(tester);
@@ -118,7 +118,7 @@ void main() {
     final Rect iconBefore = tester.getRect(chatIcon);
     final RenderParagraph labelBefore =
         tester.renderObject<RenderParagraph>(find.text('会话'));
-    expect(labelBefore.text.style?.fontWeight, FontWeight.w500);
+    expect(labelBefore.text.style?.fontWeight, FontWeight.w400);
 
     await tester.pumpWidget(host(1));
     // 60ms 正是旧版 AnimatedScale 冲到最大的时刻；现在必须原地不动。
@@ -127,7 +127,7 @@ void main() {
     expect(tester.getRect(chatIcon), iconBefore, reason: '图标不该缩放');
     final RenderParagraph labelDuring =
         tester.renderObject<RenderParagraph>(find.text('会话'));
-    expect(labelDuring.text.style?.fontWeight, FontWeight.w500,
+    expect(labelDuring.text.style?.fontWeight, FontWeight.w400,
         reason: '选中与否字重一致，否则文字宽度变化会带动整格重排');
     expect(
       find.descendant(

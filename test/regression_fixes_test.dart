@@ -7,7 +7,7 @@ import 'package:wisp/models/contact.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/services/tls_service.dart';
 import 'package:wisp/state/app_state.dart';
-import 'package:wisp/ui/wechat_metrics.dart';
+import 'package:wisp/ui/ant_metrics.dart';
 
 void main() {
   setUp(() {
@@ -60,8 +60,8 @@ void main() {
   });
 
   test('联系人索引触控格不小于 24×24', () {
-    expect(WechatMetrics.indexBar, greaterThanOrEqualTo(24));
-    expect(WechatMetrics.indexBarRow, greaterThanOrEqualTo(24));
+    expect(AntMetrics.indexBar, greaterThanOrEqualTo(24));
+    expect(AntMetrics.indexBarRow, greaterThanOrEqualTo(24));
   });
 
   test('运行期生成的自签证书能被 TLS 上下文加载', () async {
