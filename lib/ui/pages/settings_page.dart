@@ -408,7 +408,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
       title: '本机',
       children: <Widget>[
         _SettingRow(
-          icon: WispIcons.identificationCard,
+          icon: WispIcons.devices,
           title: '设备名称',
           value: state.settings.alias,
           trailing: Padding(
@@ -442,7 +442,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           ),
         ),
         _SettingRow(
-          icon: WispIcons.pushPin,
+          icon: WispIcons.lock,
           title: 'PIN 保护',
           subtitle: state.settings.pinEnabled ? '接收文件前需要输入 PIN' : '文件可直接发给你',
           trailing: Switch(
@@ -459,7 +459,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           ),
         ),
         _SettingRow(
-          icon: WispIcons.lock,
+          icon: WispIcons.shield,
           title: '加密传输',
           subtitle: _tlsSubtitle(state),
           onTap: state.certFingerprint == null
@@ -479,20 +479,20 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
       title: '网络',
       children: <Widget>[
         _SettingRow(
-          icon: WispIcons.treeStructure,
+          icon: WispIcons.globe,
           title: '本机地址',
           value: state.localIp ?? '未获取到',
           subtitle: state.multicastAvailable ? '组播发现可用' : '组播不可用，已回落到扫描模式',
         ),
         _SettingRow(
-          icon: WispIcons.plug,
+          icon: WispIcons.network,
           title: '网络接口',
           value: _interfaceLabel(state),
           subtitle: '多网卡时指定用哪一块发组播',
           onTap: () => _pickInterface(context, state),
         ),
         _SettingRow(
-          icon: WispIcons.network,
+          icon: WispIcons.link,
           title: '监听端口',
           value: '${state.settings.port}',
           subtitle: '同机跑多个 LocalSend 时改成别的端口',
@@ -511,7 +511,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
         // 发现功能的自检面板：对方搜不到你时，先看这两行
         // 就知道是"广播发不出去"还是"一个包都没收到"。
         _SettingRow(
-          icon: WispIcons.broadcast,
+          icon: WispIcons.waveform,
           title: '发现状态',
           value: _discoveryValue(state),
           subtitle: _discoveryHint(state),

@@ -21,7 +21,7 @@ class WispNavItem {
 const List<WispNavItem> wispNavItems = <WispNavItem>[
   WispNavItem('会话', WispIcons.chat),
   WispNavItem('联系人', WispIcons.users),
-  WispNavItem('文件', WispIcons.arrowsDownUp),
+  WispNavItem('文件', WispIcons.folderOpen),
   WispNavItem('设置', WispIcons.gearSix),
 ];
 
@@ -399,7 +399,7 @@ class _MenuItem extends StatelessWidget {
           size: kMenuIconSize,
           color: selected
               ? WispColors.accent(context)
-              : WispColors.secondaryText(context),
+              : WispColors.text(context),
         ),
         label: item.label,
         trailing: badge > 0 ? WispBadge(count: badge, inline: true) : null,
