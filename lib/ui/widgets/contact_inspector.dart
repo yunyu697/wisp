@@ -39,7 +39,7 @@ class ContactInspector extends StatelessWidget {
     final bool online = device != null;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -95,7 +95,7 @@ class ContactInspector extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _card(
             context,
             child: Column(
@@ -104,12 +104,13 @@ class ContactInspector extends StatelessWidget {
                 Text(
                   '设备信息',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
+                    height: 22 / 14,
                     fontWeight: FontWeight.w600,
                     color: WispColors.text(context),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 _kv(context, '稳定标识', hasIdentity ? _short(fingerprint) : '无身份'),
                 _kv(context, '当前地址', device?.ip ?? conversation?.peerIp ?? '—'),
                 _kv(context, '曾用网络', '${contact?.knownIps.length ?? 0} 个'),
@@ -117,7 +118,7 @@ class ContactInspector extends StatelessWidget {
                     contact == null ? '—' : Format.dayLabel(contact.firstSeen)),
                 _kv(context, '会话状态', contact?.stateLabel ?? '未保留',
                     last: true),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 // 说明文字收进卡内：悬在画布上的灰色小字像调试备注，不像界面。
                 Text(
                   '换 Wi-Fi、换网段都还是同一台设备；对方重装或重置证书后标识会变，不会自动合并。',
@@ -131,7 +132,7 @@ class ContactInspector extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           if (contact != null && contact.isTemporary) ...<Widget>[
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -297,7 +298,7 @@ class ContactInspector extends StatelessWidget {
                 fontSize: 12, color: WispColors.secondaryText(context)),
           ),
           if (previews.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Row(
               children: <Widget>[
                 for (final ChatAttachment attachment in previews)
@@ -355,7 +356,7 @@ class ContactInspector extends StatelessWidget {
     bool last = false,
   }) =>
       Container(
-        padding: EdgeInsets.only(top: 5, bottom: last ? 2 : 10),
+        padding: EdgeInsets.only(top: 6, bottom: last ? 2 : 9),
         child: Row(
           children: <Widget>[
             Text(label,
@@ -368,9 +369,10 @@ class ContactInspector extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 20 / 13,
+                  color: WispColors.text(context),
                 ),
               ),
             ),

@@ -13,6 +13,22 @@ import 'package:wisp/ui/pages/settings_page.dart';
 
 import 'support/test_fonts.dart';
 
+/// 打开真实投影的用例包装：debugDisableShadows 默认是 true，会把
+/// boxShadow 画成实心灰块，基准图就丢掉层次信息。用例结束后还原，
+/// 否则测试框架会报「painting debug 变量被改动」。
+void shadowTest(String description, Future<void> Function(WidgetTester) body,
+    {dynamic tags}) {
+  testWidgets(description, (WidgetTester tester) async {
+    debugDisableShadows = false;
+    try {
+      await body(tester);
+    } finally {
+      debugDisableShadows = true;
+    }
+  }, tags: tags);
+}
+
+
 /// 更新日志：数据完整性 + 设置页入口 + 弹层渲染（golden）。
 void main() {
   late String fontFamily;
@@ -93,7 +109,7 @@ void main() {
       );
     }
 
-    testWidgets('点「更新日志」弹出全部版本，当前版本有高亮', (WidgetTester tester) async {
+    shadowTest('点「更新日志」弹出全部版本，当前版本有高亮', (WidgetTester tester) async {
       await tester.pumpWidget(host());
 
       // 「关于」分组在页面底部，先滚到可见再点。必须用设置页的竖向滚动容器：
@@ -147,7 +163,7 @@ void main() {
       expect(find.text('当前版本'), findsNothing);
     });
 
-    testWidgets('golden: 更新日志弹层', tags: 'golden', (WidgetTester tester) async {
+    shadowTest('golden: 更新日志弹层', tags: 'golden', (WidgetTester tester) async {
       tester.view.physicalSize = const Size(840, 1120);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.reset);

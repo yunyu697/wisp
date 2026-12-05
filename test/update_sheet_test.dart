@@ -11,6 +11,22 @@ import 'package:wisp/core/design/wisp_icons.dart';
 
 import 'support/test_fonts.dart';
 
+/// 打开真实投影的用例包装：debugDisableShadows 默认是 true，会把
+/// boxShadow 画成实心灰块，基准图就丢掉层次信息。用例结束后还原，
+/// 否则测试框架会报「painting debug 变量被改动」。
+void shadowTest(String description, Future<void> Function(WidgetTester) body,
+    {dynamic tags}) {
+  testWidgets(description, (WidgetTester tester) async {
+    debugDisableShadows = false;
+    try {
+      await body(tester);
+    } finally {
+      debugDisableShadows = true;
+    }
+  }, tags: tags);
+}
+
+
 /// 「检查更新」弹层：三态（新版本 / 已最新 / 失败）与 golden。
 /// 通过 checkOverride 注入桩结果，不碰真实网络。
 void main() {
@@ -18,6 +34,8 @@ void main() {
     late String fontFamily;
 
     setUpAll(() async {
+      // 阴影默认被关掉（会画成实心灰块），基准图要真实投影才能判断层次。
+      debugDisableShadows = false;
       fontFamily = await loadTestFonts();
     });
 
@@ -63,7 +81,7 @@ void main() {
           downloadUrl: 'https://example.com/wisp-${nextVersion()}.zip',
         );
 
-    testWidgets('发现新版本：徽章 + 说明 + 官方与镜像入口', (WidgetTester tester) async {
+    shadowTest('发现新版本：徽章 + 说明 + 官方与镜像入口', (WidgetTester tester) async {
       await pump(tester, newerStub);
 
       expect(find.text('检查更新'), findsOneWidget);
@@ -78,7 +96,7 @@ void main() {
       expect(find.textContaining('已是最新'), findsNothing);
     });
 
-    testWidgets('golden: 发现新版本', tags: 'golden', (WidgetTester tester) async {
+    shadowTest('golden: 发现新版本', tags: 'golden', (WidgetTester tester) async {
       // 固定版本号：跟着 currentVersion 走的话，每发一版这张基准图都要重画。
       await pump(
         tester,
@@ -94,7 +112,7 @@ void main() {
       );
     });
 
-    testWidgets('桌面快捷方式勾选默认开，可以取消', (WidgetTester tester) async {
+    shadowTest('桌面快捷方式勾选默认开，可以取消', (WidgetTester tester) async {
       await pump(tester, newerStub);
 
       expect(find.text('安装后在桌面创建快捷方式'), findsOneWidget);
@@ -105,7 +123,7 @@ void main() {
       expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
     });
 
-    testWidgets('已是最新：不出现新版本元素，下载入口仍显示', (WidgetTester tester) async {
+    shadowTest('已是最新：不出现新版本元素，下载入口仍显示', (WidgetTester tester) async {
       // 与 host() 注入的 currentVersion 对齐：两者都写死，才不会随发版漂移。
       await pump(
         tester,
@@ -117,7 +135,7 @@ void main() {
       expect(find.text('官方源 · GitHub'), findsOneWidget);
     });
 
-    testWidgets('检查失败：提示 + 重试，下载入口兜底显示', (WidgetTester tester) async {
+    shadowTest('检查失败：提示 + 重试，下载入口兜底显示', (WidgetTester tester) async {
       await pump(
         tester,
         () async => throw const SocketException('offline'),
@@ -128,7 +146,7 @@ void main() {
       expect(find.text('官方源 · GitHub'), findsOneWidget);
     });
 
-    testWidgets('下载源下拉：列出官方与全部镜像，能选中镜像', (WidgetTester tester) async {
+    shadowTest('下载源下拉：列出官方与全部镜像，能选中镜像', (WidgetTester tester) async {
       await pump(tester, newerStub);
 
       // 默认选中官方源。
@@ -160,7 +178,7 @@ void main() {
           home: Scaffold(body: child),
         );
 
-    testWidgets('安装包已下好时给出「安装」按钮，点了要真的触发安装', (WidgetTester tester) async {
+    shadowTest('安装包已下好时给出「安装」按钮，点了要真的触发安装', (WidgetTester tester) async {
       int installs = 0;
       await tester.pumpWidget(host(WispUpdateResultCard(
         failed: false,
@@ -174,7 +192,7 @@ void main() {
       expect(installs, 1);
     });
 
-    testWidgets('没有可装的包时不给「安装」按钮（避免点了没反应）', (WidgetTester tester) async {
+    shadowTest('没有可装的包时不给「安装」按钮（避免点了没反应）', (WidgetTester tester) async {
       await tester.pumpWidget(host(WispUpdateResultCard(
         failed: false,
         message: '已更新到「应用程序」，正在重启 Wisp…',
@@ -185,7 +203,7 @@ void main() {
       expect(find.text('关闭提示'), findsOneWidget);
     });
 
-    testWidgets('失败态：结论用错误样式，按钮是「重试」', (WidgetTester tester) async {
+    shadowTest('失败态：结论用错误样式，按钮是「重试」', (WidgetTester tester) async {
       await tester.pumpWidget(host(WispUpdateResultCard(
         failed: true,
         message: '下载失败：连不上',

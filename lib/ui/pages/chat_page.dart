@@ -640,7 +640,7 @@ class _ChatPageState extends State<ChatPage> {
       context: context,
       barrierDismissible: true,
       barrierLabel: '关闭联系人资料',
-      barrierColor: Colors.black.withValues(alpha: 0.18),
+      barrierColor: Colors.black.withValues(alpha: 0.45),
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (BuildContext dialogContext, _, __) => Align(
         alignment: Alignment.centerRight,

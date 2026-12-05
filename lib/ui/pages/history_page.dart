@@ -78,9 +78,10 @@ class _HistoryPageState extends State<HistoryPage> {
                 Text(
                   '文件',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 20,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
+                    height: 28 / 20,
+                    letterSpacing: -0.4,
                     color: WispColors.text(context),
                   ),
                 ),

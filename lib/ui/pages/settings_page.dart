@@ -68,9 +68,10 @@ class SettingsPage extends StatefulWidget {
                   Text(
                     '设置',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 20,
                       fontWeight: FontWeight.w600,
-                      letterSpacing: -0.2,
+                      height: 28 / 20,
+                      letterSpacing: -0.4,
                       color: WispColors.text(context),
                     ),
                   ),
@@ -2324,8 +2325,8 @@ class _SettingRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                    height: 20 / 13,
                     color: WispColors.secondaryText(context),
                   ),
                 ),

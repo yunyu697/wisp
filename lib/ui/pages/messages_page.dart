@@ -244,8 +244,8 @@ class _MessagesPageState extends State<MessagesPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             SizedBox(
-              // Ant PageHeader 的紧凑版：标题 16/600，右侧主操作贴边。
-              height: isWideLayout(context) ? 56 : 48,
+              // 页面标题是全屏唯一的 20 级：一屏只有一处，才撑得起层级。
+              height: isWideLayout(context) ? 64 : 56,
               child: Padding(
                 padding: const EdgeInsets.only(left: 16, right: 8),
                 child: Row(
@@ -254,9 +254,10 @@ class _MessagesPageState extends State<MessagesPage> {
                       child: Text(
                         '会话',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 20,
                           fontWeight: FontWeight.w600,
-                          height: 24 / 16,
+                          height: 28 / 20,
+                          letterSpacing: -0.4,
                           color: WispColors.text(context),
                         ),
                       ),
@@ -362,18 +363,16 @@ class _MessagesPageState extends State<MessagesPage> {
                       children: <Widget>[
                         if (kept.isNotEmpty) ...<Widget>[
                           _section(context, '保留', kept.length),
-                          ...kept.map((Conversation c) =>
-                              _row(context, state, c, rowHeight)),
+                          ..._rows(context, state, kept, rowHeight),
                         ],
                         if (unkept.isNotEmpty) ...<Widget>[
                           _section(context, '未保留', unkept.length),
-                          ...unkept.map((Conversation c) =>
-                              _row(context, state, c, rowHeight)),
+                          ..._rows(context, state, unkept, rowHeight),
                         ],
                         if (archived.isNotEmpty) ...<Widget>[
                           _section(context, '已归档', archived.length),
-                          ...archived.map((Conversation c) =>
-                              _row(context, state, c, rowHeight, faint: true)),
+                          ..._rows(context, state, archived, rowHeight,
+                              faint: true),
                         ],
                       ],
                     ),
@@ -442,6 +441,28 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
+  /// 行与行之间留 1px 发丝线：Ant 的 List 用分隔线读行，光靠留白
+  /// 会让 56 高的行在白色列里连成一片。
+  List<Widget> _rows(
+    BuildContext context,
+    AppState state,
+    List<Conversation> items,
+    double height, {
+    bool faint = false,
+  }) {
+    final List<Widget> out = <Widget>[];
+    for (int i = 0; i < items.length; i++) {
+      out.add(_row(context, state, items[i], height, faint: faint));
+      if (i != items.length - 1) {
+        out.add(Divider(
+          height: 1,
+          thickness: 1,
+          color: WispColors.line(context).withValues(alpha: 0.7),
+        ));
+      }
+    }
+    return out;
+  }
   Widget _thread(BuildContext context, AppState state) {
     final String? key = _selectedKey;
     if (key == null || state.conversationOf(key) == null) {

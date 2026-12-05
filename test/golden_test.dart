@@ -27,6 +27,22 @@ import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
 import 'support/t1_assets.dart';
 import 'support/test_fonts.dart';
 
+/// 打开真实投影的用例包装：debugDisableShadows 默认是 true，会把
+/// boxShadow 画成实心灰块，基准图就丢掉层次信息。用例结束后还原，
+/// 否则测试框架会报「painting debug 变量被改动」。
+void shadowTest(String description, Future<void> Function(WidgetTester) body,
+    {dynamic tags}) {
+  testWidgets(description, (WidgetTester tester) async {
+    debugDisableShadows = false;
+    try {
+      await body(tester);
+    } finally {
+      debugDisableShadows = true;
+    }
+  }, tags: tags);
+}
+
+
 /// 生成真实渲染截图（golden）。
 ///
 /// 跑法：flutter test test/golden_test.dart --update-goldens
@@ -39,11 +55,13 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    // 阴影默认被关掉（会画成实心灰块），基准图要真实投影才能判断层次。
+    debugDisableShadows = false;
     fontFamily = await loadTestFonts();
   });
 
   // 先于所有截图用例执行，把图标解码进共享 ImageCache；否则深色图标会截成空白。
-  testWidgets('预热 t1 图标资源', (WidgetTester tester) async {
+  shadowTest('预热 t1 图标资源', (WidgetTester tester) async {
     await warmUpT1Icons(tester);
   });
 
@@ -79,7 +97,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('golden: 联系人', (WidgetTester tester) async {
+  shadowTest('golden: 联系人', (WidgetTester tester) async {
     usePhone(tester);
     state.acceptDeviceForTest(WispDevice(
       alias: 'Tyler 的 iPhone',
@@ -120,7 +138,7 @@ void main() {
     state.devices.clear();
   });
 
-  testWidgets('golden: 联系人（桌面 1440）', (WidgetTester tester) async {
+  shadowTest('golden: 联系人（桌面 1440）', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -161,7 +179,7 @@ void main() {
     desktop.devices.clear();
   });
 
-  testWidgets('golden: 文件（桌面 1440）', (WidgetTester tester) async {
+  shadowTest('golden: 文件（桌面 1440）', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -207,7 +225,7 @@ void main() {
     desktop.history.clear();
   });
 
-  testWidgets('golden: 文件（手机）', (WidgetTester tester) async {
+  shadowTest('golden: 文件（手机）', (WidgetTester tester) async {
     usePhone(tester);
     final AppState phone = AppState()
       ..settings = const WispSettings(
@@ -242,7 +260,7 @@ void main() {
     phone.history.clear();
   });
 
-  testWidgets('golden: 设置（桌面 1440）', (WidgetTester tester) async {
+  shadowTest('golden: 设置（桌面 1440）', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -252,14 +270,14 @@ void main() {
         matchesGoldenFile('goldens/30-settings-desktop.png'));
   });
 
-  testWidgets('golden: 发送', (WidgetTester tester) async {
+  shadowTest('golden: 发送', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(const SendPage()));
     await tester.pump(const Duration(milliseconds: 900));
     await expectLater(find.byType(SendPage), matchesGoldenFile('goldens/02-send.png'));
   });
 
-  testWidgets('golden: 传输', (WidgetTester tester) async {
+  shadowTest('golden: 传输', (WidgetTester tester) async {
     usePhone(tester);
     final TransferSession session = TransferSession(
       id: 'g1',
@@ -278,7 +296,7 @@ void main() {
     await expectLater(find.byType(TransferPage), matchesGoldenFile('goldens/03-transfer.png'));
   });
 
-  testWidgets('golden: 设置', (WidgetTester tester) async {
+  shadowTest('golden: 设置', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(const SettingsPage()));
 
@@ -286,7 +304,7 @@ void main() {
     await expectLater(find.byType(SettingsPage), matchesGoldenFile('goldens/04-settings.png'));
   });
 
-  testWidgets('golden: 主容器（深色）', (WidgetTester tester) async {
+  shadowTest('golden: 主容器（深色）', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(const HomeShell(), mode: ThemeMode.dark));
     await tester.pump(const Duration(milliseconds: 900));
@@ -301,14 +319,14 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('golden: 窄窗口主容器', (WidgetTester tester) async {
+  shadowTest('golden: 窄窗口主容器', (WidgetTester tester) async {
     useNarrowWindow(tester);
     await tester.pumpWidget(host(const HomeShell()));
     await tester.pump(const Duration(milliseconds: 900));
     await expectLater(find.byType(HomeShell), matchesGoldenFile('goldens/08-narrow-shell.png'));
   });
 
-  testWidgets('golden: 窄窗口设置', (WidgetTester tester) async {
+  shadowTest('golden: 窄窗口设置', (WidgetTester tester) async {
     useNarrowWindow(tester);
     await tester.pumpWidget(host(const SettingsPage()));
     await tester.pump(const Duration(milliseconds: 900));
@@ -322,21 +340,21 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('golden: 主容器（横屏侧栏）', (WidgetTester tester) async {
+  shadowTest('golden: 主容器（横屏侧栏）', (WidgetTester tester) async {
     useLandscape(tester);
     await tester.pumpWidget(host(const HomeShell()));
     await tester.pump(const Duration(milliseconds: 900));
     await expectLater(find.byType(HomeShell), matchesGoldenFile('goldens/10-shell-landscape.png'));
   });
 
-  testWidgets('golden: 设置（横屏双列）', (WidgetTester tester) async {
+  shadowTest('golden: 设置（横屏双列）', (WidgetTester tester) async {
     useLandscape(tester);
     await tester.pumpWidget(host(const SettingsPage()));
     await tester.pump(const Duration(milliseconds: 900));
     await expectLater(find.byType(SettingsPage), matchesGoldenFile('goldens/11-settings-landscape.png'));
   });
 
-  testWidgets('golden: 发送（横屏双列）', (WidgetTester tester) async {
+  shadowTest('golden: 发送（横屏双列）', (WidgetTester tester) async {
     useLandscape(tester);
     state.acceptDeviceForTest(WispDevice(
       alias: 'Tyler 的 iPhone',
@@ -362,7 +380,7 @@ void main() {
   // 时间用 DateTime.now()：`Format.relative` 对 60 秒内的消息一律显示"刚刚"，
   // 这样每次渲染都稳定；换成固定日期的话，今天显示"3 天前"、一周后变成
   // "9 月 1 日"，基准图第二天就红了。
-  testWidgets('golden: 消息列表', (WidgetTester tester) async {
+  shadowTest('golden: 消息列表', (WidgetTester tester) async {
     usePhone(tester);
     final DateTime now = DateTime.now();
     state.acceptDeviceForTest(WispDevice(
@@ -424,7 +442,7 @@ void main() {
   // 三栏聊天主场：这是本轮改造的主界面，必须有一张真实渲染的基准图。
   // 之前的截图最宽只到 800×600（走单栏分支），三栏布局等于零覆盖。
   // 时间全部写死，否则气泡上的时钟会让基准图每分钟变一次。
-  testWidgets('golden: 三栏聊天主场（1440x900）', (WidgetTester tester) async {
+  shadowTest('golden: 三栏聊天主场（1440x900）', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -579,7 +597,7 @@ void main() {
     return s;
   }
 
-  testWidgets('golden: 搜索无匹配 900', (WidgetTester tester) async {
+  shadowTest('golden: 搜索无匹配 900', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -592,7 +610,7 @@ void main() {
         matchesGoldenFile('goldens/22-search-empty-900.png'));
   });
 
-  testWidgets('golden: 发送 560 弹层 1440', (WidgetTester tester) async {
+  shadowTest('golden: 发送 560 弹层 1440', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -604,7 +622,7 @@ void main() {
         matchesGoldenFile('goldens/23-send-1440.png'));
   });
 
-  testWidgets('golden: 接收弹层 460 单卡', (WidgetTester tester) async {
+  shadowTest('golden: 接收弹层 460 单卡', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -641,7 +659,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('golden: 设置滚动后分类高亮 900', (WidgetTester tester) async {
+  shadowTest('golden: 设置滚动后分类高亮 900', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -654,7 +672,7 @@ void main() {
         matchesGoldenFile('goldens/25-settings-scrolled-900.png'));
   });
 
-  testWidgets('golden: 联系人指针菜单 900', (WidgetTester tester) async {
+  shadowTest('golden: 联系人指针菜单 900', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -674,7 +692,7 @@ void main() {
 
   // 最小窗口看门狗：桌面窗口最低 900×600，必须保持侧栏两栏，
   // 不能再落回 420 宽的手机底栏。高度 600 下列表可滚，只守不溢出。
-  testWidgets('golden: 桌面最小窗口 900x600', (WidgetTester tester) async {
+  shadowTest('golden: 桌面最小窗口 900x600', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);

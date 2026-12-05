@@ -221,6 +221,11 @@ class WispTheme {
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: isDark ? WispColors.darkSurfaceAlt : surface,
         surfaceTintColor: Colors.transparent,
+        // 浮层要有浮层的样子：M3 默认 elevation 只有 1，压在 45% 遮罩上仍然
+        // 像背景里的一块白纸。
+        elevation: 8,
+        shadowColor: Colors.black.withValues(alpha: isDark ? 0.5 : 0.12),
+        modalElevation: 8,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(radiusLG)),
         ),

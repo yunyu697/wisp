@@ -125,10 +125,18 @@ class WispColors {
   static Color accentSoft(BuildContext context) =>
       _dark(context) ? WispColors.darkAccentSoft : WispColors.lightAccentSoft;
 
-  /// 内容卡不分层投影 —— Ant 的 Card 只有 1px 描边，投影留给浮层。
-  /// 保留这个名字是为了让调用点直接「失去」阴影，不用逐个改结构。
-  static List<BoxShadow> cardShadow(BuildContext context) =>
-      const <BoxShadow>[];
+  /// 内容卡投影：Ant 的 `boxShadow` 令牌（三层极轻投影）。
+  /// 之前这里返回空列表，白卡压在 #FAFAFA 上只剩 1px 描边，
+  /// 一屏十几张卡全贴平，界面就读不出「谁在谁上面」。
+  static List<BoxShadow> cardShadow(BuildContext context) => _dark(context)
+      ? const <BoxShadow>[
+          BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2)),
+        ]
+      : const <BoxShadow>[
+          BoxShadow(color: Color(0x08000000), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x05000000), blurRadius: 6, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x05000000), blurRadius: 4, offset: Offset(0, 2)),
+        ];
 
   /// 浮层投影（Ant boxShadowSecondary 三层）：Menu / Dropdown / Modal 用。
   static List<BoxShadow> floatShadow(BuildContext context) => _dark(context)
@@ -153,9 +161,11 @@ class WispColors {
       ? const Color(0xFF08272B)
       : WispColors.lightAccentSoft;
 
-  /// 下沉面：Ant colorBgLayout 的实底，用来托起白卡（资料栏、侧栏）。
+  /// 下沉面：Ant colorBgLayout，用来托起白卡（资料栏、侧栏）。
+  /// 必须是真正的 #F5F5F5，不能是 #FAFAFA —— 白卡压近白底，
+  /// 投影再轻也读不出分层。
   static Color sunken(BuildContext context) =>
-      _dark(context) ? const Color(0xFF0A0A0A) : const Color(0xFFFAFAFA);
+      _dark(context) ? const Color(0xFF0A0A0A) : WispColors.lightBg;
 
   /// 控件描边（Ant colorBorder，15%/26%）。1px，只给输入框与分区卡。
   static Color border(BuildContext context) =>

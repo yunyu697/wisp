@@ -144,7 +144,7 @@ class _HomeShellState extends State<HomeShell> {
       context: context,
       barrierDismissible: true,
       barrierLabel: '关闭发送',
-      barrierColor: Colors.black.withValues(alpha: 0.20),
+      barrierColor: Colors.black.withValues(alpha: 0.45),
       transitionDuration: WispMotion.base,
       pageBuilder: (BuildContext _, __, ___) => const SendPage(),
       transitionBuilder: (
@@ -167,7 +167,7 @@ class _HomeShellState extends State<HomeShell> {
       isScrollControlled: true,
       constraints: const BoxConstraints(maxWidth: 460),
       backgroundColor: WispColors.surface(context),
-      barrierColor: Colors.black.withValues(alpha: 0.28),
+      barrierColor: Colors.black.withValues(alpha: 0.45),
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(8)),

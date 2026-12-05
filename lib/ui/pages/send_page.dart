@@ -98,13 +98,9 @@ class _SendPageState extends State<SendPage> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.16),
-                        blurRadius: 40,
-                        offset: const Offset(0, 16),
-                      ),
-                    ],
+                    // 浮层用 Ant boxShadowSecondary，与内容卡的三层轻影分开：
+                    // 同一档投影会让弹层看起来只是「另一张卡」。
+                    boxShadow: WispColors.floatShadow(context),
                   ),
                   child: Material(
                     key: const ValueKey<String>('send-sheet'),

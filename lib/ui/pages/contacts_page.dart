@@ -153,7 +153,9 @@ class _ContactsPageState extends State<ContactsPage> {
           width: AntMetrics.chatList,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: WispColors.bg(context),
+              // 列表列是白色「面」，画布才是浅灰：会话页、联系人页必须同一套
+              // 面/底关系，否则切页就像换了一个软件。
+              color: WispColors.surface(context),
               border: Border(
                 right: BorderSide(
                   color: WispColors.line(context).withValues(alpha: 0.8),
@@ -214,9 +216,10 @@ class _ContactsPageState extends State<ContactsPage> {
                 Text(
                   '联系人',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 20,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
+                    height: 28 / 20,
+                    letterSpacing: -0.4,
                     color: WispColors.text(context),
                   ),
                 ),
@@ -1015,7 +1018,7 @@ class _ContactsPageState extends State<ContactsPage> {
     };
 
     return ColoredBox(
-      color: WispColors.surfaceAlt(context),
+      color: WispColors.bg(context),
       child: ListView(
         padding: EdgeInsets.zero,
         children: <Widget>[
@@ -1228,8 +1231,8 @@ class _ContactsPageState extends State<ContactsPage> {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
               style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+                fontSize: 13,
+                height: 20 / 13,
                 color: WispColors.text(context),
               ),
             ),

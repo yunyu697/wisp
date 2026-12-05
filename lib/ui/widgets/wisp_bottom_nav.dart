@@ -237,7 +237,9 @@ class _WispNavRailState extends State<WispNavRail> {
       curve: WispMotion.enter,
       width: expanded ? kSiderWidth : kSiderCollapsedWidth,
       decoration: BoxDecoration(
-        color: WispColors.surface(context),
+        // 侧栏压在下沉面上，和右侧白列表分开：之前两边都是纯白，
+        // 480px 连成一整块，看不出「导航 / 内容」两层。
+        color: WispColors.bg(context),
         border: Border(right: BorderSide(color: WispColors.line(context))),
       ),
       child: SafeArea(

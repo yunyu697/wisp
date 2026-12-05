@@ -9,6 +9,22 @@ import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
 
 import 'support/test_fonts.dart';
 
+/// 打开真实投影的用例包装：debugDisableShadows 默认是 true，会把
+/// boxShadow 画成实心灰块，基准图就丢掉层次信息。用例结束后还原，
+/// 否则测试框架会报「painting debug 变量被改动」。
+void shadowTest(String description, Future<void> Function(WidgetTester) body,
+    {dynamic tags}) {
+  testWidgets(description, (WidgetTester tester) async {
+    debugDisableShadows = false;
+    try {
+      await body(tester);
+    } finally {
+      debugDisableShadows = true;
+    }
+  }, tags: tags);
+}
+
+
 /// 底栏专项测试。
 ///
 /// 底栏出过一个问题：高亮胶囊的高度和位置是手算的常数，
@@ -19,6 +35,8 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    // 阴影默认被关掉（会画成实心灰块），基准图要真实投影才能判断层次。
+    debugDisableShadows = false;
     fontFamily = await loadTestFonts();
   });
 
@@ -44,7 +62,7 @@ void main() {
 
   /// 底栏按 Ant TabBar：选中只改图标和文字颜色，没有胶囊、没有缩放。
   /// 这里仍然量几何，防止图标/文字被 56 的底栏裁掉。
-  testWidgets('选中项内容完整落在底栏内且文字变绿', (WidgetTester tester) async {
+  shadowTest('选中项内容完整落在底栏内且文字变绿', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(0));
     await tester.pump(const Duration(milliseconds: 600));
@@ -65,7 +83,7 @@ void main() {
         reason: '选中标签应为品牌绿');
   });
 
-  testWidgets('每个标签页的内容都完整落在底栏内', (WidgetTester tester) async {
+  shadowTest('每个标签页的内容都完整落在底栏内', (WidgetTester tester) async {
     usePhone(tester);
     const List<String> labels = <String>['会话', '联系人', '文件', '设置'];
 
@@ -84,7 +102,7 @@ void main() {
     }
   });
 
-  testWidgets('切换选中项只移动颜色，不移动布局', (WidgetTester tester) async {
+  shadowTest('切换选中项只移动颜色，不移动布局', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(0));
     await tester.pump(const Duration(milliseconds: 600));
@@ -97,7 +115,7 @@ void main() {
     expect(after, before, reason: '底栏是四等分固定格，不该有滑动指示块推内容');
   });
 
-  testWidgets('导航项是设计稿的四项，顺序固定', (WidgetTester tester) async {
+  shadowTest('导航项是设计稿的四项，顺序固定', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(0));
     await tester.pump(const Duration(milliseconds: 600));
@@ -107,7 +125,7 @@ void main() {
     expect(kMessagesNavIndex, 0, reason: '未读角标挂在「会话」上');
   });
 
-  testWidgets('切换过程中图标不缩放、文字不加粗', (WidgetTester tester) async {
+  shadowTest('切换过程中图标不缩放、文字不加粗', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(0));
     await tester.pump(const Duration(milliseconds: 600));
@@ -138,14 +156,14 @@ void main() {
     );
   });
 
-  testWidgets('golden: 底栏（浅色）', tags: 'golden', (WidgetTester tester) async {
+  shadowTest('golden: 底栏（浅色）', tags: 'golden', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(0));
     await tester.pump(const Duration(milliseconds: 900));
     await expectLater(find.byType(WispBottomNav), matchesGoldenFile('goldens/06-bottom-nav.png'));
   });
 
-  testWidgets('golden: 底栏（深色）', tags: 'golden', (WidgetTester tester) async {
+  shadowTest('golden: 底栏（深色）', tags: 'golden', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(0, mode: ThemeMode.dark));
     await tester.pump(const Duration(milliseconds: 900));
