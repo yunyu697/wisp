@@ -15,8 +15,8 @@ class WispApp extends StatelessWidget {
     return MaterialApp(
       title: 'Wisp',
       debugShowCheckedModeBanner: false,
-      theme: WispTheme.light(),
-      darkTheme: WispTheme.dark(),
+      theme: WispTheme.light(fontFamily: WispTheme.uiFontFamily),
+      darkTheme: WispTheme.dark(fontFamily: WispTheme.uiFontFamily),
       themeMode: state.settings.themeMode,
       // 窗口藏起来（收进托盘 / 最小化 / 静默启动）时把 ticker 全部静音。
       //

@@ -18,15 +18,23 @@ class WispTheme {
   /// 这份列表必须跟着每个 TextStyle 一起走：只要有一处样式**只**设了
   /// fontFamily 却没带 fallback，那处文字就会掉回系统默认字体。
   static const List<String> kFontFallback = <String>[
-    'SF Pro Text',
-    'SF Pro Display',
-    'Segoe UI Variable Text',
-    'Segoe UI',
-    'PingFang SC',
     'Microsoft YaHei UI',
     'Microsoft YaHei',
+    'PingFang SC',
+    'Noto Sans SC',
     'Inter',
+    'Segoe UI',
   ];
+
+  /// 界面正文字体：随包分发的 `WispSans`（Noto Sans SC 的 400/600 静态子集，
+  /// 见 `tool/build_bundled_font.py`）。
+  ///
+  /// 只用系统字体有三个问题：① 族名解析由引擎决定，曾出现 `fontFamily` 为 null
+  /// 时中文落到等线/宋体的情况；② 三端字形不同（雅黑 / 苹方 / Noto），截图与
+  /// 真机对不上；③ 自动化测试环境只认显式加载的字体，基准图只能拿等线（Deng.ttf）
+  /// 顶替，于是"截图里那套字"从来不是界面真正在用的那套。
+  /// 打包一份后，三端与基准图共用同一份字形，回退链只负责兜住子集外的生僻字。
+  static const String uiFontFamily = 'WispSans';
 
   // ---- Ant 尺寸令牌（组件里直接引用，避免各处再写魔法数）----
   static const double radiusXS = 2;
@@ -85,9 +93,9 @@ class WispTheme {
           letterSpacing: spacing,
           color: text,
           fontFamily: fontFamily,
-          // 显式带上回退链。SnackBar / Tooltip 这类会**整体替换**
-          // DefaultTextStyle 的组件不会从父级继承字体，缺了这行就会掉回系统字体。
-          fontFamilyFallback: fontFamily == null ? kFontFallback : null,
+          // 回退链始终挂上：显式 family 只解决拉丁字形，中文仍要靠它落到
+          // 微软雅黑 UI / 苹方，否则缺字时又会掉回宋体。
+          fontFamilyFallback: kFontFallback,
         );
 
     return ThemeData(
@@ -99,7 +107,7 @@ class WispTheme {
       splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
       fontFamily: fontFamily,
-      fontFamilyFallback: fontFamily != null ? null : kFontFallback,
+      fontFamilyFallback: kFontFallback,
       textTheme: TextTheme(
         displayLarge: t(38, FontWeight.w600, height: 46 / 38),
         displayMedium: t(30, FontWeight.w600, height: 38 / 30),

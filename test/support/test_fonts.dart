@@ -32,7 +32,27 @@ Future<String> loadTestFonts() async {
     break;
   }
 
-  // 中文字体：优先等线/黑体（TTC 合集 flutter 读不了，跳过）。
+  // 界面字体：直接用随包分发的 WispSans（Noto Sans SC 子集）。
+  // 这样基准图渲染的字形与真机完全一致——以前是中文字体靠系统文件顶替
+  // （等线 Deng.ttf），截图里那套字并不是界面真正在用的那套。
+  bool sansLoaded = false;
+  final FontLoader sansLoader = FontLoader('WispSans');
+  for (final String path in <String>[
+    'assets/fonts/WispSans-Regular.ttf',
+    'assets/fonts/WispSans-SemiBold.ttf',
+  ]) {
+    final File file = File(path);
+    if (!await file.exists()) continue;
+    final Uint8List bytes = await file.readAsBytes();
+    sansLoader.addFont(Future<ByteData>.value(ByteData.sublistView(bytes)));
+    sansLoaded = true;
+  }
+  if (sansLoaded) {
+    await sansLoader.load();
+    return 'WispSans';
+  }
+
+  // 兜底：仓库里没有字体文件时，退回系统等线/黑体。
   for (final String path in <String>[
     r'C:\Windows\Fonts\Deng.ttf',
     r'C:\Windows\Fonts\simhei.ttf',

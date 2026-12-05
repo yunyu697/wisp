@@ -73,6 +73,20 @@
 
 字号只用 10 / 12 / 13 / 14 / 16 / 20 六档；11 / 15 / 17 / 18 / 19 不再新增。
 
+**字族：只用 `WispSans`。** 随包分发的 Noto Sans SC 400 / 600 静态子集
+（`assets/fonts/WispSans-Regular.ttf`、`WispSans-SemiBold.ttf`，各 2.16 MB，OFL），
+由 `tool/build_bundled_font.py` 生成；字符集为 GB2312 全集 + ASCII + 中文标点，
+子集外的生僻字由 `kFontFallback`（微软雅黑 → 苹方 → Noto Sans SC → Segoe UI）兜底。
+
+三条硬规则：
+
+1. `fontFamily` 必须是 `WispSans`，**不得为 null**。传 null 时字形由引擎按系统解析，
+   中文可能落到宋体/等线，笔画与数字形态完全变样。
+2. 基准图必须加载同一份字体文件（`test/support/test_fonts.dart`），
+   否则截图与真机是两套字形，视觉验收就会对着错的东西评。
+3. 不新增系统字体族名（微软雅黑、苹方、SF Pro 等）作为主字体；三端一致优先于“跟随系统”。
+
+
 ## 3. 结构规则（本轮重构后的事实）
 
 1. 壳层：`Layout = Sider + Content`。Sider 宽 200，窗口 < 1120 自动收起为 80 图标轨；底部触发器可手动切换，宽度跨档时重新跟随窗口。
