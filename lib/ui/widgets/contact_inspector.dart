@@ -347,8 +347,8 @@ class ContactInspector extends StatelessWidget {
         child: child,
       );
 
-  // 信息行不再画逐行分隔线：四行「表格式」虚线是 2015 的台账语言，
-  // 改成 11px 行距 + 标签/数值两档字重，靠留白分组。
+  // 逐行发丝线回来了，但只画在信息卡内部、且用 1px 中性线：
+  // 四行键值没有横向基准时，标签和数值各飘各的，卡面读起来是一块白。
   Widget _kv(
     BuildContext context,
     String label,
@@ -356,7 +356,16 @@ class ContactInspector extends StatelessWidget {
     bool last = false,
   }) =>
       Container(
-        padding: EdgeInsets.only(top: 6, bottom: last ? 2 : 9),
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(
+          border: last
+              ? null
+              : Border(
+                  bottom: BorderSide(
+                    color: WispColors.line(context).withValues(alpha: 0.8),
+                  ),
+                ),
+        ),
         child: Row(
           children: <Widget>[
             Text(label,

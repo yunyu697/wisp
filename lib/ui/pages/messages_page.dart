@@ -168,9 +168,13 @@ class _MessagesPageState extends State<MessagesPage> {
           SizedBox(
             width: WispMetrics.inspector,
             child: DecoratedBox(
-              // 资料栏靠下沉一度分层，白卡才浮得起来；分栏线一并去掉。
+              // 资料栏压在画布那一档灰上，靠左侧发丝线与会话区分开；
+              // 之前连分栏线也去掉，右侧栏和聊天区合成一整块大灰板。
               decoration: BoxDecoration(
                 color: WispColors.sunken(context),
+                border: Border(
+                  left: BorderSide(color: WispColors.line(context)),
+                ),
               ),
               child: ContactInspector(
                 key: ValueKey<String>('insp-${_selectedKey!}'),
@@ -234,7 +238,7 @@ class _MessagesPageState extends State<MessagesPage> {
             ? null
             : Border(
                 right: BorderSide(
-                  color: WispColors.line(context).withValues(alpha: 0.8),
+                  color: WispColors.line(context),
                 ),
               ),
       ),
@@ -329,6 +333,9 @@ class _MessagesPageState extends State<MessagesPage> {
                 ),
               ),
             ),
+            // 标题 + 搜索合成一条「栏头带」，下面压一条发丝线：
+            // 这是列表唯一的横向基准，行才不是浮在无边界的白面上。
+            Container(height: 1, color: WispColors.line(context)),
             Expanded(
               child: total == 0
                   ? (query.isEmpty
@@ -383,8 +390,18 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  Widget _section(BuildContext context, String title, int count) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+  // 分组头 = 一条横向基准线 + 一档更重的字。它是列表里唯一的水平结构，
+  // 12/500/45% 那种半透明小字会被读成禁用态，撑不住分区。
+  Widget _section(BuildContext context, String title, int count) => Container(
+        margin: const EdgeInsets.only(top: 12, left: 8, right: 8),
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: WispColors.line(context).withValues(alpha: 0.9),
+            ),
+          ),
+        ),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -392,9 +409,10 @@ class _MessagesPageState extends State<MessagesPage> {
                 title,
                 style: TextStyle(
                   fontSize: 12,
-                  height: 20 / 12,
-                  fontWeight: FontWeight.w500,
-                  color: WispColors.tertiaryText(context),
+                  height: 18 / 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                  color: WispColors.secondaryText(context),
                 ),
               ),
             ),
@@ -402,7 +420,7 @@ class _MessagesPageState extends State<MessagesPage> {
               '$count',
               style: TextStyle(
                 fontSize: 12,
-                height: 20 / 12,
+                height: 18 / 12,
                 color: WispColors.quaternaryText(context),
               ),
             ),
@@ -675,7 +693,24 @@ class _ConversationRowState extends State<ConversationRow> {
                   : (_hover ? WispColors.hover(context) : Colors.transparent),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Row(
+            child: Stack(
+              children: <Widget>[
+                // 选中态再给一条 2px 竖向色标：淡底 + 主色字在浅灰列里对比不够，
+                // 一条硬边是整列唯一的竖直线索，隔着两米也能看出选中的是哪一行。
+                if (widget.selected)
+                  Positioned(
+                    left: 0,
+                    top: 12,
+                    bottom: 12,
+                    child: Container(
+                      width: 2,
+                      decoration: BoxDecoration(
+                        color: WispColors.accent(context),
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
+                Row(
               children: <Widget>[
                 Stack(
                   clipBehavior: Clip.none,
@@ -812,6 +847,8 @@ class _ConversationRowState extends State<ConversationRow> {
                       Offset(box.size.width - 20, box.size.height / 2),
                     ));
                   },
+                ),
+              ],
                 ),
               ],
             ),

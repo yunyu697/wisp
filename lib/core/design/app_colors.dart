@@ -46,13 +46,22 @@ class WispColors {
   static const Color danger = Color(0xFFFF4D4F);
 
   // ---- 浅色：白底 + alpha 层（Ant default/colors.js）----
-  static const Color lightBg = Color(0xFFF5F5F5);
+  //
+  // 三档明度阶梯（这是「层次」的主干，不是装饰）：
+  //   chrome（导航 / 资料栏）  #F7F7F7  247
+  //   surface（列表 / 卡 / 头） #FFFFFF  255
+  //   canvas（会话画布）        #E9E9E9  233
+  // 前任三个面里有两块落在同一个 #F5F5F5 上，横向四栏只能数出两级，
+  // 于是「谁在谁上面」全靠 1px 描边硬撑，看起来就是一张平板。
+  // 画布比 Ant 的 colorBgLayout(#f5f5f5) 深两档：Ant 的卡片本来靠 2px 描边
+  // 分层，这里换成投影，底色必须让出对比，否则 3% 的投影在 245 上等于零。
+  static const Color lightBg = Color(0xFFE9E9E9);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceAlt = Color(0xFFFAFAFA);
+  static const Color lightSurfaceAlt = Color(0xFFF7F7F7);
   static const Color lightSurfaceRaised = Color(0xFFFFFFFF);
   static const Color lightText = Color(0xE0000000);
   static const Color lightTextSecondary = Color(0xA6000000);
-  static const Color lightLine = Color(0xFFF0F0F0);
+  static const Color lightLine = Color(0xFFE8E8E8);
   static const Color lightBorder = Color(0xFFD9D9D9);
   static const Color lightAccentSoft = Color(0xFFE6F4F5);
 
@@ -125,18 +134,22 @@ class WispColors {
   static Color accentSoft(BuildContext context) =>
       _dark(context) ? WispColors.darkAccentSoft : WispColors.lightAccentSoft;
 
-  /// 内容卡投影：Ant 的 `boxShadow` 令牌（三层极轻投影）。
-  /// 之前这里返回空列表，白卡压在 #FAFAFA 上只剩 1px 描边，
-  /// 一屏十几张卡全贴平，界面就读不出「谁在谁上面」。
+  /// 内容卡投影：Ant 的 `boxShadow` / `boxShadowTertiary` 三层，但把不透明度
+  /// 提到能在 #EDEDED 上读出来（10% / 6% / 5%）。3% 在 245 的底上只有 1 个
+  /// RGB 值，等于没画；这是上一版「加了投影还是平」的直接原因。
   static List<BoxShadow> cardShadow(BuildContext context) => _dark(context)
       ? const <BoxShadow>[
-          BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2)),
+          BoxShadow(color: Color(0x80000000), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(color: Color(0x40000000), blurRadius: 3, offset: Offset(0, 1)),
         ]
       : const <BoxShadow>[
-          BoxShadow(color: Color(0x08000000), blurRadius: 2, offset: Offset(0, 1)),
-          BoxShadow(color: Color(0x05000000), blurRadius: 6, offset: Offset(0, 1)),
-          BoxShadow(color: Color(0x05000000), blurRadius: 4, offset: Offset(0, 2)),
+          BoxShadow(color: Color(0x1A000000), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(color: Color(0x0F000000), blurRadius: 3, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x0D000000), blurRadius: 16, offset: Offset(0, 6)),
         ];
+
+  /// 导航层（侧栏、资料栏）的底：比画布亮、比内容白暗。
+  static Color chrome(BuildContext context) => surfaceAlt(context);
 
   /// 浮层投影（Ant boxShadowSecondary 三层）：Menu / Dropdown / Modal 用。
   static List<BoxShadow> floatShadow(BuildContext context) => _dark(context)

@@ -401,6 +401,10 @@ class _ChatPageState extends State<ChatPage> {
       decoration: BoxDecoration(
         color: WispColors.surface(context),
         border: Border(bottom: BorderSide(color: WispColors.line(context))),
+        // 头是「抬起」的：一条向下的浅投影落在画布上，灰底才有被切开的感觉。
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Color(0x10000000), blurRadius: 8, offset: Offset(0, 2)),
+        ],
       ),
       child: SafeArea(
         bottom: false,
@@ -811,11 +815,13 @@ class _ChatPageState extends State<ChatPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: WispColors.surface(context).withValues(alpha: 0.82),
+            // 画布变深后不需要再靠半透明「融进去」，实底反而更像一枚贴纸。
+            color: WispColors.surface(context),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: WispColors.line(context).withValues(alpha: 0.7),
-            ),
+            border: Border.all(color: WispColors.line(context)),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(color: Color(0x0A000000), blurRadius: 6, offset: Offset(0, 1)),
+            ],
           ),
           child: Text(
             label,
@@ -844,9 +850,9 @@ class _ChatPageState extends State<ChatPage> {
     final bool hasText = message.text.trim().isNotEmpty;
     final bool expanded = _expandedBundles.contains(message.id);
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    // 品牌绿实底 + 白字，比微信 2011 的浅绿更干净；对方白底轻描边。
+    // 深色下的自己气泡也用主色的深档（#0B5A63），不要 2.4.0 遗留的绿。
     final Color bubbleColor = outgoing
-        ? (isDark ? const Color(0xFF1F6B45) : WispColors.teal)
+        ? (isDark ? const Color(0xFF0B5A63) : WispColors.teal)
         : (isDark ? WispColors.darkSurfaceAlt : Colors.white);
     final Color textColor = outgoing
         ? Colors.white
@@ -888,10 +894,26 @@ class _ChatPageState extends State<ChatPage> {
                       decoration: BoxDecoration(
                         color: bubbleColor,
                         borderRadius: BorderRadius.circular(8),
-                        // Ant 的消息块靠 1px 描边分层，不用投影。
+                        // 消息块压在 #EDEDED 画布上，只靠描边还是贴着的；
+                        // 对方一枚中性投影、自己一枚主色投影，气泡才「离地」。
                         border: outgoing
                             ? null
                             : Border.all(color: WispColors.line(context)),
+                        boxShadow: outgoing
+                            ? <BoxShadow>[
+                                BoxShadow(
+                                  color: WispColors.accent(context)
+                                      .withValues(alpha: 0.28),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ]
+                            : <BoxShadow>[
+                                const BoxShadow(
+                                    color: Color(0x12000000),
+                                    blurRadius: 8,
+                                    offset: Offset(0, 2)),
+                              ],
                       ),
                       child: Text(
                         message.text,
@@ -1311,9 +1333,15 @@ class _ChatPageState extends State<ChatPage> {
 
     return Container(
       key: const ValueKey<String>('composer'),
-      // 输入区靠底色分区，不再画一条顶边——画布是浅灰、条是白面，
-      // 边线属于 2015 的后台分隔线语言。
-      decoration: BoxDecoration(color: WispColors.surface(context)),
+      // 输入条也是抬起的一层：一条 1px 顶边 + 向上的浅影，
+      // 与头部的下投影成对，中央画布才被夹成「下沉的井」。
+      decoration: BoxDecoration(
+        color: WispColors.surface(context),
+        border: Border(top: BorderSide(color: WispColors.line(context))),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Color(0x0D000000), blurRadius: 8, offset: Offset(0, -2)),
+        ],
+      ),
       child: SafeArea(
         top: false,
         child: Padding(

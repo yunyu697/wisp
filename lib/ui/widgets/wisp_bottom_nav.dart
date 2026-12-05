@@ -237,9 +237,9 @@ class _WispNavRailState extends State<WispNavRail> {
       curve: WispMotion.enter,
       width: expanded ? kSiderWidth : kSiderCollapsedWidth,
       decoration: BoxDecoration(
-        // 侧栏压在下沉面上，和右侧白列表分开：之前两边都是纯白，
-        // 480px 连成一整块，看不出「导航 / 内容」两层。
-        color: WispColors.bg(context),
+        // 导航层用 chrome 一档（#F7F7F7）：比画布亮、比白列表暗，
+        // 侧栏 / 列表 / 画布三块面才各差一档。
+        color: WispColors.chrome(context),
         border: Border(right: BorderSide(color: WispColors.line(context))),
       ),
       child: SafeArea(
@@ -465,6 +465,13 @@ class _MenuRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected ? WispColors.selection(context) : Colors.transparent,
               borderRadius: BorderRadius.circular(WispThemeRadius.r),
+              // 选中再加一条 2px 左标：淡青底在 #F7F7F7 上只有一点点色差，
+              // 没有硬边的话收起来只剩一个发白的方块。
+              border: selected
+                  ? Border(
+                      left: BorderSide(color: accent, width: 2),
+                    )
+                  : null,
             ),
             child: Row(
               mainAxisAlignment:
