@@ -330,7 +330,7 @@ class _SendPageState extends State<SendPage> {
             onPressed: target == null || state.draft.isEmpty
                 ? null
                 : () => startSendFlow(context, state, target, pickIfEmpty: false),
-            icon: const Icon(WispIcons.paperPlaneTilt, size: 15),
+            icon: const Icon(WispIcons.paperPlaneTilt, size: 16),
             label: const Text('发送'),
             style: FilledButton.styleFrom(
               minimumSize: const Size(96, 38),
@@ -375,15 +375,11 @@ class _AddContent extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Row(
                 children: <Widget>[
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: WispColors.accentSoft(context),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                  SizedBox(
+                    width: 16,
+                    height: 16,
                     child: Icon(WispIcons.plus,
-                        size: 20, color: WispColors.accent(context)),
+                        size: 16, color: WispColors.accent(context)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -464,7 +460,7 @@ class _PickAction extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icon, size: 17, color: WispColors.accent(context)),
+              Icon(icon, size: 16, color: WispColors.accent(context)),
               const SizedBox(width: 6),
               Text(
                 label,
@@ -593,7 +589,7 @@ class _DraftRow extends StatelessWidget {
               color: tint.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(FileKind.iconFor(file.name), size: 19, color: tint),
+            child: Icon(FileKind.iconFor(file.name), size: 18, color: tint),
           ),
           const SizedBox(width: 12),
           Expanded(

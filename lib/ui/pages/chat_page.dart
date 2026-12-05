@@ -445,7 +445,7 @@ class _ChatPageState extends State<ChatPage> {
                 Navigator.of(context).maybePop();
               }
             },
-            icon: const Icon(WispIcons.arrowLeft, size: 20),
+            icon: const Icon(WispIcons.arrowLeft, size: 18),
             color: WispColors.secondaryText(context),
             constraints: const BoxConstraints.tightFor(
               width: AntMetrics.smallControl,
@@ -1251,7 +1251,7 @@ class _ChatPageState extends State<ChatPage> {
                             tooltip: '复制文件名',
                             icon: const Icon(
                               WispIcons.copy,
-                              size: 19,
+                              size: 18,
                             ),
                             onPressed: () {
                               Navigator.of(sheetContext).pop();
@@ -1264,7 +1264,7 @@ class _ChatPageState extends State<ChatPage> {
                               tooltip: '打开文件',
                               icon: const Icon(
                                 WispIcons.arrowSquareOut,
-                                size: 19,
+                                size: 18,
                               ),
                               onPressed: () async {
                                 Navigator.of(sheetContext).pop();
@@ -1280,7 +1280,7 @@ class _ChatPageState extends State<ChatPage> {
                               tooltip: '打开所在文件夹',
                               icon: const Icon(
                                 WispIcons.folderOpen,
-                                size: 19,
+                                size: 18,
                               ),
                               onPressed: () async {
                                 Navigator.of(sheetContext).pop();
@@ -1327,7 +1327,7 @@ class _ChatPageState extends State<ChatPage> {
                   child: Row(
                     children: <Widget>[
                       Icon(WispIcons.cloudSlash,
-                          size: 14, color: WispColors.warning),
+                          size: 16, color: WispColors.warning),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -1456,7 +1456,7 @@ class _HeaderActionBox extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Icon(icon, size: 19, color: WispColors.secondaryText(context)),
+      child: Icon(icon, size: 18, color: WispColors.secondaryText(context)),
     );
   }
 }
@@ -1543,7 +1543,7 @@ class _MessageActionDotState extends State<_MessageActionDot> {
             ),
             child: Icon(
               WispIcons.dotsThree,
-              size: 15,
+              size: 16,
               color: base.withValues(alpha: _hover ? 1 : 0.45),
             ),
           ),
@@ -1569,7 +1569,7 @@ class _TrustPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(WispIcons.shieldCheck, size: 11, color: accent),
+          Icon(WispIcons.shieldCheck, size: 12, color: accent),
           const SizedBox(width: 3),
           Text(
             '免确认接收',

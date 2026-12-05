@@ -340,6 +340,7 @@ class ContactInspector extends StatelessWidget {
         decoration: BoxDecoration(
           color: WispColors.surface(context),
           borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: WispColors.line(context)),
           boxShadow: WispColors.cardShadow(context),
         ),
         child: child,

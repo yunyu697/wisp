@@ -123,7 +123,7 @@ class _TopBar extends StatelessWidget {
         children: <Widget>[
           IconButton(
             onPressed: onClose,
-            icon: const Icon(WispIcons.caretDown, size: 26),
+            icon: const Icon(WispIcons.caretDown, size: 24),
           ),
           const Spacer(),
           AnimatedSwitcher(
@@ -190,9 +190,9 @@ class _RingContent extends StatelessWidget {
           duration: WispMotion.base,
           child: done
               ? const Icon(WispIcons.check,
-                  key: ValueKey<bool>(true), size: 26, color: WispColors.success)
+                  key: ValueKey<bool>(true), size: 24, color: WispColors.success)
               : const WispT1Icon(T1Glyph.transfers,
-                  key: ValueKey<bool>(false), size: 26),
+                  key: ValueKey<bool>(false), size: 24),
         ),
         const SizedBox(height: 6),
         TweenAnimationBuilder<double>(

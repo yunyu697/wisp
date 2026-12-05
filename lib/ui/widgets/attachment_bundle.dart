@@ -251,7 +251,7 @@ class AttachmentBundle extends StatelessWidget {
         children: <Widget>[
           Icon(
             attachment.isImage ? WispIcons.imageBroken : WispIcons.file,
-            size: 30,
+            size: 24,
             color: WispColors.secondaryText(context).withValues(alpha: 0.65),
           ),
           const SizedBox(height: 6),

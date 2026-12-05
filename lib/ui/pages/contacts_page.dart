@@ -250,7 +250,7 @@ class _ContactsPageState extends State<ContactsPage> {
                           )
                         : Icon(
                             WispIcons.broadcast,
-                            size: 20,
+                            size: 18,
                             color: WispColors.secondaryText(context),
                           ),
                   ),
@@ -279,7 +279,7 @@ class _ContactsPageState extends State<ContactsPage> {
                 contentPadding: const EdgeInsets.symmetric(vertical: 8),
                 prefixIcon: Icon(
                   WispIcons.magnifyingGlass,
-                  size: 17,
+                  size: 16,
                   color: WispColors.secondaryText(context),
                 ),
                 prefixIconConstraints:
@@ -414,15 +414,16 @@ class _ContactsPageState extends State<ContactsPage> {
               width: AntMetrics.iconBlock,
               height: AntMetrics.iconBlock,
               decoration: BoxDecoration(
-                // Ant 的图标块一律是主色 10% 软底 + 主色图标，不用实心色块：
-                // 实心块在列表里会变成第二个“主按钮”，抢走注意力。
-                color: WispColors.accentSoft(context),
+                // 这是设备行里“新建/发现”的占位槽：和设备头像同尺寸、同圆角，
+                // 但用中性底，避免整列出现第二块主色软底。
+                color: WispColors.surfaceAlt(context),
+                border: Border.all(color: WispColors.line(context)),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 WispIcons.userPlus,
                 size: 16,
-                color: WispColors.accent(context),
+                color: WispColors.secondaryText(context),
               ),
             ),
             const SizedBox(width: 12),
@@ -610,16 +611,15 @@ class _ContactsPageState extends State<ContactsPage> {
   }) {
     return Container(
       key: key,
-      height: AntMetrics.sectionHead,
+      height: 28,
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      color: WispColors.surfaceAlt(context),
       child: Text(
-        letter,
+        letter == kPinnedLetter ? '置顶' : letter,
         style: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: WispColors.secondaryText(context),
+          fontWeight: FontWeight.w500,
+          color: WispColors.tertiaryText(context),
         ),
       ),
     );
@@ -640,7 +640,7 @@ class _ContactsPageState extends State<ContactsPage> {
           children: <Widget>[
             Icon(
               WispIcons.archive,
-              size: 17,
+              size: 16,
               color: WispColors.secondaryText(context),
             ),
             const SizedBox(width: 8),
@@ -680,19 +680,19 @@ class _ContactsPageState extends State<ContactsPage> {
         // 顶部对齐：只有几个字母时居中会飘在列表中间，看着像漏画的装饰。
         mainAxisAlignment: MainAxisAlignment.start,
         children: <Widget>[
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           for (final String letter in letters)
             InkWell(
               onTap: () => _jumpTo(letter),
               child: SizedBox(
-                height: AntMetrics.indexBarRow,
+                height: 18,
                 width: AntMetrics.indexBar,
                 child: Center(
                   child: Text(
                     letter,
                     style: TextStyle(
-                      fontSize: 12,
-                      height: 20 / 12,
+                      fontSize: 10,
+                      height: 16 / 10,
                       fontWeight: FontWeight.w400,
                       color: WispColors.tertiaryText(context),
                     ),
@@ -797,7 +797,7 @@ class _ContactsPageState extends State<ContactsPage> {
                               if (contact.pinned) ...<Widget>[
                                 Icon(
                                   WispIcons.star,
-                                  size: 13,
+                                  size: 12,
                                   color: WispColors.warningOf(context),
                                 ),
                                 const SizedBox(width: 3),
@@ -1248,7 +1248,7 @@ class _ContactsPageState extends State<ContactsPage> {
           children: <Widget>[
             Icon(
               WispIcons.users,
-              size: 38,
+              size: 40,
               color: WispColors.secondaryText(context).withValues(alpha: 0.5),
             ),
             const SizedBox(height: 12),

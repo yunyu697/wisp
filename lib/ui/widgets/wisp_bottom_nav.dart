@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
-import '../../core/design/t1_icons.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../state/app_state.dart';
 
@@ -332,9 +331,25 @@ class _SiderHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(
           children: <Widget>[
-            const WispT1AppIcon(size: 28),
+            if (!expanded)
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: WispColors.accentSoft(context),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'W',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: WispColors.accent(context),
+                  ),
+                ),
+              ),
             if (expanded) ...<Widget>[
-              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -352,8 +367,8 @@ class _SiderHeader extends StatelessWidget {
                     Text(
                       '局域网直传',
                       style: TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
+                        fontSize: 11,
+                        height: 1.5,
                         color: WispColors.tertiaryText(context),
                       ),
                     ),

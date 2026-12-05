@@ -265,7 +265,7 @@ class _MessagesPageState extends State<MessagesPage> {
                       message: '新消息',
                       child: IconButton(
                         onPressed: () => _pickDevice(context, state),
-                        icon: const Icon(WispIcons.plus, size: 16),
+                        icon: const Icon(WispIcons.plus, size: 18),
                         color: WispColors.secondaryText(context),
                         hoverColor: WispColors.hover(context),
                         style: IconButton.styleFrom(
@@ -302,7 +302,7 @@ class _MessagesPageState extends State<MessagesPage> {
                         ),
                     prefixIcon: Icon(
                       WispIcons.magnifyingGlass,
-                      size: 14,
+                      size: 16,
                       color: WispColors.tertiaryText(context),
                     ),
                     prefixIconConstraints:

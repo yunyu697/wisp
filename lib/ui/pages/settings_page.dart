@@ -485,7 +485,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           subtitle: state.multicastAvailable ? '组播发现可用' : '组播不可用，已回落到扫描模式',
         ),
         _SettingRow(
-          icon: WispIcons.network,
+          icon: WispIcons.plug,
           title: '网络接口',
           value: _interfaceLabel(state),
           subtitle: '多网卡时指定用哪一块发组播',
@@ -500,7 +500,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
         ),
         _DiscoveryModeSelector(state: state),
         _SettingRow(
-          icon: WispIcons.broadcast,
+          icon: WispIcons.arrowClockwise,
           title: '周期扫描',
           value: state.settings.scanIntervalSeconds <= 0
               ? '关闭'
@@ -511,7 +511,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
         // 发现功能的自检面板：对方搜不到你时，先看这两行
         // 就知道是"广播发不出去"还是"一个包都没收到"。
         _SettingRow(
-          icon: WispIcons.waveform,
+          icon: WispIcons.wifiHigh,
           title: '发现状态',
           value: _discoveryValue(state),
           subtitle: _discoveryHint(state),
@@ -598,7 +598,7 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
                     )
                   : Icon(
                       WispIcons.caretRight,
-                      size: 20,
+                      size: 18,
                       color: WispColors.secondaryText(context),
                     ),
               onTap: state.serviceBusy
@@ -1812,7 +1812,7 @@ Future<void> _showAddTrustedDevice(BuildContext context, AppState state) async {
                 for (final WispDevice device in eligible)
                   ListTile(
                     leading: Icon(WispIcons.devices,
-                        size: 20,
+                        size: 18,
                         color: WispColors.secondaryText(dialogContext)),
                     title: Text(device.alias),
                     subtitle: Text(
@@ -2277,18 +2277,13 @@ class _SettingRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         child: Row(
           children: <Widget>[
-            Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: WispColors.accentSoft(context),
-                borderRadius: BorderRadius.circular(8),
-              ),
+            SizedBox(
+              width: 16,
+              height: 16,
               child: Icon(
                 icon,
-                size: 18,
-                color: WispColors.accent(context),
+                size: 16,
+                color: WispColors.text(context),
               ),
             ),
             const SizedBox(width: 12),

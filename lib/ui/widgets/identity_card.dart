@@ -150,7 +150,7 @@ class _Chip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 13, color: tint),
+          Icon(icon, size: 12, color: tint),
           const SizedBox(width: 5),
           Text(
             label,

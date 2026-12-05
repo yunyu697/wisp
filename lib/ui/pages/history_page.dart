@@ -389,10 +389,29 @@ class _HistoryTile extends StatelessWidget {
   final TransferRecord record;
   final VoidCallback onActions;
 
+  /// 行首图标按文件类型给，不再用「发送/接收方向」当图标：
+  /// 方向在副标题里已经写明，同一个图标反复上色只会让列表变花。
+  IconData _fileIcon(String name) {
+    final String lower = name.toLowerCase();
+    if (lower.endsWith('.pdf')) return WispIcons.filePdf;
+    if (RegExp(r'\.(png|jpe?g|gif|webp|heic|bmp)$').hasMatch(lower)) {
+      return WispIcons.image;
+    }
+    if (RegExp(r'\.(mp4|mov|mkv|avi)$').hasMatch(lower)) {
+      return WispIcons.filmSlate;
+    }
+    if (RegExp(r'\.(zip|7z|rar|tar|gz)$').hasMatch(lower)) {
+      return WispIcons.fileZip;
+    }
+    if (RegExp(r'\.(txt|md|csv|log)$').hasMatch(lower)) {
+      return WispIcons.fileText;
+    }
+    return WispIcons.file;
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool outgoing = record.direction == TransferDirection.outgoing;
-    final Color tint = outgoing ? WispColors.accent(context) : WispColors.successOf(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       child: Material(
@@ -417,15 +436,13 @@ class _HistoryTile extends StatelessWidget {
                   width: AntMetrics.iconBlock,
                   height: AntMetrics.iconBlock,
                   decoration: BoxDecoration(
-                    color: tint.withValues(alpha: 0.10),
+                    color: WispColors.surfaceAlt(context),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
-                    outgoing
-                        ? WispIcons.arrowUpRight
-                        : WispIcons.arrowDownLeft,
-                    size: 19,
-                    color: tint,
+                    _fileIcon(record.summary),
+                    size: 16,
+                    color: WispColors.secondaryText(context),
                   ),
                 ),
                 const SizedBox(width: 12),
