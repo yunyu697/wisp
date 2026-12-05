@@ -168,10 +168,12 @@ class _MessagesPageState extends State<MessagesPage> {
           SizedBox(
             width: WispMetrics.inspector,
             child: DecoratedBox(
-              // 资料栏压在画布那一档灰上，靠左侧发丝线与会话区分开；
-              // 之前连分栏线也去掉，右侧栏和聊天区合成一整块大灰板。
+              // 资料栏不再压在画布那档灰上：之前它和聊天区完全同色，左分栏线
+              // #E8E8E8 只差 1 个 RGB 值，等于没有边界——右栏于是不读作
+              // 「一栏」，读作「聊天底上贴了几张卡」。浅色抬到导航档，四栏
+              // 成 247 | 255 | 233 | 247；深色落到底，让卡浮起来。
               decoration: BoxDecoration(
-                color: WispColors.sunken(context),
+                color: WispColors.panel(context),
                 border: Border(
                   left: BorderSide(color: WispColors.line(context)),
                 ),
@@ -179,6 +181,7 @@ class _MessagesPageState extends State<MessagesPage> {
               child: ContactInspector(
                 key: ValueKey<String>('insp-${_selectedKey!}'),
                 peerKey: _selectedKey!,
+                showHeader: true,
               ),
             ),
           ),

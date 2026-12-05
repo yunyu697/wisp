@@ -16,13 +16,30 @@ import 'device_tile.dart';
 ///
 /// 身份只认 fingerprint；ip / 别名 / 在线状态都只是可变属性。对方重装或
 /// 重置证书后 fingerprint 会变，这里**不自动合并**，避免把 A 的文件挂到 B 名下。
+///
+/// 一列只有两种标题：身份名（16/600，卡 1 独占）与卡标题（14/600）。
+/// 之前这四张卡分别用 16/14/12/12 四套标题，同列四套规格——「看着不协调」
+/// 的第一来源不是层次不够，而是同一列里没有统一的排版节奏。
 class ContactInspector extends StatelessWidget {
-  const ContactInspector({super.key, required this.peerKey, this.onSendFiles});
+  const ContactInspector({
+    super.key,
+    required this.peerKey,
+    this.onSendFiles,
+    this.showHeader = false,
+  });
 
   final String peerKey;
 
   /// 浮层/抽屉里给一个「发文件」出口；常驻栏里由聊天头部承担，传 null。
   final VoidCallback? onSendFiles;
+
+  /// 常驻栏要一根 56 高的栏头，和中栏聊天头压在同一条基准线上；
+  /// 抽屉/浮层自带标题，传 false。
+  final bool showHeader;
+
+  static const double _gutter = 12;
+  static const double _cardPadding = 16;
+  static const double _rowHeight = 40;
 
   @override
   Widget build(BuildContext context) {
@@ -38,103 +55,73 @@ class ContactInspector extends StatelessWidget {
         state.settings.trustedFingerprints.contains(fingerprint);
     final bool online = device != null;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+    final Widget body = SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(_gutter, _gutter, _gutter, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           _card(
             context,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    DeviceAvatar(kind: contact?.kind ?? device?.kind ?? DeviceKind.unknown, size: 60),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                DeviceAvatar(
+                    kind: contact?.kind ?? device?.kind ?? DeviceKind.unknown,
+                    size: 60),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(alias,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.2,
+                              )),
+                      const SizedBox(height: 5),
+                      Row(
                         children: <Widget>[
-                          Text(alias,
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: online
+                                  ? WispColors.successOf(context)
+                                  : WispColors.secondaryText(context)
+                                      .withValues(alpha: 0.45),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              online ? '在线 · 可直达' : '离线 · 记录仍在这里',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.2,
-                                  )),
-                          const SizedBox(height: 5),
-                          Row(
-                            children: <Widget>[
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: online
-                                      ? WispColors.successOf(context)
-                                      : WispColors.secondaryText(context)
-                                          .withValues(alpha: 0.45),
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                online ? '在线 · 可直达' : '离线 · 记录仍在这里',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      fontSize: 12,
-                                    ),
-                              ),
-                            ],
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(fontSize: 12),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          _card(
-            context,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  '设备信息',
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 22 / 14,
-                    fontWeight: FontWeight.w600,
-                    color: WispColors.text(context),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _kv(context, '稳定标识', hasIdentity ? _short(fingerprint) : '无身份'),
-                _kv(context, '当前地址', device?.ip ?? conversation?.peerIp ?? '—'),
-                _kv(context, '曾用网络', '${contact?.knownIps.length ?? 0} 个'),
-                _kv(context, '首次交互',
-                    contact == null ? '—' : Format.dayLabel(contact.firstSeen)),
-                _kv(context, '会话状态', contact?.stateLabel ?? '未保留',
-                    last: true),
-                const SizedBox(height: 12),
-                // 说明文字收进卡内：悬在画布上的灰色小字像调试备注，不像界面。
-                Text(
-                  '换 Wi-Fi、换网段都还是同一台设备；对方重装或重置证书后标识会变，不会自动合并。',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    color: WispColors.secondaryText(context)
-                        .withValues(alpha: 0.85),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: _gutter),
+          _infoCard(context, fingerprint, hasIdentity, device, conversation,
+              contact),
+          const SizedBox(height: _gutter),
           if (contact != null && contact.isTemporary) ...<Widget>[
-            const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => state.keepContact(contact.id),
               icon: const Icon(WispIcons.userPlus, size: 16),
@@ -142,46 +129,16 @@ class ContactInspector extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 foregroundColor: WispColors.accent(context),
                 side: BorderSide(color: WispColors.line(context)),
+                minimumSize: const Size(0, 36),
               ),
             ),
+            const SizedBox(height: _gutter),
           ],
-          const SizedBox(height: 12),
-          _card(
-            context,
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      const Text('免确认接收',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 3),
-                      Text(
-                        hasIdentity
-                            ? (trusted ? '已加入白名单 · 按稳定标识' : '这台设备发来的文件仍需你同意')
-                            : '老版本或匿名设备不能被加入白名单',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: WispColors.secondaryText(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Switch(
-                  value: trusted,
-                  onChanged: hasIdentity
-                      ? (bool _) => state.toggleTrusted(fingerprint)
-                      : null,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
+          _trustCard(context, state, fingerprint, hasIdentity, trusted),
+          const SizedBox(height: _gutter),
           _shared(context, conversation),
           if (onSendFiles != null) ...<Widget>[
-            const SizedBox(height: 16),
+            const SizedBox(height: _gutter),
             SizedBox(
               height: 36,
               child: FilledButton(
@@ -200,19 +157,20 @@ class ContactInspector extends StatelessWidget {
             ),
           ],
           if (conversation != null) ...<Widget>[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              // 破坏性动作不再是一行裸红字（那是上一代的「文本链接」写法），
-              // 改成软底的次级按钮：面积够点、语气仍低。
+            const SizedBox(height: 4),
+            // 破坏性动作跟卡同宽、无底色，只靠红字 + 图标；之前是 fit-content
+            // 的浅底块，在等宽卡中间像一块贴纸。满宽之后它是「一列卡的收尾行」。
+            SizedBox(
+              width: double.infinity,
+              height: _rowHeight,
               child: TextButton.icon(
                 onPressed: () => _confirmDelete(context, state, alias),
                 style: TextButton.styleFrom(
                   foregroundColor: WispColors.dangerOf(context),
-                  backgroundColor: WispColors.surfaceAlt(context),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 9),
-                  minimumSize: const Size(0, 32),
+                  backgroundColor: Colors.transparent,
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(horizontal: _cardPadding),
+                  overlayColor: WispColors.dangerOf(context).withValues(alpha: 0.06),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -229,7 +187,134 @@ class ContactInspector extends StatelessWidget {
         ],
       ),
     );
+
+    if (!showHeader) return body;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _header(context),
+        Expanded(child: body),
+      ],
+    );
   }
+
+  /// 56 高的栏头，与中栏聊天头同一条基准线。标题左缘对齐卡内文字（12 + 16）。
+  Widget _header(BuildContext context) => Container(
+        height: 56,
+        padding: const EdgeInsets.only(left: _gutter + _cardPadding, right: 16),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: WispColors.line(context))),
+        ),
+        child: Text(
+          '设备详情',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.2,
+            color: WispColors.secondaryText(context),
+          ),
+        ),
+      );
+
+  /// 设备信息：标识抬到最前、独占一行，四条短值在下右对齐。
+  ///
+  /// 标识原本混在键值列里，右对齐后被截成 `AAAAAAA…`，和 `1 个`、`今天`
+  /// 排成一列锯齿；它又是这张卡最该读清的一项，所以单独成块。
+  Widget _infoCard(
+    BuildContext context,
+    String fingerprint,
+    bool hasIdentity,
+    WispDevice? device,
+    Conversation? conversation,
+    Contact? contact,
+  ) =>
+      _card(
+        context,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _cardTitle(context, '设备信息'),
+            const SizedBox(height: 10),
+            Text('稳定标识',
+                style: TextStyle(
+                    fontSize: 12, color: WispColors.secondaryText(context))),
+            const SizedBox(height: 4),
+            Text(
+              hasIdentity ? _ident(fingerprint) : '无身份',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                height: 20 / 12,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.3,
+                color: WispColors.text(context),
+              ),
+            ),
+            const SizedBox(height: 8),
+            _kv(context, '当前地址',
+                device?.ip ?? conversation?.peerIp ?? '—'),
+            _kv(context, '曾用网络', '${contact?.knownIps.length ?? 0} 个'),
+            _kv(context, '首次交互',
+                contact == null ? '—' : Format.dayLabel(contact.firstSeen)),
+            _kv(context, '会话状态', contact?.stateLabel ?? '未保留'),
+            const SizedBox(height: _gutter),
+            Text(
+              '换 Wi-Fi、换网段都还是同一台设备；对方重装或重置证书后标识会变，不会自动合并。',
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.6,
+                color: WispColors.secondaryText(context)
+                    .withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _trustCard(
+    BuildContext context,
+    AppState state,
+    String fingerprint,
+    bool hasIdentity,
+    bool trusted,
+  ) =>
+      _card(
+        context,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  _cardTitle(context, '免确认接收'),
+                  const SizedBox(height: 6),
+                  Text(
+                    hasIdentity
+                        ? (trusted ? '按稳定标识自动接收' : '发来的文件仍需你同意')
+                        : '匿名设备不能加入白名单',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: WispColors.secondaryText(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Switch(
+              value: trusted,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              onChanged: hasIdentity
+                  ? (bool _) => state.toggleTrusted(fingerprint)
+                  : null,
+            ),
+          ],
+        ),
+      );
 
   Future<void> _confirmDelete(
     BuildContext context,
@@ -289,11 +374,13 @@ class ContactInspector extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text('共享内容',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 8),
+          _cardTitle(context, '共享内容'),
+          const SizedBox(height: 10),
+          // 口径必须能相加：条数是消息数，后面三项是这批消息的构成。
+          // 之前写「全部 3 · 图片 1 · 文件 2 · 文字 2」，3 是条数、5 是条目数，
+          // 两个维度并排摆，读的人第一眼就在算 3 为什么不等于 5。
           Text(
-            '全部 ${messages.length} · 图片 $images · 文件 $files · 文字 $texts',
+            '${messages.length} 条消息 · 图片 $images · 文件 $files · 纯文字 $texts',
             style: TextStyle(
                 fontSize: 12, color: WispColors.secondaryText(context)),
           ),
@@ -334,10 +421,20 @@ class ContactInspector extends StatelessWidget {
     );
   }
 
-  // 卡只靠白色面 + 一层柔影浮在浅灰画布上，不再叠 1px 描边；
-  // 同时把圆角从 14 收到 16，视觉上更「一体」。
+  Widget _cardTitle(BuildContext context, String text) => Text(
+        text,
+        style: TextStyle(
+          fontSize: 14,
+          height: 22 / 14,
+          fontWeight: FontWeight.w600,
+          color: WispColors.text(context),
+        ),
+      );
+
+  // 卡只靠白色面 + 描边 + 一层柔影浮在导航灰上：描边给轮廓（抽屉里换成白底时
+  // 仍然成立），投影给厚度（常驻栏里压在 #F7F7F7 上）。
   Widget _card(BuildContext context, {required Widget child}) => Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(_cardPadding),
         decoration: BoxDecoration(
           color: WispColors.surface(context),
           borderRadius: BorderRadius.circular(8),
@@ -347,32 +444,25 @@ class ContactInspector extends StatelessWidget {
         child: child,
       );
 
-  // 逐行发丝线回来了，但只画在信息卡内部、且用 1px 中性线：
-  // 四行键值没有横向基准时，标签和数值各飘各的，卡面读起来是一块白。
-  Widget _kv(
-    BuildContext context,
-    String label,
-    String value, {
-    bool last = false,
-  }) =>
-      Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
+  // 四条短值行：固定 40 高、行间 1px 中性线。值右对齐但要短——长的标识
+  // 已经挪出这一列，长度相近之后右缘的锯齿才会消失。
+  Widget _kv(BuildContext context, String label, String value) => Container(
+        height: _rowHeight,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          border: last
-              ? null
-              : Border(
-                  bottom: BorderSide(
-                    color: WispColors.line(context).withValues(alpha: 0.8),
-                  ),
-                ),
+          border: Border(
+            bottom: BorderSide(
+              color: WispColors.line(context).withValues(alpha: 0.8),
+            ),
+          ),
         ),
         child: Row(
           children: <Widget>[
             Text(label,
                 style: TextStyle(
                     fontSize: 12, color: WispColors.secondaryText(context))),
-            const Spacer(),
-            Flexible(
+            const SizedBox(width: 12),
+            Expanded(
               child: Text(
                 value,
                 maxLines: 1,
@@ -389,8 +479,12 @@ class ContactInspector extends StatelessWidget {
         ),
       );
 
-  String _short(String id) =>
-      id.length <= 8 ? id.toUpperCase() : '${id.substring(0, 8).toUpperCase()}…';
+  /// 前 16 后 4，中间省略：比只留 8 位更能认出同一台设备。
+  String _ident(String id) {
+    if (id.length <= 24) return id.toUpperCase();
+    return '${id.substring(0, 16).toUpperCase()}…'
+        '${id.substring(id.length - 4).toUpperCase()}';
+  }
 
   WispDevice? _device(AppState state, Conversation? conversation) {
     for (final WispDevice device in state.devices) {

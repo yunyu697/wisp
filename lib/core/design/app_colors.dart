@@ -156,6 +156,15 @@ class WispColors {
   /// 导航层（侧栏、资料栏）的底：比画布亮、比内容白暗。
   static Color chrome(BuildContext context) => surfaceAlt(context);
 
+  /// 详情栏（右栏）的底。
+  ///
+  /// 浅色要的是「比画布亮一档的导航面」：画布 233 → 资料栏 247 → 卡 255，
+  /// 与左侧栏同层，四栏成 247 | 255 | 233 | 247。
+  /// 深色不能照抄：深色的 chrome 是 #1F1F1F，卡是 #141414，卡会比栏更暗、
+  /// 往里陷；深色要的是「栏最暗、卡浮起来」，所以落回 #0A0A0A。
+  static Color panel(BuildContext context) =>
+      _dark(context) ? const Color(0xFF0A0A0A) : WispColors.lightSurfaceAlt;
+
   /// 浮层投影（Ant boxShadowSecondary 三层）：Menu / Dropdown / Modal 用。
   static List<BoxShadow> floatShadow(BuildContext context) => _dark(context)
       ? const <BoxShadow>[

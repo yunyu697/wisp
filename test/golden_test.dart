@@ -552,6 +552,16 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(HomeShell),
         matchesGoldenFile('goldens/19-shell-three-column.png'));
+
+    // 深色三栏此前没有基准图。右栏底色换档之后，深色下的「栏与卡」明度
+    // 关系也变了，不补一张就等于没验。
+    await tester.pumpWidget(
+        host(const HomeShell(), stateOverride: three, mode: ThemeMode.dark));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tyler 的 iPhone').first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(HomeShell),
+        matchesGoldenFile('goldens/20-shell-three-column-dark.png'));
   });
 
   // 本轮三条 P1 的真实渲染看门狗：资料右浮层 / 搜索无匹配 / 发送 560 弹层。
