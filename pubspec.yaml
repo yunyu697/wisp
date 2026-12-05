@@ -43,9 +43,9 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  # t1 图标：绿色 squircle + 白色消息卡 + 浅绿文件卡。自适应图标用深绿纯色底
+  # t1 图标：品牌青绿 squircle + 白色消息卡 + 浅青文件卡。自适应图标用深青纯色底
   # 承接 squircle 的主色，前景只放两张卡（wisp_icon_adaptive_foreground.svg）。
-  adaptive_icon_background: "#0FA85C"
+  adaptive_icon_background: "#0E7C86"
   # 前景用预排版主图：图形占画布约 62.5%。Android 8+ 的可见安全区只有
   # 72/108（约 67%），直接铺满会顶到遮罩边缘；四周再收 10%，图形约占
   # 可见圆的 75%，和桌面图标、启动页保持同一呼吸感。

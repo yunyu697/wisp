@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4ED77A"/>
-      <stop offset="1" stop-color="#0FA85C"/>
+      <stop offset="0" stop-color="#3AC8CB"/>
+      <stop offset="1" stop-color="#0E7C86"/>
     </linearGradient>
     <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.3"/>
       <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
     <filter id="ds" x="-40%" y="-40%" width="180%" height="180%">
-      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0FA85C" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0E7C86" flood-opacity="0.35"/>
     </filter>
     <filter id="ds2" x="-40%" y="-40%" width="180%" height="180%">
       <feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#000000" flood-opacity="0.18"/>
@@ -25,7 +25,7 @@
     <rect x="96" y="124" width="252" height="168" rx="50" fill="#FFFFFF"/>
   </g>
 
-  <g fill="none" stroke="#0FA85C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="#0E7C86" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
     <path d="M192 166 H232 L254 188 V244 A8 8 0 0 1 246 252 H200 A8 8 0 0 1 192 244 Z"/>
     <path d="M232 166 V188 H254"/>
     <path d="M208 216 L223 201 L238 216"/>
@@ -33,10 +33,10 @@
   </g>
 
   <g filter="url(#ds2)">
-    <path d="M402 346 L450 382 L430 338 Z" fill="#E8F8EE"/>
-    <rect x="252" y="214" width="200" height="140" rx="44" fill="#E8F8EE"/>
+    <path d="M402 346 L450 382 L430 338 Z" fill="#E6F4F5"/>
+    <rect x="252" y="214" width="200" height="140" rx="44" fill="#E6F4F5"/>
   </g>
-  <g fill="#0FA85C">
+  <g fill="#0E7C86">
     <circle cx="304" cy="284" r="10"/>
     <circle cx="352" cy="284" r="10"/>
     <circle cx="400" cy="284" r="10"/>

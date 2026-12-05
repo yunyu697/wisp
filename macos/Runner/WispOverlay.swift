@@ -216,15 +216,15 @@ final class WispCardView: NSView {
       NSPoint(x: x + s * nx, y: y + s * (1 - ny))
     }
 
-    // 绿色 squircle 底（#4ED77A → #0FA85C）。
+    // 品牌青绿 squircle 底（#3AC8CB → #0E7C86）。
     let bg = NSBezierPath(roundedRect: NSRect(x: x, y: y, width: s, height: s),
                           xRadius: s * 0.236, yRadius: s * 0.236)
-    let light = NSColor(red: 78 / 255, green: 215 / 255, blue: 122 / 255, alpha: 1)
-    let deep = NSColor(red: 15 / 255, green: 168 / 255, blue: 92 / 255, alpha: 1)
+    let light = NSColor(red: 58 / 255, green: 200 / 255, blue: 203 / 255, alpha: 1)
+    let deep = NSColor(red: 14 / 255, green: 124 / 255, blue: 134 / 255, alpha: 1)
     NSGradient(starting: light, ending: deep)?.draw(in: bg, angle: 90)
 
-    // 后置浅绿文件卡 + 右下气泡尾。
-    let pale = NSColor(red: 232 / 255, green: 248 / 255, blue: 238 / 255, alpha: 1)
+    // 后置浅青文件卡 + 右下气泡尾。
+    let pale = NSColor(red: 230 / 255, green: 244 / 255, blue: 245 / 255, alpha: 1)
     pale.setFill()
     NSBezierPath(roundedRect: box(0.491, 0.405, 0.455, 0.318),
                  xRadius: s * 0.100, yRadius: s * 0.100).fill()
@@ -235,7 +235,7 @@ final class WispCardView: NSView {
     backTail.close()
     backTail.fill()
 
-    // 三个绿点。
+    // 三个青点。
     deep.setFill()
     for cx in [0.609, 0.718, 0.827] {
       NSBezierPath(ovalIn: box(cx - 0.023, 0.541, 0.046, 0.046)).fill()

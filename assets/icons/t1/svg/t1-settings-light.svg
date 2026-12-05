@@ -2,6 +2,6 @@
      fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
 
 <path d="M4 7.2h5.6M14.4 7.2H20M4 16.8h10.4M19.2 16.8H20" stroke="#23262B"/>
-<circle cx="12" cy="7.2" r="2.3" stroke="#12A85C"/>
-<circle cx="16.4" cy="16.8" r="2.3" stroke="#12A85C"/>
+<circle cx="12" cy="7.2" r="2.3" stroke="#0E7C86"/>
+<circle cx="16.4" cy="16.8" r="2.3" stroke="#0E7C86"/>
 </svg>

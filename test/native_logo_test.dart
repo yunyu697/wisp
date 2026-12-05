@@ -80,12 +80,15 @@ void main() {
     expect(macSource, contains('t1-app-light.svg'));
   });
 
-  test('t1 矢量源仍是绿色 squircle + 双气泡 + 三个绿点', () {
+  test('t1 矢量源是品牌青绿 squircle + 双气泡 + 三个青点', () {
     if (missing(svg)) return;
     final String source = svg.readAsStringSync();
-    expect(source, contains('#4ED77A'), reason: '底板亮端变了');
-    expect(source, contains('#0FA85C'), reason: '底板深端变了');
-    expect(source, contains('#E8F8EE'), reason: '后置浅绿气泡卡没了');
+    expect(source, contains('#3AC8CB'), reason: '底板亮端变了');
+    expect(source, contains('#0E7C86'), reason: '底板深端变了');
+    expect(source, contains('#E6F4F5'), reason: '后置浅青气泡卡没了');
     expect(source, contains('rx="104"'), reason: 'squircle 圆角变了');
+    // 绿色不是品牌色：旧绿值不能悄悄回来。
+    expect(source, isNot(contains('#0FA85C')), reason: '底板退回了绿色');
+    expect(source, isNot(contains('#4ED77A')), reason: '亮端退回了绿色');
   });
 }
