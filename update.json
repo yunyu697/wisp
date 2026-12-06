@@ -1,11 +1,11 @@
 {
-  "version": "2.4.4",
-  "notes": "视觉换代：全站 170 处图标换成自建的一套字体图标，四栏切换与新消息补上入场动效；会话页与聊天页空态重做成「软底方标 + 一句说明 + 可直接点的主操作」，空着手也能往下走；输入区去掉两个常驻方底、输入框与搜索框焦点只压深底色不再套绿描边；消息尾去掉逐条「已送达」、时间与动作点降权，资料栏信息行去掉逐行分隔线。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.4.4/wisp-windows-x64-2.4.4-setup.exe",
+  "version": "2.5.1",
+  "notes": "桌面会话主壳照对照稿收口：稿是唯一基准，界面里不再有 kit 值、也没有「主色」这个概念，强调色就是稿里拿来画图标、在线点、未读、发送文字的那个绿 #27AE60，链接走 #2D9CDB；字体交回系统默认族，撤掉随包的 WispSans；导航轨 54、会话列 337、聊天头 61、气泡 r16、输入条 48，资料改成按需浮层，54+337+721 才是稿的结构；列表回到一条连续的流，撤掉三行分组标题，选中带是平铺灰底；头像换成方牌 + 首字母（底为叠黑 4.5%／深色叠白 6%，选中带上也不融），设备类型不再画成 12–14px 小图标，改成名字后面的文字后缀「· 手机」，名字太长只截名字、后缀始终留着。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.1/wisp-windows-x64-2.5.1-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.4.4/wisp-windows-x64-2.4.4-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.4.4/wisp-macos-2.4.4.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.4.4/wisp-linux-x64-2.4.4.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.4.4/wisp-android-2.4.4.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.1/wisp-windows-x64-2.5.1-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.1/wisp-macos-2.5.1.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.1/wisp-linux-x64-2.5.1.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.1/wisp-android-2.5.1.apk"
   }
 }
