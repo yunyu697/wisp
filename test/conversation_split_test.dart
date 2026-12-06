@@ -93,7 +93,7 @@ void main() {
     expect(find.byType(ContactInspector), findsNothing);
   });
 
-  testWidgets('宽桌面窗口 1440x900：三栏主场，左栏与身份卡栏都在',
+  testWidgets('宽桌面窗口 1440x900：只剩两栏，资料走浮层不再常驻',
       (WidgetTester tester) async {
     viewport(tester, const Size(1440, 900));
     await tester.pumpWidget(host(stateWithChats()));
@@ -105,7 +105,10 @@ void main() {
     expect(chatOf(tester).embedded, isTrue);
     expect(find.byType(WispNavRail), findsOneWidget);
     expect(find.text('搜索会话、文件或内容'), findsOneWidget);
-    expect(find.byType(ContactInspector), findsOneWidget);
+    // 对照稿 1112 = 54 + 337 + 721：桌面没有常驻资料栏，
+    // 「联系人资料」按钮才把它作为右侧浮层打开。
+    expect(find.byType(ContactInspector), findsNothing);
+    expect(tester.getSize(find.byType(ChatPage)).width, 1440 - 54 - 337);
   });
 
   testWidgets('分栏里切换会话只换右侧，左栏不重建消失',

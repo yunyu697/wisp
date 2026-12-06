@@ -52,18 +52,23 @@ class WispColors {
 
   // ---- 浅色：白底 + alpha 层（Ant default/colors.js）----
   //
-  // 三档明度阶梯（这是「层次」的主干，不是装饰）：
-  //   chrome（导航 / 资料栏）  #F7F7F7  247
-  //   surface（列表 / 卡 / 头） #FFFFFF  255
-  //   canvas（会话画布）        #E9E9E9  233
-  // 前任三个面里有两块落在同一个 #F5F5F5 上，横向四栏只能数出两级，
-  // 于是「谁在谁上面」全靠 1px 描边硬撑，看起来就是一张平板。
-  // 画布比 Ant 的 colorBgLayout(#f5f5f5) 深两档：Ant 的卡片本来靠 2px 描边
-  // 分层，这里换成投影，底色必须让出对比，否则 3% 的投影在 245 上等于零。
-  static const Color lightBg = Color(0xFFE9E9E9);
+  // 明度阶梯（取值来自对照稿 `Chat for desktop/mobile`，见
+  // design/CHAT-SHELL-REFERENCE.md）：
+  //   chrome（导航轨）      #F5F5F5  245
+  //   surface（列表 / 卡）  #FFFFFF  255
+  //   canvas（聊天画布）    #FAFAFA  250
+  //   bubble（对方气泡）    #F4F4F7  244
+  // 上一版画布是 233 的灰。对照稿不靠深灰托白卡，它靠「大圆角 + 宽行距 +
+  // 一块比画布更暗的气泡」读层次，四个面的差值都在 5~11 之间。照稿走之后
+  // 分层交给投影和描边，底色不再当托板。
+  static const Color lightBg = Color(0xFFFAFAFA);
+  static const Color lightChrome = Color(0xFFF5F5F5);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightSurfaceAlt = Color(0xFFF7F7F7);
   static const Color lightSurfaceRaised = Color(0xFFFFFFFF);
+  static const Color lightBubble = Color(0xFFF4F4F7);
+  // 输入/搜索框比气泡再暗一档（对照稿搜索框 #EEEEEE 238）。
+  static const Color lightField = Color(0xFFEEEEEE);
   static const Color lightText = Color(0xE0000000);
   static const Color lightTextSecondary = Color(0xA6000000);
   static const Color lightLine = Color(0xFFE8E8E8);
@@ -71,10 +76,15 @@ class WispColors {
   static const Color lightAccentSoft = Color(0xFFE6F4F5);
 
   // ---- 深色：Ant dark algorithm（#000 底、容器 8%、浮层 12%）----
-  static const Color darkBg = Color(0xFF000000);
-  static const Color darkSurface = Color(0xFF141414);
+  // 深色不能照抄浅色的「画布最亮」：屏幕暗底上，越靠外越暗才读得出层级。
+  //   chrome 0A0A0A < canvas 101010 < surface 181818 < bubble 242426
+  static const Color darkBg = Color(0xFF101010);
+  static const Color darkChrome = Color(0xFF0A0A0A);
+  static const Color darkSurface = Color(0xFF181818);
   static const Color darkSurfaceAlt = Color(0xFF1F1F1F);
   static const Color darkSurfaceRaised = Color(0xFF1F1F1F);
+  static const Color darkBubble = Color(0xFF242426);
+  static const Color darkField = Color(0xFF1F1F1F);
   static const Color darkText = Color(0xD9FFFFFF);
   static const Color darkTextSecondary = Color(0xA6FFFFFF);
   static const Color darkLine = Color(0xFF303030);
@@ -153,17 +163,26 @@ class WispColors {
           BoxShadow(color: Color(0x0D000000), blurRadius: 16, offset: Offset(0, 6)),
         ];
 
-  /// 导航层（侧栏、资料栏）的底：比画布亮、比内容白暗。
-  static Color chrome(BuildContext context) => surfaceAlt(context);
+  /// 导航层（左侧图标轨）的底：245，比画布 250 深一档。
+  static Color chrome(BuildContext context) =>
+      _dark(context) ? WispColors.darkChrome : WispColors.lightChrome;
 
-  /// 详情栏（右栏）的底。
-  ///
-  /// 浅色要的是「比画布亮一档的导航面」：画布 233 → 资料栏 247 → 卡 255，
-  /// 与左侧栏同层，四栏成 247 | 255 | 233 | 247。
-  /// 深色不能照抄：深色的 chrome 是 #1F1F1F，卡是 #141414，卡会比栏更暗、
-  /// 往里陷；深色要的是「栏最暗、卡浮起来」，所以落回 #0A0A0A。
-  static Color panel(BuildContext context) =>
-      _dark(context) ? const Color(0xFF0A0A0A) : WispColors.lightSurfaceAlt;
+  /// 聊天画布：对照稿的 #FAFAFA。消息气泡比它更暗（244），层次是「画布亮、
+  /// 气泡暗」，与上一版「灰画布托白卡」正好相反，这是照稿走的核心决定。
+  static Color chatCanvas(BuildContext context) =>
+      _dark(context) ? WispColors.darkBg : WispColors.lightBg;
+
+  /// 对方气泡底。浅色 244 压在 250 画布上，只差 6 个明度值，靠圆角 12 与
+  /// 内距读出「一枚块」，而不是靠描边。
+  static Color bubbleIn(BuildContext context) =>
+      _dark(context) ? WispColors.darkBubble : WispColors.lightBubble;
+
+  /// 输入框 / 搜索框的填充底（对照稿 #EEEEEE→#F4F4F7，无描边）。
+  static Color field(BuildContext context) =>
+      _dark(context) ? WispColors.darkField : WispColors.lightField;
+
+  /// 详情栏（把它从常驻改成抽屉后，仍与导航层同色）。
+  static Color panel(BuildContext context) => chrome(context);
 
   /// 浮层投影（Ant boxShadowSecondary 三层）：Menu / Dropdown / Modal 用。
   static List<BoxShadow> floatShadow(BuildContext context) => _dark(context)
@@ -188,11 +207,10 @@ class WispColors {
       ? const Color(0xFF08272B)
       : WispColors.lightAccentSoft;
 
-  /// 下沉面：Ant colorBgLayout，用来托起白卡（资料栏、侧栏）。
-  /// 必须是真正的 #F5F5F5，不能是 #FAFAFA —— 白卡压近白底，
-  /// 投影再轻也读不出分层。
+  /// 输入框聚焦态：在 [field] 上再压深一档（浅色 244→236），
+  /// 焦点只靠这一档底色 + 光标，不再叠主色描边。
   static Color sunken(BuildContext context) =>
-      _dark(context) ? const Color(0xFF0A0A0A) : WispColors.lightBg;
+      _dark(context) ? const Color(0xFF26262A) : const Color(0xFFECECEF);
 
   /// 控件描边（Ant colorBorder，15%/26%）。1px，只给输入框与分区卡。
   static Color border(BuildContext context) =>

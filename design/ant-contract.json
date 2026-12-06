@@ -37,50 +37,57 @@
   },
   "color": {
     "light": {
-      "bg": "#F5F5F5", "surface": "#FFFFFF", "surfaceAlt": "#FAFAFA",
+      "chrome": "#F5F5F5", "bg": "#FAFAFA", "surface": "#FFFFFF", "surfaceAlt": "#F7F7F7",
+      "bubbleIn": "#F4F4F7", "field": "#EEEEEE",
       "text": "#E0000000", "text2": "#A6000000", "text3": "#73000000", "text4": "#40000000",
-      "line": "#F0F0F0", "border": "#D9D9D9",
+      "line": "#E8E8E8", "border": "#D9D9D9",
       "accent": "#0E7C86", "accentHover": "#128E99", "accentActive": "#0A6770", "accentSoft": "#E6F4F5",
-      "success": "#52C41A", "warn": "#FAAD14", "danger": "#FF4D4F"
+      "success": "#2BA471", "warn": "#FAAD14", "danger": "#FF4D4F"
     },
     "dark": {
-      "bg": "#000000", "surface": "#141414", "surfaceAlt": "#1F1F1F",
+      "chrome": "#0A0A0A", "bg": "#101010", "surface": "#181818", "surfaceAlt": "#1F1F1F",
+      "bubbleIn": "#242426", "field": "#1F1F1F",
       "text": "#D9FFFFFF", "text2": "#A6FFFFFF", "text3": "#73FFFFFF", "text4": "#40FFFFFF",
       "line": "#303030", "border": "#424242",
       "accent": "#3AC8CB", "accentHover": "#5AD9DC", "accentActive": "#2AB4B9", "accentSoft": "#08272B",
-      "success": "#73D13D", "warn": "#FFC53D", "danger": "#FF7875"
+      "success": "#4CC79B", "warn": "#FFC53D", "danger": "#FF7875"
     }
   },
   "shadow": {
-    "card": "none (1px colorSplit border)",
+    "card": "none (明度分档：chrome 245 / 画布 250 / 面 255 / 气泡 244)",
     "overlay": ["0 6px 16px rgba(0,0,0,.08)", "0 3px 6px -4px rgba(0,0,0,.12)", "0 9px 28px 8px rgba(0,0,0,.05)"]
   },
   "metric": {
-    "sider": 200, "siderCollapsed": 80, "siderAutoExpandAt": 1120,
-    "menuItemHeight": 40, "menuItemRadius": 6, "menuItemMargin": 4, "menuItemPadding": 16,
-    "menuIconSize": 16, "menuIconGap": 10,
+    "rail": 54, "railItem": 42, "railItemRadius": 16, "railGap": 6, "railIcon": 20,
+    "chatList": 337, "listHead": 52, "listRow": 36, "listRowCompact": 32,
+    "listRowGap": 16, "listRowRadius": 12, "listAvatar": 36,
+    "chatHead": 52, "composer": 48, "inputHeight": 40, "listSearch": 36,
+    "radiusField": 12, "radiusCard": 12, "radiusIconButton": 4,
     "controlHeight": 32, "controlHeightSM": 24, "controlHeightLG": 40,
     "radiusXS": 2, "radiusSM": 4, "radius": 6, "radiusLG": 8, "radiusPill": 999,
-    "row": 56, "listColumn": 280, "inspector": 280,
     "tabBar": 50, "navBar": 48, "avatar": 40,
     "spaceUnit": 4, "spaceUnitGap": 8, "spaceMD": 16, "spaceLG": 24
   },
   "type": {
-    "steps": [12, 14, 16, 20, 24, 30, 38],
-    "lineHeight": "size + 8",
+    "steps": [10, 12, 14, 16, 20, 23],
+    "pageTitle": { "size": 23, "height": 30, "weight": 600, "tracking": -0.6 },
+    "listRow": { "name": 14, "nameWeight": 500, "preview": 14, "height": 16 },
+    "lineHeight": "explicit per role (36 行装两行时用 16)",
     "weights": { "regular": 400, "medium": 500, "semibold": 600 }
   },
   "motion": { "durations": [100, 200, 300, 400], "curve": "ease-out", "bounce": false },
   "deviations": [
     { "id": "D1", "what": "primary = #0E7C86 instead of #1677FF", "why": "colorPrimary 为可配置 seed，用 1.x 图标青绿（绿色非品牌色，2.4.0 误用已纠正）", "open": false },
-    { "id": "D2", "what": "not pixel-copying Ant 4 desktop kit; using Ant 5 radius/neutral scale", "why": "desktop fig is Ant 4 (radius 2), conflicts with refresh goal", "open": true },
-    { "id": "D3", "what": "list row 56 instead of menu 40", "why": "two-line content density", "open": true },
-    { "id": "D4", "what": "Material switch 44x22 kept", "why": "same geometry as Ant Switch", "open": true }
+    { "id": "D2", "what": "desktop shell measured from community chat reference, not Ant 4 desktop kit", "why": "desktop Ant kit is Ant 4 (radius 2); shell geometry taken from design/CHAT-SHELL-REFERENCE.md", "open": false },
+    { "id": "D3", "what": "list row 36 instead of Ant List 56", "why": "desktop density; 36 + 16 gap = 52 beat, matches reference", "open": false },
+    { "id": "D4", "what": "Material switch 44x22 kept", "why": "same geometry as Ant Switch", "open": true },
+    { "id": "D5", "what": "reference green #27AE60 and SF Pro not adopted", "why": "green is never the brand primary; CJK glyphs must come from WispSans", "open": false },
+    { "id": "D6", "what": "page title 23/700 rendered as 23/600", "why": "only 400/500/600 real weights are bundled; no synthetic bold", "open": false }
   ],
   "acceptance": {
     "analyze": "0 issue",
     "tests": 418,
-    "goldens": 25,
+    "goldens": 28,
     "kitReady": "6/7 (visionOS unrelated)"
   }
 }

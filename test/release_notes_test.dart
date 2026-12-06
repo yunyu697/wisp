@@ -151,8 +151,11 @@ void main() {
           .first;
       await tester.scrollUntilVisible(
         find.text('v1.0.0'),
-        300,
+        600,
         scrollable: notesScroll,
+        // 更新日志只会越来越长（现在 57 个版本），默认 50 次的上限会被判成
+        // 「滚不到底」；上限只约束测试，不约束界面。
+        maxScrolls: 400,
       );
       await tester.pumpAndSettle();
       expect(find.text('v1.0.0'), findsOneWidget);

@@ -68,10 +68,10 @@ class SettingsPage extends StatefulWidget {
                   Text(
                     '设置',
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: 23,
                       fontWeight: FontWeight.w600,
-                      height: 28 / 20,
-                      letterSpacing: -0.4,
+                      height: 30 / 23,
+                      letterSpacing: -0.6,
                       color: WispColors.text(context),
                     ),
                   ),

@@ -12,7 +12,6 @@ import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
 import '../ant_metrics.dart';
-import '../widgets/contact_inspector.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/drop_target.dart';
 import '../widgets/empty_state.dart';
@@ -35,13 +34,12 @@ bool _matchesQuery(Conversation conversation, String query) {
   return false;
 }
 
-/// 会话页。按微信两端：
-/// - ≥1200 三栏：280 列表 + 聊天 + 280 资料；
-/// - 900–1199 两栏：列表 + 聊天，资料浮层；
+/// 会话页。照对照稿 `Chat for desktop/mobile` 的两栏壳：
+/// - 桌面 / ≥900：导航轨 54 + 会话列 337 + 聊天（资料走右侧浮层）；
 /// - <900 手机单栏：列表与聊天二选一，底部导航仍在（不 push 全屏路由）。
 ///
-/// 分组只读 `contact.state`：保留 / 未保留 / 已归档。行高 64（紧凑 52），
-/// 头像 40，整行无卡片圆角，悬停才露出 ⋯，菜单仍是 置顶 / 保留 / 归档 / 删除。
+/// 分组只读 `contact.state`：保留 / 未保留 / 已归档。行高 36（紧凑 32），
+/// 头像 36，行距 16 且不画分隔线，菜单仍是 置顶 / 保留 / 归档 / 删除。
 class MessagesPage extends StatefulWidget {
   const MessagesPage({super.key});
 
@@ -164,27 +162,6 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
         ),
         Expanded(child: _thread(context, state)),
-        if (_selectedKey != null && isThreeColumnLayout(context))
-          SizedBox(
-            width: WispMetrics.inspector,
-            child: DecoratedBox(
-              // 资料栏不再压在画布那档灰上：之前它和聊天区完全同色，左分栏线
-              // #E8E8E8 只差 1 个 RGB 值，等于没有边界——右栏于是不读作
-              // 「一栏」，读作「聊天底上贴了几张卡」。浅色抬到导航档，四栏
-              // 成 247 | 255 | 233 | 247；深色落到底，让卡浮起来。
-              decoration: BoxDecoration(
-                color: WispColors.panel(context),
-                border: Border(
-                  left: BorderSide(color: WispColors.line(context)),
-                ),
-              ),
-              child: ContactInspector(
-                key: ValueKey<String>('insp-${_selectedKey!}'),
-                peerKey: _selectedKey!,
-                showHeader: true,
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -228,10 +205,11 @@ class _MessagesPageState extends State<MessagesPage> {
     bool fullWidth = false,
   }) {
     final int total = kept.length + unkept.length + archived.length;
-    // 微信的会话行固定 64；设置里的紧凑档只在这个基准上减 12。
+    // 对照稿的会话行 36（紧凑档 32）：两行字 14+12 恰好压在 36 里，
+    // 行距 16 由行与行之间的空隙给，不画分隔线。
     final double rowHeight = state.settings.rowHeight >= WispMetrics.row
         ? AntMetrics.listRow
-        : 52;
+        : AntMetrics.listRowCompact;
 
     return Container(
       key: const ValueKey<String>('messages-list'),
@@ -251,8 +229,9 @@ class _MessagesPageState extends State<MessagesPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             SizedBox(
-              // 页面标题是全屏唯一的 20 级：一屏只有一处，才撑得起层级。
-              height: isWideLayout(context) ? 64 : 56,
+              // 栏头 52，与导航轨品牌位、聊天头同高：三条顶边落在一条线上。
+              // 标题 23/600 是对照稿唯一的「大号字」，一屏只此一处。
+              height: isWideLayout(context) ? AntMetrics.listHead : 56,
               child: Padding(
                 padding: const EdgeInsets.only(left: 16, right: 8),
                 child: Row(
@@ -261,10 +240,10 @@ class _MessagesPageState extends State<MessagesPage> {
                       child: Text(
                         '会话',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 23,
                           fontWeight: FontWeight.w600,
-                          height: 28 / 20,
-                          letterSpacing: -0.4,
+                          height: 30 / 23,
+                          letterSpacing: -0.6,
                           color: WispColors.text(context),
                         ),
                       ),
@@ -277,13 +256,13 @@ class _MessagesPageState extends State<MessagesPage> {
                         color: WispColors.secondaryText(context),
                         hoverColor: WispColors.hover(context),
                         style: IconButton.styleFrom(
-                          minimumSize: const Size(32, 32),
-                          maximumSize: const Size(32, 32),
+                          minimumSize: const Size(30, 30),
+                          maximumSize: const Size(30, 30),
                           padding: EdgeInsets.zero,
                           backgroundColor: Colors.transparent,
                           highlightColor: Colors.transparent,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(4),
                           ),
                         ),
                       ),
@@ -295,8 +274,10 @@ class _MessagesPageState extends State<MessagesPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               child: SizedBox(
-                // Ant Input：高 32、圆角 6、1px 描边；聚焦时描边转主色。
-                height: 32,
+                // 搜索框 36 高、圆角 12、无描边、填充底（对照稿 291×36 r12）。
+                // 上一版是 32 高带 1px 描边的输入框，压在白色列上像一张表单；
+                // 这里改成「一块底色」，重心交给 12 的圆角。
+                height: AntMetrics.listSearch,
                 child: TextField(
                   controller: _search,
                   focusNode: _searchFocus,
@@ -306,7 +287,8 @@ class _MessagesPageState extends State<MessagesPage> {
                   decoration: InputDecoration(
                     hintText: '搜索会话、文件或内容',
                     hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: WispColors.quaternaryText(context),
+                          color: WispColors.secondaryText(context)
+                              .withValues(alpha: 0.55),
                         ),
                     prefixIcon: Icon(
                       WispIcons.magnifyingGlass,
@@ -314,31 +296,30 @@ class _MessagesPageState extends State<MessagesPage> {
                       color: WispColors.tertiaryText(context),
                     ),
                     prefixIconConstraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
+                        const BoxConstraints(minWidth: 36, minHeight: 36),
                     isDense: true,
                     filled: true,
-                    fillColor: WispColors.surface(context),
+                    fillColor: _searchFocus.hasFocus
+                        ? WispColors.sunken(context)
+                        : WispColors.field(context),
                     contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
-                      borderSide: BorderSide(color: WispColors.border(context)),
+                      borderRadius: BorderRadius.circular(WispMetrics.radiusField),
+                      borderSide: BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
-                      borderSide: BorderSide(color: WispColors.border(context)),
+                      borderRadius: BorderRadius.circular(WispMetrics.radiusField),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
-                      borderSide: BorderSide(color: WispColors.accent(context)),
+                      borderRadius: BorderRadius.circular(WispMetrics.radiusField),
+                      borderSide: BorderSide.none,
                     ),
                   ),
                 ),
               ),
             ),
-            // 标题 + 搜索合成一条「栏头带」，下面压一条发丝线：
-            // 这是列表唯一的横向基准，行才不是浮在无边界的白面上。
-            Container(height: 1, color: WispColors.line(context)),
             Expanded(
               child: total == 0
                   ? (query.isEmpty
@@ -369,7 +350,7 @@ class _MessagesPageState extends State<MessagesPage> {
                           ),
                         ))
                   : ListView(
-                      padding: EdgeInsets.only(bottom: fullWidth ? 16 : 12),
+                      padding: const EdgeInsets.only(bottom: 16),
                       children: <Widget>[
                         if (kept.isNotEmpty) ...<Widget>[
                           _section(context, '保留', kept.length),
@@ -393,18 +374,10 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  // 分组头 = 一条横向基准线 + 一档更重的字。它是列表里唯一的水平结构，
-  // 12/500/45% 那种半透明小字会被读成禁用态，撑不住分区。
-  Widget _section(BuildContext context, String title, int count) => Container(
-        margin: const EdgeInsets.only(top: 12, left: 8, right: 8),
-        padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: WispColors.line(context).withValues(alpha: 0.9),
-            ),
-          ),
-        ),
+  // 分组头：只有一档更小的字，没有下划线。对照稿的列表是「一条连续的流」，
+  // 任何横线都会把它切回表单；分区靠 12/500 的字和上面的空档读出来。
+  Widget _section(BuildContext context, String title, int count) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 6),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -413,9 +386,10 @@ class _MessagesPageState extends State<MessagesPage> {
                 style: TextStyle(
                   fontSize: 12,
                   height: 18 / 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 0.2,
-                  color: WispColors.secondaryText(context),
+                  color: WispColors.secondaryText(context)
+                      .withValues(alpha: 0.75),
                 ),
               ),
             ),
@@ -462,8 +436,7 @@ class _MessagesPageState extends State<MessagesPage> {
     );
   }
 
-  /// 行与行之间留 1px 发丝线：Ant 的 List 用分隔线读行，光靠留白
-  /// 会让 56 高的行在白色列里连成一片。
+  /// 行与行之间留 16 的空档：对照稿的列表没有分隔线，行距本身就是分隔。
   List<Widget> _rows(
     BuildContext context,
     AppState state,
@@ -475,11 +448,7 @@ class _MessagesPageState extends State<MessagesPage> {
     for (int i = 0; i < items.length; i++) {
       out.add(_row(context, state, items[i], height, faint: faint));
       if (i != items.length - 1) {
-        out.add(Divider(
-          height: 1,
-          thickness: 1,
-          color: WispColors.line(context).withValues(alpha: 0.7),
-        ));
+        out.add(const SizedBox(height: AntMetrics.listRowGap));
       }
     }
     return out;
@@ -688,13 +657,15 @@ class _ConversationRowState extends State<ConversationRow> {
             duration: const Duration(milliseconds: 140),
             curve: Curves.easeOut,
             height: widget.height,
-            margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
+              // 选中 = 一整块淡青底（圆角 12，与气泡、输入框同族），
+              // 名字同时转主色。对照稿没有色标也没有边框，一条竖线在 36 高
+              // 的行里会变成一根「牙签」，所以这里只留这两条软线索。
               color: widget.selected
                   ? WispColors.selection(context)
                   : (_hover ? WispColors.hover(context) : Colors.transparent),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(WispMetrics.radiusField),
             ),
             child: Stack(
               clipBehavior: Clip.none,
@@ -751,8 +722,14 @@ class _ConversationRowState extends State<ConversationRow> {
                                   .titleMedium
                                   ?.copyWith(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w600,
+                                    // 行只有 36：名称 16 + 摘要 16 = 32，
+                                    // 不能再带主题里 24 的行高，否则整列撑破。
+                                    height: 16 / 14,
+                                    fontWeight: FontWeight.w500,
                                     letterSpacing: -0.2,
+                                    color: widget.selected
+                                        ? WispColors.accent(context)
+                                        : WispColors.text(context),
                                   ),
                             ),
                           ),
@@ -765,15 +742,15 @@ class _ConversationRowState extends State<ConversationRow> {
                                   .labelMedium
                                   ?.copyWith(
                                     fontSize: 12,
+                                    height: 18 / 12,
                                     fontWeight: FontWeight.w400,
                                     color: WispColors.secondaryText(context)
-                                        .withValues(alpha: 0.65),
+                                        .withValues(alpha: 0.75),
                                   ),
                             ),
                           ],
                         ],
                       ),
-                      const SizedBox(height: 2),
                       Row(
                         children: <Widget>[
                           Expanded(
@@ -788,6 +765,10 @@ class _ConversationRowState extends State<ConversationRow> {
                                   .textTheme
                                   .bodySmall
                                   ?.copyWith(
+                                    // 对照稿列表第二行与第一行同为 14，
+                                    // 靠 400/500 和颜色分层，不靠缩字号。
+                                    fontSize: 14,
+                                    height: 16 / 14,
                                     color: live != null
                                         ? WispColors.accent(context)
                                         : (failed
@@ -839,23 +820,6 @@ class _ConversationRowState extends State<ConversationRow> {
                 ),
               ],
                 ),
-                // 选中态的 2px 竖向色标：淡底 + 主色字在浅灰列里对比不够，
-                // 一条硬边是整列唯一的竖直线索。必须画在内容之后、并挪到
-                // 内距里（left: -8）——画在内容之前会被头像方块盖住中间一段，
-                // 只剩上下两截，看着像像素错位而不是选中标记。
-                if (widget.selected)
-                  Positioned(
-                    left: -8,
-                    top: 12,
-                    bottom: 12,
-                    child: Container(
-                      width: 2,
-                      decoration: BoxDecoration(
-                        color: WispColors.accent(context),
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -885,8 +849,9 @@ class _RowMenuButtonState extends State<_RowMenuButton> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: SizedBox(
-        width: 44,
-        height: 44,
+        // 行只有 36 高，⋯ 从 44 收到 24：44 会把整行撑开，也会顶到时间标上。
+        width: 24,
+        height: 24,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,

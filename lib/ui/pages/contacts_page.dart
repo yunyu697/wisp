@@ -216,10 +216,10 @@ class _ContactsPageState extends State<ContactsPage> {
                 Text(
                   '联系人',
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: 23,
                     fontWeight: FontWeight.w600,
-                    height: 28 / 20,
-                    letterSpacing: -0.4,
+                    height: 30 / 23,
+                    letterSpacing: -0.6,
                     color: WispColors.text(context),
                   ),
                 ),
@@ -482,12 +482,7 @@ class _ContactsPageState extends State<ContactsPage> {
               _nearbyActions(context, state, device, details.globalPosition),
           child: Container(
             height: height,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: WispColors.line(context), width: 0.5),
-              ),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               children: <Widget>[
                 DeviceAvatar(kind: device.kind, size: avatar),
@@ -503,16 +498,18 @@ class _ContactsPageState extends State<ContactsPage> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14,
+                          height: 18 / 14,
+                          fontWeight: FontWeight.w500,
                           color: WispColors.text(context),
                         ),
                       ),
-                      const SizedBox(height: 2),
                       Text(
                         '在线 · ${device.ip}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
+                          height: 16 / 12,
                           color: WispColors.secondaryText(context),
                         ),
                       ),
@@ -748,21 +745,16 @@ class _ContactsPageState extends State<ContactsPage> {
                   _actions(context, state, contact, details.globalPosition),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 140),
-                height: height - 4,
-                margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                height: height,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
+                  // 与会话行同一套选中语言：一整块淡青底 + 圆角 12，
+                  // 不再用「白卡 + 描边 + 投影」——那套是卡片语言，压在列表里
+                  // 会让被选中的那一行看起来能拖走。
                   color: selected
-                      ? WispColors.surface(context)
+                      ? WispColors.selection(context)
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                  border: selected
-                      ? Border.all(
-                          color: WispColors.line(context).withValues(alpha: 0.9),
-                        )
-                      : null,
-                  boxShadow:
-                      selected ? WispColors.cardShadow(context) : null,
+                  borderRadius: BorderRadius.circular(AntMetrics.listRowRadius),
                 ),
                 child: Row(
                   children: <Widget>[
@@ -812,7 +804,11 @@ class _ContactsPageState extends State<ContactsPage> {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 14,
-                                    color: WispColors.text(context),
+                                    height: 16 / 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: selected
+                                        ? WispColors.accent(context)
+                                        : WispColors.text(context),
                                   ),
                                 ),
                               ),
@@ -826,13 +822,13 @@ class _ContactsPageState extends State<ContactsPage> {
                               ],
                             ],
                           ),
-                          const SizedBox(height: 2),
                           Text(
                             presence,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
+                              height: 16 / 12,
                               color: WispColors.secondaryText(context),
                             ),
                           ),

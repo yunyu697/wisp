@@ -47,10 +47,10 @@ class AttachmentBundle extends StatelessWidget {
       child: Container(
       constraints: const BoxConstraints(maxWidth: 320),
       decoration: BoxDecoration(
+        // 与气泡同一套：白底压在 #FAFAFA 画布上就够了，不再加描边 + 投影
+        // （画布上再加一层阴影，整屏像贴了十几张浮纸）。
         color: WispColors.surface(context),
-        border: Border.all(color: WispColors.line(context)),
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: WispColors.cardShadow(context),
+        borderRadius: BorderRadius.circular(12),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -106,9 +106,7 @@ class AttachmentBundle extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 380),
       decoration: BoxDecoration(
         color: WispColors.surface(context),
-        border: Border.all(color: WispColors.line(context)),
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: WispColors.cardShadow(context),
+        borderRadius: BorderRadius.circular(12),
       ),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
       child: Column(

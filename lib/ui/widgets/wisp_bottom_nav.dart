@@ -27,22 +27,16 @@ const List<WispNavItem> wispNavItems = <WispNavItem>[
 /// 「会话」在导航里的位置，未读角标挂在它上面。
 const int kMessagesNavIndex = 0;
 
-// ---- Ant Menu 令牌（antd/es/menu/style/index.js 与 genControlHeight）----
-/// itemHeight = controlHeightLG = 40
-const double kMenuItemHeight = 40;
-/// itemMarginInline = 4
-const double kMenuItemMarginInline = 4;
-/// itemPaddingInline = 16
-const double kMenuItemPaddingInline = 16;
-/// iconMarginInlineEnd = controlHeightSM − fontSize = 24 − 14 = 10
-const double kMenuIconGap = 10;
-const double kMenuIconSize = 16;
-/// collapsedWidth = 80
-const double kSiderCollapsedWidth = 80;
-/// 展开宽度：Ant Pro 的 208/256 区间，取 200 让中文标签不折行。
-const double kSiderWidth = 200;
-/// 超过这个宽度自动展开侧栏，回窄自动收起。
-const double kSiderAutoExpandWidth = 1120;
+// ---- 桌面图标轨的几何（对照稿实测：轨 54 / 项 42 / 圆角 16 / 间距 6）----
+/// 轨道总宽。42 的方块 + 左右各 6 的边距。
+const double kRailWidth = 54;
+const double kRailItemSize = 42;
+const double kRailItemRadius = 16;
+const double kRailGap = 6;
+const double kRailIcon = 20;
+/// 兼容旧断言里的名字：轨道不再有收起态，两者同值。
+const double kSiderWidth = kRailWidth;
+const double kSiderCollapsedWidth = kRailWidth;
 
 /// 手机底栏：Ant Design Mobile TabBar 的 50 高结构。
 const double _tabBarHeight = 50;
@@ -185,12 +179,14 @@ class WispBadge extends StatelessWidget {
   }
 }
 
-/// 桌面侧栏：Ant Layout.Sider + Menu。
+/// 桌面导航轨：常驻 54 宽的图标轨（对照稿实测）。
 ///
-/// - 宽 200，收起 80；菜单项高 40、圆角 6、左右外距 4、内距 16；
-/// - 选中 = 主色文字 + `colorPrimaryBg` 底，不是反白块；
-/// - 窗口宽度 ≥ 1120 自动展开，回窄自动收起；底部触发器可手动切换，
-///   手动选择在当前宽度档内保留，跨档时重新跟随窗口。
+/// - 图标项 42×42、圆角 16、项间距 6，正好卡在 54−42=6 的边距里；
+/// - 选中 = **实心主色块** + 反白图标。上一版是「淡青底 + 主色字 + 2px 左标」，
+///   在 200 宽的行里成立；缩到 42 的方块后只剩一枚发白的方片，必须换成实心块，
+///   整条轨才有唯一的「亮处」。
+/// - 未选中图标压到 45%（对照稿 #000@0.45），不抢会话列的注意力；
+/// - 不折叠、不随窗口宽度伸缩：图标轨的宽度是常量，变的是内容区。
 class WispNavRail extends StatefulWidget {
   const WispNavRail({
     super.key,
@@ -214,44 +210,48 @@ class WispNavRail extends StatefulWidget {
 }
 
 class _WispNavRailState extends State<WispNavRail> {
-  /// null = 跟随窗口宽度；非空 = 用户手动指定。
-  bool? _manualExpanded;
-  bool _autoExpanded = true;
-
   @override
   Widget build(BuildContext context) {
-    final double windowWidth = MediaQuery.sizeOf(context).width;
-    final bool wide = windowWidth >= kSiderAutoExpandWidth;
-    // 宽度跨档时丢弃手动选择，重新跟随窗口——否则窗口从 900 拉到 1400
-    // 还停在收起态，用户会以为侧栏坏了。
-    if (wide != _autoExpanded) {
-      _autoExpanded = wide;
-      _manualExpanded = null;
-    }
-    final bool expanded = _manualExpanded ?? _autoExpanded;
-
     final String me = context.watch<AppState>().settings.alias.trim();
 
-    return AnimatedContainer(
-      duration: WispMotion.base,
-      curve: WispMotion.enter,
-      width: expanded ? kSiderWidth : kSiderCollapsedWidth,
+    return Container(
+      key: const ValueKey<String>('nav-rail'),
+      width: kRailWidth,
       decoration: BoxDecoration(
-        // 导航层用 chrome 一档（#F7F7F7）：比画布亮、比白列表暗，
-        // 侧栏 / 列表 / 画布三块面才各差一档。
         color: WispColors.chrome(context),
         border: Border(right: BorderSide(color: WispColors.line(context))),
       ),
       child: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            _SiderHeader(expanded: expanded, alias: me),
-            const SizedBox(height: 8),
-            for (int i = 0; i < wispNavItems.length; i++)
-              _MenuItem(
+            // 52 的品牌位：与右两列的栏头同高，三条顶边才落在一条线上。
+            SizedBox(
+              height: 52,
+              child: Center(
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: WispColors.brandGradient,
+                  ),
+                  child: const Text(
+                    'W',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      height: 1,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (int i = 0; i < wispNavItems.length; i++) ...<Widget>[
+              _RailItem(
                 item: wispNavItems[i],
-                expanded: expanded,
                 selected: i == widget.index,
                 badge: i == kMessagesNavIndex ? widget.unread : 0,
                 onTap: () {
@@ -260,15 +260,17 @@ class _WispNavRailState extends State<WispNavRail> {
                   widget.onChanged(i);
                 },
               ),
+              if (i != wispNavItems.length - 1)
+                const SizedBox(height: kRailGap),
+            ],
             const Spacer(),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(4),
-              child: _MenuRow(
-                expanded: expanded,
-                selected: false,
+            // 自己的设备：圆形头像，点进去是设置里的「我的设备」。
+            Tooltip(
+              message: me.isEmpty ? '我的设备' : me,
+              waitDuration: const Duration(milliseconds: 300),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(kRailItemRadius - 6),
                 onTap: () {
-                  if (widget.index == 3) return;
                   HapticFeedback.selectionClick();
                   if (widget.onProfile != null) {
                     widget.onProfile!.call();
@@ -276,108 +278,30 @@ class _WispNavRailState extends State<WispNavRail> {
                     widget.onChanged(3);
                   }
                 },
-                leading: Container(
-                  width: 24,
-                  height: 24,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: WispColors.brandGradient,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    me.isEmpty ? 'W' : me.characters.first.toUpperCase(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      height: 1,
-                      fontWeight: FontWeight.w600,
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: WispColors.brandGradient,
                     ),
-                  ),
-                ),
-                label: me.isEmpty ? '我的设备' : me,
-              ),
-            ),
-            // 折叠触发器：Ant Sider 的 trigger，贴在栏底，不压内容。
-            Padding(
-              padding: const EdgeInsets.all(4),
-              child: _MenuRow(
-                expanded: expanded,
-                selected: false,
-                onTap: () => setState(() => _manualExpanded = !expanded),
-                leading: Icon(
-                  expanded ? WispIcons.arrowLeft : WispIcons.caretRight,
-                  size: kMenuIconSize,
-                  color: WispColors.tertiaryText(context),
-                ),
-                label: expanded ? '收起侧栏' : '展开侧栏',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SiderHeader extends StatelessWidget {
-  const _SiderHeader({required this.expanded, required this.alias});
-
-  final bool expanded;
-  final String alias;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 64,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(
-          children: <Widget>[
-            if (!expanded)
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: WispColors.accentSoft(context),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'W',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: WispColors.accent(context),
-                  ),
-                ),
-              ),
-            if (expanded) ...<Widget>[
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Wisp',
-                      style: TextStyle(
-                        fontSize: 16,
-                        height: 1.2,
-                        fontWeight: FontWeight.w600,
-                        color: WispColors.text(context),
-                      ),
-                    ),
-                    Text(
-                      '局域网直传',
-                      style: TextStyle(
+                    child: Text(
+                      me.isEmpty ? 'W' : me.characters.first.toUpperCase(),
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 12,
-                        height: 1.5,
-                        color: WispColors.tertiaryText(context),
+                        height: 1,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ],
+            ),
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -385,127 +309,70 @@ class _SiderHeader extends StatelessWidget {
   }
 }
 
-class _MenuItem extends StatelessWidget {
-  const _MenuItem({
+/// 轨道里的一个 42 方块。选中是实心主色，其余状态只有底色变化。
+class _RailItem extends StatefulWidget {
+  const _RailItem({
     required this.item,
-    required this.expanded,
     required this.selected,
     required this.badge,
     required this.onTap,
   });
 
   final WispNavItem item;
-  final bool expanded;
   final bool selected;
   final int badge;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    // 收起态只有图标，标签靠 Tooltip 补；展开态也保留 Tooltip——鼠标停在
-    // 菜单行上等 400ms 出名字，是 Ant Menu 的既有行为，不因展开而消失。
-    return Tooltip(
-      message: item.label,
-      waitDuration: const Duration(milliseconds: 300),
-      child: _MenuRow(
-        expanded: expanded,
-        selected: selected,
-        onTap: onTap,
-        leading: Icon(
-          item.glyph,
-          size: kMenuIconSize,
-          color: selected
-              ? WispColors.accent(context)
-              : WispColors.text(context),
-        ),
-        label: item.label,
-        trailing: badge > 0 ? WispBadge(count: badge, inline: true) : null,
-      ),
-    );
-  }
+  State<_RailItem> createState() => _RailItemState();
 }
 
-/// Ant Menu 的一行：40 高、圆角 6、左右外距 4、内距 16、图标间距 10。
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    required this.expanded,
-    required this.selected,
-    required this.onTap,
-    required this.leading,
-    required this.label,
-    this.trailing,
-  });
-
-  final bool expanded;
-  final bool selected;
-  final VoidCallback onTap;
-  final Widget leading;
-  final String label;
-  final Widget? trailing;
+class _RailItemState extends State<_RailItem> {
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
     final Color accent = WispColors.accent(context);
+    final Color fill = widget.selected
+        ? accent
+        : (_hover ? WispColors.hover(context) : Colors.transparent);
+    final Color icon = widget.selected
+        ? WispColors.onAccent(context)
+        : WispColors.tertiaryText(context);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: kMenuItemMarginInline),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(WispThemeRadius.r),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(WispThemeRadius.r),
-          hoverColor: WispColors.hover(context),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: WispMotion.fast,
-            height: kMenuItemHeight,
-            padding: EdgeInsets.symmetric(
-              horizontal: expanded ? kMenuItemPaddingInline : 0,
-            ),
-            decoration: BoxDecoration(
-              color: selected ? WispColors.selection(context) : Colors.transparent,
-              borderRadius: BorderRadius.circular(WispThemeRadius.r),
-              // 选中再加一条 2px 左标：淡青底在 #F7F7F7 上只有一点点色差，
-              // 没有硬边的话收起来只剩一个发白的方块。
-              border: selected
-                  ? Border(
-                      left: BorderSide(color: accent, width: 2),
-                    )
-                  : null,
-            ),
-            child: Row(
-              mainAxisAlignment:
-                  expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
-              children: <Widget>[
-                leading,
-                if (expanded) ...<Widget>[
-                  const SizedBox(width: kMenuIconGap),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.2,
-                        fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-                        color: selected ? accent : WispColors.text(context),
-                      ),
-                    ),
-                  ),
-                  if (trailing != null) trailing!,
-                ],
-              ],
-            ),
+    return Tooltip(
+      message: widget.item.label,
+      waitDuration: const Duration(milliseconds: 300),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              AnimatedContainer(
+                duration: WispMotion.fast,
+                width: kRailItemSize,
+                height: kRailItemSize,
+                decoration: BoxDecoration(
+                  color: fill,
+                  borderRadius: BorderRadius.circular(kRailItemRadius),
+                ),
+                child: Icon(widget.item.glyph, size: kRailIcon, color: icon),
+              ),
+              if (widget.badge > 0)
+                Positioned(
+                  right: -3,
+                  top: -3,
+                  child: WispBadge(count: widget.badge),
+                ),
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-/// 圆角常量在这里引一次，避免每个控件都去 import app_theme。
-class WispThemeRadius {
-  const WispThemeRadius._();
-  static const double r = 6;
 }

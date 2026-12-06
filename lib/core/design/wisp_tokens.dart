@@ -34,18 +34,29 @@ class WispColorsDark {
 }
 
 class WispMetrics {
-  static const double rail = 200;
-  static const double railCollapsed = 80;
-  static const double railAutoExpandAt = 1120;
-  static const double list = 280;
+  /// 左侧图标轨：对照稿的 54（42 的图标项 + 6 的边距）。
+  /// 导航层不再折叠：200/80 两档是 Ant Sider 的桌面抽屉思路，对照稿是
+  /// 常驻图标轨，宽度不随窗口变，窗口再窄也只窄内容区。
+  static const double rail = 54;
+  static const double railItem = 42;
+  static const double railGap = 6;
+  static const double railIcon = 20;
+  /// 会话列：对照稿 337（内容 313）。上一版 280 装不下「名称 + 时间 + 未读」。
+  static const double list = 337;
   static const double inspector = 280;
   static const double chatMin = 480;
+  /// 常规行高的判定基准（设置里存的 56 / 40 两档跟它比）。
+  /// 实际渲染的行高见 [AntMetrics.listRow]：对照稿的 36。
   static const double row = 56;
   static const double rowCompact = 40;
-  static const double head = 56;
+  static const double head = 52;
   static const double control = 32;
   static const double radiusControl = 6;
-  static const double radiusCard = 8;
+  /// 对照稿的主圆角是 12（15 处），卡片、气泡、输入框、搜索框共用一档。
+  static const double radiusCard = 12;
+  static const double radiusField = 12;
+  /// 导航项：42 方块上的 16。
+  static const double radiusRailItem = 16;
   static const double radiusSheet = 8;
   static const double radiusPill = 999;
   static const double spaceInline = 4;

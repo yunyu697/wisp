@@ -75,7 +75,7 @@ void main() {
     expect(rect.height, closeTo(h, 1.0), reason: '${reason ?? finder} 高');
   }
 
-  testWidgets('1440：rail 56 / list 280 / inspector 280 / head 50 / send 32',
+  testWidgets('1440：rail 54 / list 337 / 无资料栏 / head 52 / send 32',
       (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(1440, 900);
@@ -90,12 +90,10 @@ void main() {
         reason: '导航轨');
     expectSize(tester, find.byKey(const ValueKey<String>('messages-list')),
         AntMetrics.chatList, 900, reason: '会话列表');
-    expectSize(tester, find.byType(ContactInspector), 280, 900,
-        reason: '资料栏');
-    const double headWidth = 1440 -
-        AntMetrics.rail -
-        AntMetrics.chatList -
-        280;
+    // 对照稿 1112 = 54 + 337 + 721：桌面不常驻资料栏。
+    expect(find.byType(ContactInspector), findsNothing);
+    const double headWidth =
+        1440 - AntMetrics.rail - AntMetrics.chatList;
     expectSize(tester, find.byKey(const ValueKey<String>('chat-head')),
         headWidth, AntMetrics.chatHead, reason: '聊天头');
     expectSize(tester, find.byKey(const ValueKey<String>('send-button')),
