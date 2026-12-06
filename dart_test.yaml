@@ -3,6 +3,12 @@
 # golden 的基准图是在本机 Windows 上生成的，字体与光栅化结果跟 CI 的
 # runner 不一定逐像素一致。CI 只跑逻辑测试（--exclude-tags golden），
 # 视觉基准留到本机维护：flutter test test/golden_test.dart --update-goldens
+#
+# 凡是"要跟基准图比像素"的用例一律打 golden：漏打会让 CI 去读仓库里
+# 根本没有的 .shots/*.png，报的是「non-existent file」而不是界面错了
+# （2.5.1 的 tag 就因此红过一次）。
 tags:
   golden:
     description: 视觉基准截图，仅在本机维护与比对
+  shot:
+    description: 本地对稿探针，只打印几何读数，不作为门禁
