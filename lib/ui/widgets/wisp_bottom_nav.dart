@@ -27,13 +27,20 @@ const List<WispNavItem> wispNavItems = <WispNavItem>[
 /// 「会话」在导航里的位置，未读角标挂在它上面。
 const int kMessagesNavIndex = 0;
 
-// ---- 桌面图标轨的几何（对照稿实测：轨 54 / 项 42 / 圆角 16 / 间距 6）----
-/// 轨道总宽。42 的方块 + 左右各 6 的边距。
+// ---- 桌面图标轨的几何（对照稿 Desktop 帧实测：轨 54 / 项 42 / 图标 18 / r16 / 间距 6）----
+/// 轨道总宽。42 的方块 + 左右各 6 的边距（稿 `Rectangle 7` 54×690）。
 const double kRailWidth = 54;
 const double kRailItemSize = 42;
-const double kRailItemRadius = 16;
+// 选中底板的圆角：节点写 r=16，但把稿渲成位图后量轮廓是**圆**——
+// 42 高在 2.12× 下是 89px，距顶 8px 处弦宽 44、20px 处 77；
+// r16 应给出 65 / 83，圆给出 51 / 74，实测更贴圆。以渲染为准取 21（=42/2）。
+const double kRailItemRadius = kRailItemSize / 2;
 const double kRailGap = 6;
-const double kRailIcon = 20;
+/// 图标 18（稿 `Fill 1171` 18×18，在 42 方块里右/下各留 10）。
+const double kRailIcon = 18;
+/// 轨顶品牌位 32（稿 `mastercard-line` 32×32，x=11、y=73）、头像 32（`Ellipse 13`）。
+const double kRailLogo = 32;
+const double kRailAvatar = 32;
 /// 兼容旧断言里的名字：轨道不再有收起态，两者同值。
 const double kSiderWidth = kRailWidth;
 const double kSiderCollapsedWidth = kRailWidth;
@@ -217,92 +224,136 @@ class _WispNavRailState extends State<WispNavRail> {
     return Container(
       key: const ValueKey<String>('nav-rail'),
       width: kRailWidth,
-      decoration: BoxDecoration(
-        color: WispColors.chrome(context),
-        border: Border(right: BorderSide(color: WispColors.line(context))),
-      ),
-      child: SafeArea(
-        child: Column(
-          children: <Widget>[
-            // 52 的品牌位：与右两列的栏头同高，三条顶边才落在一条线上。
-            SizedBox(
-              height: 52,
-              child: Center(
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: WispColors.brandGradient,
-                  ),
-                  child: const Text(
-                    'W',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      height: 1,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
+      // 稿里轨与列表同族浅底、之间**不画线**：分隔靠 #FAFAFA 与 #FFFFFF 的色差。
+      color: WispColors.chrome(context),
+      child: Column(
+        children: <Widget>[
+          // 稿：logo y=73（应用本体起 52 → 轨内 21），32×32，x=11 即左右各 11。
+          const SizedBox(height: 21),
+          _RailMark(text: 'W'),
+          // logo 下 14 是头像（稿 73+32 → 119）。
+          const SizedBox(height: 14),
+          _RailAvatar(
+            text: me.isEmpty ? 'W' : me.characters.first.toUpperCase(),
+            tooltip: me,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              if (widget.onProfile != null) {
+                widget.onProfile!.call();
+              } else {
+                widget.onChanged(3);
+              }
+            },
+          ),
+          // 头像下 23 是分隔线（稿 y=174，1px，36 宽、左右各 9）。
+          const SizedBox(height: 23),
+          Container(
+            width: 36,
+            height: 1,
+            color: WispColors.line(context),
+          ),
+          // 分隔线下 13 起导航组（稿 `Frame 25` y=188）。
+          const SizedBox(height: 13),
+          for (int i = 0; i < 3; i++) ...<Widget>[
+            _RailItem(
+              item: wispNavItems[i],
+              selected: i == widget.index,
+              badge: i == kMessagesNavIndex ? widget.unread : 0,
+              onTap: () {
+                if (i == widget.index) return;
+                HapticFeedback.selectionClick();
+                widget.onChanged(i);
+              },
             ),
-            const SizedBox(height: 10),
-            for (int i = 0; i < wispNavItems.length; i++) ...<Widget>[
-              _RailItem(
-                item: wispNavItems[i],
-                selected: i == widget.index,
-                badge: i == kMessagesNavIndex ? widget.unread : 0,
-                onTap: () {
-                  if (i == widget.index) return;
-                  HapticFeedback.selectionClick();
-                  widget.onChanged(i);
-                },
-              ),
-              if (i != wispNavItems.length - 1)
-                const SizedBox(height: kRailGap),
-            ],
-            const Spacer(),
-            // 自己的设备：圆形头像，点进去是设置里的「我的设备」。
-            Tooltip(
-              message: me.isEmpty ? '我的设备' : me,
-              waitDuration: const Duration(milliseconds: 300),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(kRailItemRadius - 6),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  if (widget.onProfile != null) {
-                    widget.onProfile!.call();
-                  } else {
-                    widget.onChanged(3);
-                  }
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: WispColors.brandGradient,
-                    ),
-                    child: Text(
-                      me.isEmpty ? 'W' : me.characters.first.toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        height: 1,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
+            if (i != 2) const SizedBox(height: kRailGap),
           ],
+          const Spacer(),
+          // 底部组（稿 `Frame 27` 42×84，y=652 → 距底 6）：设置沉底。
+          _RailItem(
+            item: wispNavItems[3],
+            selected: widget.index == 3,
+            badge: 0,
+            // 稿底部组 `Frame 22/26` 的图标是 45% 黑，不是绿。
+            muted: true,
+            onTap: () {
+              if (widget.index == 3) return;
+              HapticFeedback.selectionClick();
+              widget.onChanged(3);
+            },
+          ),
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+}
+
+/// 轨顶品牌位：稿是一枚 32 的黑色线稿标记，这里沿用应用自己的「W」单色标（不用渐变）。
+class _RailMark extends StatelessWidget {
+  const _RailMark({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: kRailLogo,
+      height: kRailLogo,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: WispColors.text(context),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: WispColors.onAccent(context),
+          fontSize: 15,
+          height: 1,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+/// 轨顶头像：稿 `Ellipse 13` 32×32，与 logo 同宽、同左缘。
+class _RailAvatar extends StatelessWidget {
+  const _RailAvatar({
+    required this.text,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final String text;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip.isEmpty ? '我的设备' : tooltip,
+      waitDuration: const Duration(milliseconds: 300),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: kRailAvatar,
+          height: kRailAvatar,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: WispColors.field(context),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: WispColors.text(context),
+              fontSize: 13,
+              height: 1,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       ),
     );
@@ -315,12 +366,16 @@ class _RailItem extends StatefulWidget {
     required this.item,
     required this.selected,
     required this.badge,
+    this.muted = false,
     required this.onTap,
   });
 
   final WispNavItem item;
   final bool selected;
   final int badge;
+
+  /// 底部组的图标压到 45% 黑（稿 `Frame 22/26`），不参与绿色的强调。
+  final bool muted;
   final VoidCallback onTap;
 
   @override
@@ -338,7 +393,9 @@ class _RailItemState extends State<_RailItem> {
         : (_hover ? WispColors.hover(context) : Colors.transparent);
     final Color icon = widget.selected
         ? WispColors.onAccent(context)
-        : WispColors.tertiaryText(context);
+        // 稿里轨内**所有**图标都是 #27AE60（`Fill 1171`、`Shape`、`Fill 901`…），
+        // 只有选中项翻白；底部的设置组才是 45% 黑。
+        : (widget.muted ? WispColors.tertiaryText(context) : accent);
 
     return Tooltip(
       message: widget.item.label,

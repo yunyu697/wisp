@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -126,10 +127,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 操作入口必须可见，不能只靠没提示的长按。
-    expect(find.byTooltip('消息操作'), findsNWidgets(2));
+    // 稿里气泡上没有任何常驻按钮（没有 ⋯ 圆点），入口改成指针右键/长按；
+    // 这里按桌面真实路径走右键，确认菜单仍然可达、且只删这一条。
     // 消息流是 reverse:true，屏幕上第一条才是最新的「drop」。
-    await tester.tap(find.byTooltip('消息操作').first);
+    await tester.tap(find.text('这条要删掉'), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
     expect(find.text('复制文字'), findsOneWidget);
     expect(find.text('删除这条消息'), findsOneWidget);

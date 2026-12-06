@@ -75,7 +75,7 @@ void main() {
     expect(rect.height, closeTo(h, 1.0), reason: '${reason ?? finder} 高');
   }
 
-  testWidgets('1440：rail 54 / list 337 / 无资料栏 / head 52 / send 32',
+  testWidgets('1440：rail 54 / list 337 / 无资料栏 / head 61 / 发送为文字',
       (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(1440, 900);
@@ -96,13 +96,15 @@ void main() {
         1440 - AntMetrics.rail - AntMetrics.chatList;
     expectSize(tester, find.byKey(const ValueKey<String>('chat-head')),
         headWidth, AntMetrics.chatHead, reason: '聊天头');
-    expectSize(tester, find.byKey(const ValueKey<String>('send-button')),
-        AntMetrics.smallControl, AntMetrics.smallControl,
-        reason: '发送按钮');
+    // 稿 `Send message` 是文字，不是方块按钮：36 高、宽度随字号。
+    final Rect send =
+        tester.getRect(find.byKey(const ValueKey<String>('send-button')));
+    expect(send.height, closeTo(36, 1), reason: '发送文字高');
+    expect(send.width, greaterThan(24), reason: '发送文字宽');
     expect(find.byType(WispBottomNav), findsNothing);
   });
 
-  testWidgets('420：底栏 56，列表满宽，聊天头 44 且底栏不消失',
+  testWidgets('420：底栏 50，列表满宽，聊天头 44 且底栏不消失',
       (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(420, 900);
@@ -122,9 +124,10 @@ void main() {
 
     expectSize(tester, find.byKey(const ValueKey<String>('chat-head')), 420,
         AntMetrics.mobileHead, reason: '单栏聊天头');
-    expectSize(tester, find.byKey(const ValueKey<String>('send-button')),
-        AntMetrics.smallControl, AntMetrics.smallControl,
-        reason: '单栏发送按钮');
+    final Rect send =
+        tester.getRect(find.byKey(const ValueKey<String>('send-button')));
+    expect(send.height, closeTo(36, 1), reason: '单栏发送文字高');
+    expect(send.width, greaterThan(24), reason: '单栏发送文字宽');
     expectSize(tester, find.byType(WispBottomNav), 420,
         AntMetrics.tabBar, reason: '聊天时底栏仍在');
   });

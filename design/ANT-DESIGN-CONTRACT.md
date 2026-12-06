@@ -1,4 +1,11 @@
-# Wisp · Ant 视觉层合同
+# Wisp · Ant 视觉层合同（**已作废**）
+
+> **2026-12-06 起本文件不再生效。** 用户裁定：对照稿
+> `Chat for desktop/mobile | Free to use (Community).fig` 是唯一基准，
+> 不引入任何 kit 值，也没有"主色"概念，字体改用系统字体。
+> 现行读数见 `CHAT-SHELL-REFERENCE.md`，偏离见 `DEVIATIONS.md`（fig-1.0）。
+> 下文保留仅作历史记录，其中的 `colorPrimary #1677FF`、`radius 2`、
+> `WispSans`、`23/600` 等值与当前实现无关。
 
 > 通用条款按 DPP-1.0 正文（本机 1.9.0，2026-12-05 核对）。本文件只写本项目的
 > kit 登记、实测数值、结构规则、实现映射与已批准偏离，不复制标准正文。

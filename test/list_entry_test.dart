@@ -272,16 +272,17 @@ void main() {
       return state;
     }
 
-    testWidgets('保留 / 未保留 / 已归档三组，未保留不再冒充熟人', (WidgetTester tester) async {
+    testWidgets('列表是一条连续的流：不分三组、每个会话只出现一次', (WidgetTester tester) async {
       await pumpPage(
           tester, seeded(), const MessagesPage(), const Size(1200, 800));
 
-      expect(find.text('保留'), findsOneWidget);
-      expect(find.text('未保留'), findsOneWidget);
-      expect(find.text('已归档'), findsOneWidget);
+      // 对照稿 `Frame 9` 从 y=142 直接起排，没有分组标题行。
+      expect(find.text('保留'), findsNothing);
+      expect(find.text('未保留'), findsNothing);
+      expect(find.text('已归档'), findsNothing);
       expect(find.text('最近会话'), findsNothing,
           reason: '「最近会话」和「未保留」是同一批人，留两组就是同一状态两种口径');
-      // 每个会话只出现一次：同时出现在两组就是分组重复。
+      // 每个会话只出现一次：归档的仍然在列表里，只是压暗。
       expect(find.text('熟人甲'), findsOneWidget);
       expect(find.text('归档乙'), findsOneWidget);
       expect(find.text('未保留丙'), findsOneWidget);

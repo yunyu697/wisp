@@ -34,6 +34,16 @@ bool _matchesQuery(Conversation conversation, String query) {
   return false;
 }
 
+/// 会话列的排序口径。稿里只有一行 `Sort by / Newest`，这里把它做成真控件。
+enum _ListSort {
+  newest('最新'),
+  oldest('最早'),
+  unread('未读优先');
+
+  const _ListSort(this.label);
+  final String label;
+}
+
 /// 会话页。照对照稿 `Chat for desktop/mobile` 的两栏壳：
 /// - 桌面 / ≥900：导航轨 54 + 会话列 337 + 聊天（资料走右侧浮层）；
 /// - <900 手机单栏：列表与聊天二选一，底部导航仍在（不 push 全屏路由）。
@@ -51,6 +61,7 @@ class _MessagesPageState extends State<MessagesPage> {
   String? _selectedKey;
   bool _mobileChat = false;
   String _query = '';
+  _ListSort _sort = _ListSort.newest;
   final TextEditingController _search = TextEditingController();
 
   /// 搜索框焦点：和聊天输入框同一套口径，焦点只压深底色、不画描边。
@@ -77,6 +88,79 @@ class _MessagesPageState extends State<MessagesPage> {
   void _clearSearch() {
     _search.clear();
     setState(() => _query = '');
+  }
+
+  /// 排序行（稿：`Sort by` 12px 65% 在 x=33、`Newest` 14px #2D9CDB 在 x=77）。
+  /// 稿里它是静态的，这里做成可选的真控件——一个不能点的「Newest」就是假 UI。
+  Widget _sortRow(BuildContext context) {
+    final Color link = WispColors.link(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 33, right: 25),
+      child: SizedBox(
+        height: 16,
+        child: Row(
+          children: <Widget>[
+            Text(
+              '排序',
+              style: TextStyle(
+                fontSize: 12,
+                height: 16 / 12,
+                color: WispColors.secondaryText(context),
+              ),
+            ),
+            const SizedBox(width: 8),
+            PopupMenuButton<_ListSort>(
+              tooltip: '排序方式',
+              position: PopupMenuPosition.under,
+              padding: EdgeInsets.zero,
+              color: WispColors.surface(context),
+              shape:
+                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              onSelected: (_ListSort value) => setState(() => _sort = value),
+              itemBuilder: (BuildContext _) => <PopupMenuEntry<_ListSort>>[
+                for (final _ListSort option in _ListSort.values)
+                  PopupMenuItem<_ListSort>(
+                    value: option,
+                    child: Text(option.label),
+                  ),
+              ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    _sort.label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 16 / 14,
+                      color: link,
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Icon(WispIcons.caretDown, size: 8, color: link),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Conversation> _sorted(List<Conversation> list) {
+    final List<Conversation> out = List<Conversation>.of(list);
+    DateTime at(Conversation c) => c.last?.time ?? DateTime.fromMillisecondsSinceEpoch(0);
+    out.sort((Conversation a, Conversation b) {
+      switch (_sort) {
+        case _ListSort.newest:
+          return at(b).compareTo(at(a));
+        case _ListSort.oldest:
+          return at(a).compareTo(at(b));
+        case _ListSort.unread:
+          final int byUnread = b.unread.compareTo(a.unread);
+          return byUnread != 0 ? byUnread : at(b).compareTo(at(a));
+      }
+    });
+    return out;
   }
 
   void _consumeOpenRequest(AppState state) {
@@ -129,7 +213,7 @@ class _MessagesPageState extends State<MessagesPage> {
     final List<Conversation> kept = <Conversation>[];
     final List<Conversation> unkept = <Conversation>[];
     final List<Conversation> archived = <Conversation>[];
-    for (final Conversation conversation in all) {
+    for (final Conversation conversation in _sorted(all)) {
       final Contact? contact = state.contactOf(conversation.peerKey);
       if (contact != null && contact.isArchived) {
         archived.add(conversation);
@@ -174,7 +258,7 @@ class _MessagesPageState extends State<MessagesPage> {
     final List<Conversation> kept = <Conversation>[];
     final List<Conversation> unkept = <Conversation>[];
     final List<Conversation> archived = <Conversation>[];
-    for (final Conversation conversation in all) {
+    for (final Conversation conversation in _sorted(all)) {
       final Contact? contact = state.contactOf(conversation.peerKey);
       if (contact != null && contact.isArchived) {
         archived.add(conversation);
@@ -228,98 +312,121 @@ class _MessagesPageState extends State<MessagesPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            // 稿：列内上边 27，标题 23 Bold（`Messages` 116×16，左 19），
+            // 标题下 18 是搜索框 291×36，再下 11 是排序行 16，再下 18 是首行。
             SizedBox(
-              // 栏头 52，与导航轨品牌位、聊天头同高：三条顶边落在一条线上。
-              // 标题 23/600 是对照稿唯一的「大号字」，一屏只此一处。
-              height: isWideLayout(context) ? AntMetrics.listHead : 56,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 16, right: 8),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        '会话',
-                        style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.w600,
-                          height: 30 / 23,
-                          letterSpacing: -0.6,
-                          color: WispColors.text(context),
-                        ),
+              height: isWideLayout(context) ? AntMetrics.listPadTop : 18,
+            ),
+            SizedBox(
+              height: 16,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  Positioned(
+                    left: isWideLayout(context) ? 19 : 16,
+                    right: 60,
+                    child: Text(
+                      '会话',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w700,
+                        height: 16 / 23,
+                        letterSpacing: 0,
+                        color: WispColors.text(context),
                       ),
                     ),
-                    Tooltip(
+                  ),
+                  // 稿里没有「新会话」钮；入口不能丢，收到标题行右端、
+                  // 静止只留 65% 的字形（见 design/DEVIATIONS.md D7）。
+                  Positioned(
+                    right: isWideLayout(context) ? 17 : 8,
+                    top: -4,
+                    child: Tooltip(
                       message: '新消息',
-                      child: IconButton(
-                        onPressed: () => _pickDevice(context, state),
-                        icon: const Icon(WispIcons.plus, size: 18),
-                        color: WispColors.secondaryText(context),
-                        hoverColor: WispColors.hover(context),
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size(30, 30),
-                          maximumSize: const Size(30, 30),
-                          padding: EdgeInsets.zero,
-                          backgroundColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: () => _pickDevice(context, state),
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Icon(
+                            WispIcons.plus,
+                            size: 16,
+                            color: WispColors.secondaryText(context),
                           ),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
+            const SizedBox(height: AntMetrics.listTitleToSearch),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.only(left: 21, right: 25),
               child: SizedBox(
-                // 搜索框 36 高、圆角 12、无描边、填充底（对照稿 291×36 r12）。
-                // 上一版是 32 高带 1px 描边的输入框，压在白色列上像一张表单；
-                // 这里改成「一块底色」，重心交给 12 的圆角。
+                // 稿 `Frame 2`：291×36、r12、填 #EEEEEE、无描边；
+                // 图标 10 在 +12/+13（#676767），占位文字 14 在 +38。
                 height: AntMetrics.listSearch,
-                child: TextField(
-                  controller: _search,
-                  focusNode: _searchFocus,
-                  onChanged: (String value) => setState(() => _query = value),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlignVertical: TextAlignVertical.center,
-                  decoration: InputDecoration(
-                    hintText: '搜索会话、文件或内容',
-                    hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: WispColors.secondaryText(context)
-                              .withValues(alpha: 0.55),
-                        ),
-                    prefixIcon: Icon(
-                      WispIcons.magnifyingGlass,
-                      size: 16,
-                      color: WispColors.tertiaryText(context),
-                    ),
-                    prefixIconConstraints:
-                        const BoxConstraints(minWidth: 36, minHeight: 36),
-                    isDense: true,
-                    filled: true,
-                    fillColor: _searchFocus.hasFocus
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: _searchFocus.hasFocus
                         ? WispColors.sunken(context)
                         : WispColors.field(context),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(WispMetrics.radiusField),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(WispMetrics.radiusField),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(WispMetrics.radiusField),
-                      borderSide: BorderSide.none,
-                    ),
+                    borderRadius: BorderRadius.circular(AntMetrics.radius),
+                  ),
+                  child: Stack(
+                    children: <Widget>[
+                      const Positioned(
+                        left: 12,
+                        top: 13,
+                        child: Icon(
+                          WispIcons.magnifyingGlass,
+                          size: 10,
+                          color: Color(0xFF676767),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 38, right: 12),
+                          child: Center(
+                            child: TextField(
+                              controller: _search,
+                              focusNode: _searchFocus,
+                              onChanged: (String value) =>
+                                  setState(() => _query = value),
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 17 / 14,
+                                color: WispColors.text(context),
+                              ),
+                              decoration: InputDecoration(
+                                isCollapsed: true,
+                                // 主题里 filled=true 会把这一格刷成白底，
+                                // 盖掉稿 `Frame 2` 的 #EEEEEE 圆角框；这里必须关掉。
+                                filled: false,
+                                border: InputBorder.none,
+                                hintText: '搜索会话、文件或内容',
+                                hintStyle: TextStyle(
+                                  fontSize: 14,
+                                  height: 17 / 14,
+                                  color: WispColors.tertiaryText(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
+            const SizedBox(height: AntMetrics.listSearchToSort),
+            _sortRow(context),
+            const SizedBox(height: 18),
             Expanded(
               child: total == 0
                   ? (query.isEmpty
@@ -350,21 +457,14 @@ class _MessagesPageState extends State<MessagesPage> {
                           ),
                         ))
                   : ListView(
+                      // 稿里列表是一条连续的流：`Frame 9` 直接从 y=142 起排，
+                      // 没有任何分组标题。分组只体现在行的明暗上，不再插标题行。
                       padding: const EdgeInsets.only(bottom: 16),
                       children: <Widget>[
-                        if (kept.isNotEmpty) ...<Widget>[
-                          _section(context, '保留', kept.length),
-                          ..._rows(context, state, kept, rowHeight),
-                        ],
-                        if (unkept.isNotEmpty) ...<Widget>[
-                          _section(context, '未保留', unkept.length),
-                          ..._rows(context, state, unkept, rowHeight),
-                        ],
-                        if (archived.isNotEmpty) ...<Widget>[
-                          _section(context, '已归档', archived.length),
-                          ..._rows(context, state, archived, rowHeight,
-                              faint: true),
-                        ],
+                        ..._rows(context, state, kept, rowHeight),
+                        ..._rows(context, state, unkept, rowHeight),
+                        ..._rows(context, state, archived, rowHeight,
+                            faint: true),
                       ],
                     ),
             ),
@@ -373,37 +473,6 @@ class _MessagesPageState extends State<MessagesPage> {
       ),
     );
   }
-
-  // 分组头：只有一档更小的字，没有下划线。对照稿的列表是「一条连续的流」，
-  // 任何横线都会把它切回表单；分区靠 12/500 的字和上面的空档读出来。
-  Widget _section(BuildContext context, String title, int count) => Padding(
-        padding: const EdgeInsets.fromLTRB(12, 16, 12, 6),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 18 / 12,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.2,
-                  color: WispColors.secondaryText(context)
-                      .withValues(alpha: 0.75),
-                ),
-              ),
-            ),
-            Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 12,
-                height: 18 / 12,
-                color: WispColors.quaternaryText(context),
-              ),
-            ),
-          ],
-        ),
-      );
 
   Widget _row(
     BuildContext context,
@@ -643,6 +712,8 @@ class _ConversationRowState extends State<ConversationRow> {
     final bool failed = last?.failed ?? false;
     final TransferSession? live = widget.live;
     final bool active = widget.selected || _hover || _focus.hasFocus;
+    // 选中带比行高 18：稿 `Rectangle 11` 337×54 盖住 36 的行，上下各留 9。
+    final double bleed = (AntMetrics.listRowSelected - widget.height) / 2;
 
     return Focus(
       focusNode: _focus,
@@ -653,172 +724,161 @@ class _ConversationRowState extends State<ConversationRow> {
           onTap: widget.onTap,
           onSecondaryTapUp: (TapUpDetails details) =>
               widget.onMenu(details.globalPosition),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            curve: Curves.easeOut,
+          onLongPressStart: (LongPressStartDetails details) =>
+              widget.onMenu(details.globalPosition),
+          child: SizedBox(
             height: widget.height,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              // 选中 = 一整块淡青底（圆角 12，与气泡、输入框同族），
-              // 名字同时转主色。对照稿没有色标也没有边框，一条竖线在 36 高
-              // 的行里会变成一根「牙签」，所以这里只留这两条软线索。
-              color: widget.selected
-                  ? WispColors.selection(context)
-                  : (_hover ? WispColors.hover(context) : Colors.transparent),
-              borderRadius: BorderRadius.circular(WispMetrics.radiusField),
-            ),
             child: Stack(
               clipBehavior: Clip.none,
               children: <Widget>[
-                Row(
-              children: <Widget>[
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: <Widget>[
-                    DeviceAvatar(
-                      kind: widget.kind,
-                      size: isWideLayout(context)
-                          ? AntMetrics.listAvatar
-                          : AntMetrics.mobileAvatar,
+                // 平带：整列宽（337）、无圆角、无竖标，压在行**背后**，
+                // 上下各溢出 9——这正是稿里 337×54 与 36 行高的关系。
+                // Stack 的宽度就是整列（行内距在下面的 Padding 里），
+                // 所以这里只能是 0/0；写成 ±21/25 会让带子溢进导航轨。
+                if (active)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: -bleed,
+                    bottom: -bleed,
+                    child: ColoredBox(
+                      color: widget.selected
+                          ? WispColors.selection(context)
+                          : WispColors.hover(context),
                     ),
-                    if (widget.online)
-                      Positioned(
-                        right: -1,
-                        bottom: -1,
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: WispColors.successOf(context),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: WispColors.surface(context), width: 2),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: AntMetrics.listPadLeft,
+                    right: 25,
+                  ),
+                  child: Row(
                     children: <Widget>[
-                      Row(
+                      Stack(
+                        clipBehavior: Clip.none,
                         children: <Widget>[
-                          if (widget.pinned) ...<Widget>[
-                            Icon(WispIcons.pushPin,
-                                size: 12,
-                                color: WispColors.secondaryText(context)),
-                            const SizedBox(width: 4),
-                          ],
-                          Expanded(
-                            child: Text(
-                              widget.conversation.peerAlias,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                    fontSize: 14,
-                                    // 行只有 36：名称 16 + 摘要 16 = 32，
-                                    // 不能再带主题里 24 的行高，否则整列撑破。
-                                    height: 16 / 14,
-                                    fontWeight: FontWeight.w500,
-                                    letterSpacing: -0.2,
-                                    color: widget.selected
-                                        ? WispColors.accent(context)
-                                        : WispColors.text(context),
-                                  ),
-                            ),
+                          DeviceAvatar(
+                            kind: widget.kind,
+                            size: AntMetrics.listAvatar,
                           ),
-                          if (last != null) ...<Widget>[
-                            const SizedBox(width: 6),
-                            Text(
-                              Format.relative(last.time),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                    fontSize: 12,
-                                    height: 18 / 12,
-                                    fontWeight: FontWeight.w400,
-                                    color: WispColors.secondaryText(context)
-                                        .withValues(alpha: 0.75),
-                                  ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              live == null
-                                  ? widget.conversation.preview
-                                  : (transferProgressLine(live) ??
-                                      widget.conversation.preview),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    // 对照稿列表第二行与第一行同为 14，
-                                    // 靠 400/500 和颜色分层，不靠缩字号。
-                                    fontSize: 14,
-                                    height: 16 / 14,
-                                    color: live != null
-                                        ? WispColors.accent(context)
-                                        : (failed
-                                            ? WispColors.dangerOf(context)
-                                            : WispColors.secondaryText(
-                                                context)),
-                                  ),
-                            ),
-                          ),
-                          if (widget.conversation.unread > 0)
-                            Container(
-                              margin: const EdgeInsets.only(left: 6),
-                              constraints: const BoxConstraints(minWidth: 18),
-                              height: 18,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFA5151),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                widget.conversation.unread > 99
-                                    ? '99+'
-                                    : '${widget.conversation.unread}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  height: 1,
-                                  fontWeight: FontWeight.w600,
+                          // 在线点 8（稿 `Ellipse 2`），压在头像右下、不描边。
+                          if (widget.online)
+                            Positioned(
+                              right: 0,
+                              bottom: 3,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: WispColors.accent(context),
+                                  shape: BoxShape.circle,
                                 ),
                               ),
                             ),
                         ],
                       ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Padding(
+                          // 稿 `Frame 4` 在行内 +1：名字 143、摘要 161。
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Row(
+                                children: <Widget>[
+                                  if (widget.pinned) ...<Widget>[
+                                    Icon(
+                                      WispIcons.pushPin,
+                                      size: 10,
+                                      color: WispColors.tertiaryText(context),
+                                    ),
+                                    const SizedBox(width: 3),
+                                  ],
+                                  Expanded(
+                                    child: Text(
+                                      widget.conversation.peerAlias,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      // 稿：名字 14 Medium 85%，选中不改色。
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        height: 16 / 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: WispColors.text(context),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                live == null
+                                    ? widget.conversation.preview
+                                    : (transferProgressLine(live) ??
+                                        widget.conversation.preview),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                // 稿：摘要 14 Regular 45%，与名字同字号，靠字重分。
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  height: 16 / 14,
+                                  color: live != null
+                                      ? WispColors.accent(context)
+                                      : (failed
+                                          ? WispColors.dangerOf(context)
+                                          : WispColors.tertiaryText(context)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      // 右块 30×34：时间 12/16 在顶，勾或未读徽标在其下。
+                      SizedBox(
+                        width: 30,
+                        height: 34,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: <Widget>[
+                            if (last != null)
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: Text(
+                                  Format.relative(last.time),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 16 / 12,
+                                    color: WispColors.secondaryText(context),
+                                  ),
+                                ),
+                              ),
+                            if (widget.conversation.unread > 0)
+                              Positioned(
+                                // 稿 `Frame 18`：14×14，压在第 21 行（时间 16 后 5）。
+                                top: 21,
+                                right: 0,
+                                child: _UnreadDot(
+                                  count: widget.conversation.unread,
+                                ),
+                              )
+                            else if (last != null && last.isOutgoing)
+                              Positioned(
+                                top: 22,
+                                right: 0,
+                                child: Icon(
+                                  WispIcons.check,
+                                  size: 12,
+                                  color: WispColors.accent(context),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 4),
-                _RowMenuButton(
-                  dimmed: !active,
-                  onTap: () {
-                    final RenderBox box =
-                        context.findRenderObject()! as RenderBox;
-                    widget.onMenu(box.localToGlobal(
-                      Offset(box.size.width - 20, box.size.height / 2),
-                    ));
-                  },
-                ),
-              ],
                 ),
               ],
             ),
@@ -829,58 +889,30 @@ class _ConversationRowState extends State<ConversationRow> {
   }
 }
 
-class _RowMenuButton extends StatefulWidget {
-  const _RowMenuButton({required this.onTap, required this.dimmed});
+/// 未读徽标（稿 `Frame 18`）：14×14、r91 的绿圆、白字 10 Medium。
+class _UnreadDot extends StatelessWidget {
+  const _UnreadDot({required this.count});
 
-  final VoidCallback onTap;
-  final bool dimmed;
-
-  @override
-  State<_RowMenuButton> createState() => _RowMenuButtonState();
-}
-
-class _RowMenuButtonState extends State<_RowMenuButton> {
-  bool _hover = false;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: SizedBox(
-        // 行只有 36 高，⋯ 从 44 收到 24：44 会把整行撑开，也会顶到时间标上。
-        width: 24,
-        height: 24,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: Center(
-            child: Tooltip(
-              message: '会话操作',
-              waitDuration: const Duration(milliseconds: 500),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 120),
-                opacity: widget.dimmed && !_hover ? 0 : 1,
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _hover
-                        ? WispColors.surfaceAlt(context)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Icon(
-                    WispIcons.dotsThree,
-                    size: 16,
-                    color: WispColors.secondaryText(context),
-                  ),
-                ),
-              ),
-            ),
-          ),
+    return Container(
+      height: 14,
+      constraints: const BoxConstraints(minWidth: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: WispColors.accent(context),
+        borderRadius: BorderRadius.circular(91),
+      ),
+      child: Text(
+        count > 9 ? '9+' : '$count',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          height: 1,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );

@@ -126,7 +126,10 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.byTooltip('发送剪贴板内容'));
+    await tester.tap(find.byTooltip('发送文件或剪贴板'));
+    await tester.pumpAndSettle();
+    // 空会话空态里也有同名按钮，这里只点纸夹弹层里的那一项。
+    await tester.tap(find.text('发送剪贴板').last);
     await tester.pumpAndSettle();
 
     // 气泡出现即说明内容以"消息"的形式进了会话；请求本身在这个环境里必然

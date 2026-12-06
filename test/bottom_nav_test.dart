@@ -79,8 +79,8 @@ void main() {
 
     final RenderParagraph paragraph =
         tester.renderObject<RenderParagraph>(find.text('会话'));
-    expect(paragraph.text.style?.color, WispColors.teal,
-        reason: '选中标签应为品牌绿');
+    expect(paragraph.text.style?.color, WispColors.accentGreen,
+        reason: '选中标签应为稿里的强调绿 #27AE60');
   });
 
   shadowTest('每个标签页的内容都完整落在底栏内', (WidgetTester tester) async {

@@ -26,15 +26,14 @@ class WispTheme {
     'Segoe UI',
   ];
 
-  /// 界面正文字体：随包分发的 `WispSans`（Noto Sans SC 的 400/600 静态子集，
-  /// 见 `tool/build_bundled_font.py`）。
+  /// 界面正文字体：**系统字体**。
   ///
-  /// 只用系统字体有三个问题：① 族名解析由引擎决定，曾出现 `fontFamily` 为 null
-  /// 时中文落到等线/宋体的情况；② 三端字形不同（雅黑 / 苹方 / Noto），截图与
-  /// 真机对不上；③ 自动化测试环境只认显式加载的字体，基准图只能拿等线（Deng.ttf）
-  /// 顶替，于是"截图里那套字"从来不是界面真正在用的那套。
-  /// 打包一份后，三端与基准图共用同一份字形，回退链只负责兜住子集外的生僻字。
-  static const String uiFontFamily = 'WispSans';
+  /// 这是一个明确的决定，不是省事：稿件里用的是 SF Pro（macOS 系统字体），
+  /// 换到 Windows 就是 Segoe UI / 微软雅黑——即「稿件在各自平台上用的都是
+  /// 平台自己的字」。所以这里传 null，让引擎按平台取默认族，回退链只做兜底。
+  /// 随包分发的 `WispSans` 不再参与界面渲染（`assets/fonts/` 仍在，供图标外的
+  /// 离线场景留档，代码里不再引用）。
+  static const String? uiFontFamily = null;
 
   // ---- Ant 尺寸令牌（组件里直接引用，避免各处再写魔法数）----
   static const double radiusXS = 2;
@@ -59,12 +58,12 @@ class WispTheme {
   static ThemeData _build(Brightness brightness, [String? fontFamily]) {
     final bool isDark = brightness == Brightness.dark;
     final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: WispColors.teal,
+      seedColor: WispColors.accentGreen,
       brightness: brightness,
     ).copyWith(
-      primary: isDark ? WispColors.tealDark : WispColors.teal,
-      onPrimary: isDark ? const Color(0xFF06170F) : Colors.white,
-      secondary: WispColors.tealLight,
+      primary: WispColors.accentGreen,
+      onPrimary: Colors.white,
+      secondary: WispColors.linkBlue,
       surface: isDark ? WispColors.darkSurface : WispColors.lightSurface,
       onSurface: isDark ? WispColors.darkText : WispColors.lightText,
       onSurfaceVariant:
@@ -84,7 +83,7 @@ class WispTheme {
         isDark ? WispColors.darkSurface : WispColors.lightSurface;
     final Color line = isDark ? WispColors.darkLine : WispColors.lightLine;
     final Color border = isDark ? WispColors.darkBorder : WispColors.lightBorder;
-    final Color accent = isDark ? WispColors.tealDark : WispColors.teal;
+    final Color accent = WispColors.accentGreen;
 
     TextStyle t(double size, FontWeight w, {double? height, double? spacing}) => TextStyle(
           fontSize: size,

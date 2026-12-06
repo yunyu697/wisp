@@ -30,3 +30,6 @@ test/failures/
 # MSI 打包时 dotnet tool 装在仓库内的 WiX（CI 与本地共用）
 .wix-tool/
 *.wixpdb
+
+# 本地对照渲染产物（test/shot_compare_test.dart 输出）
+.shots/
