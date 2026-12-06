@@ -43,7 +43,8 @@ class TargetRow extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              DeviceAvatar(kind: device.kind, size: 36),
+              DeviceAvatar(
+                  kind: device.kind, size: 36, name: device.alias),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

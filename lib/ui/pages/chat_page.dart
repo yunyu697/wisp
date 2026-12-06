@@ -461,6 +461,7 @@ class _ChatPageState extends State<ChatPage> {
         // 稿：头内头像 42×42（`Group 1`），名字 16 Medium 在其右 12、上 3。
         DeviceAvatar(
           kind: device?.kind ?? contact?.kind ?? DeviceKind.unknown,
+          name: device?.alias ?? contact?.alias,
           size: isWideLayout(context)
               ? AntMetrics.chatAvatar
               : AntMetrics.mobileAvatar,
@@ -884,6 +885,7 @@ class _ChatPageState extends State<ChatPage> {
       padding: EdgeInsets.zero,
       child: DeviceAvatar(
         kind: outgoing ? DeviceKind.mobile : (peer?.kind ?? DeviceKind.unknown),
+        name: peer?.alias,
         size: 24,
       ),
     );

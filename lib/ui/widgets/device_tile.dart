@@ -5,46 +5,54 @@ import '../../core/design/app_motion.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../models/device.dart';
 
-/// 设备图标：Ant Avatar 的线性形态——中性底 + 1px 描边 + 类型图标。
+/// 头像：方角 10 的中性块 + 首字母，不上任何品牌色。
 ///
-/// 不再按类型上彩色：一屏五六个彩色软底方块会把注意力撕碎，
-/// 类型信息交给标题下方的「手机 / 桌面设备 / 网页端」文案。
+/// 形状取方角（用户选定的 A 形态），底色是叠黑 4.5% 而不是固定灰——
+/// 固定灰 #F1F1F3 在会话列被选中时（底带 #EEEEEE）只差 3 个灰阶，整块会融进去；
+/// 叠色在白底上 ≈#F3F3F3、在选中带上 ≈#E2E2E2，永远比底色暗一档。
+/// 设备类型**不画在头像里**（12–14px 的设备图标在 1x 下认不出），
+/// 改由名字后面的文字后缀「· 手机」承担，见 [DeviceKind.label]。
 class DeviceAvatar extends StatelessWidget {
-  const DeviceAvatar({super.key, required this.kind, this.size = 40});
+  const DeviceAvatar({
+    super.key,
+    required this.kind,
+    this.size = 40,
+    this.name,
+  });
 
   final DeviceKind kind;
   final double size;
 
-  IconData get _icon {
-    switch (kind) {
-      case DeviceKind.mobile:
-        return WispIcons.deviceMobile;
-      case DeviceKind.desktop:
-        return WispIcons.laptop;
-      case DeviceKind.web:
-        return WispIcons.globe;
-      case DeviceKind.headless:
-        return WispIcons.terminal;
-      case DeviceKind.server:
-        return WispIcons.hardDrives;
-      case DeviceKind.unknown:
-        return WispIcons.devices;
-    }
+  /// 用来取首字母的名字（设备别名 / 联系人 alias）。没有就退回类型首字。
+  final String? name;
+
+  String get _initial {
+    final String source =
+        (name ?? '').trim().isEmpty ? kind.label : name!.trim();
+    final int rune = source.runes.first;
+    final String ch = String.fromCharCode(rune);
+    return ch.toUpperCase();
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool small = size < 32;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: WispColors.accentSoft(context),
-        borderRadius: BorderRadius.circular(8),
+        color: WispColors.avatarSurface(context),
+        borderRadius: BorderRadius.circular(size * 0.28),
       ),
-      child: Icon(
-        _icon,
-        color: WispColors.accent(context),
-        size: (size * 0.45).roundToDouble(),
+      alignment: Alignment.center,
+      child: Text(
+        _initial,
+        style: TextStyle(
+          fontSize: (size * (small ? 0.46 : 0.42)).roundToDouble(),
+          height: 1,
+          fontWeight: FontWeight.w600,
+          color: WispColors.avatarInk(context),
+        ),
       ),
     );
   }
@@ -88,7 +96,7 @@ class DeviceTile extends StatelessWidget {
             children: <Widget>[
               Hero(
                 tag: 'device-${device.key}',
-                child: DeviceAvatar(kind: device.kind),
+                child: DeviceAvatar(kind: device.kind, name: device.alias),
               ),
               const SizedBox(width: 12),
               Expanded(

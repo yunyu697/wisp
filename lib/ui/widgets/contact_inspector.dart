@@ -66,7 +66,8 @@ class ContactInspector extends StatelessWidget {
               children: <Widget>[
                 DeviceAvatar(
                     kind: contact?.kind ?? device?.kind ?? DeviceKind.unknown,
-                    size: 60),
+                    size: 60,
+                    name: contact?.alias ?? device?.alias),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

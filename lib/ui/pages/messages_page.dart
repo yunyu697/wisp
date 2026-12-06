@@ -760,18 +760,24 @@ class _ConversationRowState extends State<ConversationRow> {
                           DeviceAvatar(
                             kind: widget.kind,
                             size: AntMetrics.listAvatar,
+                            name: widget.conversation.peerAlias,
                           ),
-                          // 在线点 8（稿 `Ellipse 2`），压在头像右下、不描边。
+                          // 在线点 9，压在圆内右下并带 1.5 白环——压在牌角上、
+                          // 和牌同色时几乎看不见（旧版就是绿点压绿牌）。
                           if (widget.online)
                             Positioned(
-                              right: 0,
+                              right: 3,
                               bottom: 3,
                               child: Container(
-                                width: 8,
-                                height: 8,
+                                width: 9,
+                                height: 9,
                                 decoration: BoxDecoration(
                                   color: WispColors.accent(context),
                                   shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: WispColors.surface(context),
+                                    width: 1.5,
+                                  ),
                                 ),
                               ),
                             ),
@@ -796,7 +802,7 @@ class _ConversationRowState extends State<ConversationRow> {
                                     ),
                                     const SizedBox(width: 3),
                                   ],
-                                  Expanded(
+                                  Flexible(
                                     child: Text(
                                       widget.conversation.peerAlias,
                                       maxLines: 1,
@@ -808,6 +814,21 @@ class _ConversationRowState extends State<ConversationRow> {
                                         fontWeight: FontWeight.w500,
                                         color: WispColors.text(context),
                                       ),
+                                    ),
+                                  ),
+                                  // 类型后缀：跟名字同一行、紧跟其后，但单独一块。
+                                  // 用 Flexible（不是 Expanded）名字：后缀永远留在
+                                  // 名字后面，不会被推到行尾去贴着时间；名字太长时
+                                  // 只截名字，类型照样看得见。
+                                  // height 写死 1.0，否则 12 号的行盒把 36 顶到 37。
+                                  Text(
+                                    ' · ${widget.kind.label}',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1,
+                                      fontWeight: FontWeight.w400,
+                                      color: WispColors.tertiaryText(context),
                                     ),
                                   ),
                                 ],

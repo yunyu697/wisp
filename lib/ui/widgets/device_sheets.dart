@@ -137,7 +137,7 @@ Future<void> showDeviceSheet(BuildContext context, AppState state, WispDevice de
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          DeviceAvatar(kind: device.kind, size: 58),
+          DeviceAvatar(kind: device.kind, size: 58, name: device.alias),
           const SizedBox(height: 12),
           Text(device.alias, style: Theme.of(sheetContext).textTheme.headlineMedium),
           const SizedBox(height: 4),

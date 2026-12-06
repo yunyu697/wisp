@@ -286,7 +286,10 @@ class _IncomingSheet extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                DeviceAvatar(kind: request.sender.kind, size: 44),
+                DeviceAvatar(
+                    kind: request.sender.kind,
+                    size: 44,
+                    name: request.sender.alias),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

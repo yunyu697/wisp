@@ -1522,7 +1522,11 @@ Widget _trustedRow(BuildContext context, AppState state, String fingerprint) {
     child: Row(
       children: <Widget>[
         // 设计稿 02：白名单行用设备类型头像（青绿系圆角块）。
-        DeviceAvatar(kind: live?.kind ?? DeviceKind.unknown, size: 34),
+        DeviceAvatar(
+            kind: live?.kind ?? DeviceKind.unknown,
+            size: 34,
+            name: alias),
+        // 白名单行往下不再画设备图标，类型信息在下面那行文字里。
         const SizedBox(width: 10),
         Expanded(
           child: Column(

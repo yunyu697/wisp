@@ -68,6 +68,12 @@ class WispColors {
   static const Color lightBorder = Color(0xFFD9D9D9);
   static const Color lightAccentSoft = Color(0xFFE9F7EE);
 
+  /// 头像底：叠在黑上 4.5%（深色叠白 6%），而不是写死一个灰值。
+  /// 写死 #F1F1F3 时，一行被选中（底带 #EEEEEE）头像就只差 3 个灰阶、整块融进去；
+  /// 叠色方案在白底上 ≈#F3F3F3、在选中带上 ≈#E2E2E2，任何底色上都比底色暗一档。
+  static const Color lightAvatarSurface = Color(0x0B000000);
+  static const Color darkAvatarSurface = Color(0x14FFFFFF);
+
   // ---- 深色：稿子只有浅色，这组是按同色相/同明度关系推的，不算稿内取值 ----
   static const Color darkBg = Color(0xFF101010);
   static const Color darkChrome = Color(0xFF141414);
@@ -129,6 +135,16 @@ class WispColors {
 
   static Color surface(BuildContext context) =>
       _dark(context) ? WispColors.darkSurface : WispColors.lightSurface;
+
+  /// 头像底（见 [lightAvatarSurface] 的注释）。
+  static Color avatarSurface(BuildContext context) => _dark(context)
+      ? WispColors.darkAvatarSurface
+      : WispColors.lightAvatarSurface;
+
+  /// 头像里的首字母：浅色 56% 黑、深色 70% 白——比摘要重一点，才压得住 36 的块。
+  static Color avatarInk(BuildContext context) => _dark(context)
+      ? Colors.white.withValues(alpha: 0.70)
+      : Colors.black.withValues(alpha: 0.56);
 
   static Color surfaceAlt(BuildContext context) =>
       _dark(context) ? WispColors.darkSurfaceAlt : WispColors.lightSurfaceAlt;

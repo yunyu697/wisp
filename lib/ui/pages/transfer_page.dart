@@ -154,7 +154,7 @@ class _PeerHeader extends StatelessWidget {
     final bool outgoing = session.direction == TransferDirection.outgoing;
     return Column(
       children: <Widget>[
-        DeviceAvatar(kind: session.peerKind, size: 54),
+        DeviceAvatar(kind: session.peerKind, size: 54, name: session.peerAlias),
         const SizedBox(height: 10),
         Text(
           session.peerAlias,

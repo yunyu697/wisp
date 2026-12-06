@@ -485,7 +485,7 @@ class _ContactsPageState extends State<ContactsPage> {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
               children: <Widget>[
-                DeviceAvatar(kind: device.kind, size: avatar),
+                DeviceAvatar(kind: device.kind, size: avatar, name: device.alias),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -761,7 +761,7 @@ class _ContactsPageState extends State<ContactsPage> {
                     Stack(
                       clipBehavior: Clip.none,
                       children: <Widget>[
-                        DeviceAvatar(kind: contact.kind, size: avatar),
+                        DeviceAvatar(kind: contact.kind, size: avatar, name: contact.alias),
                         if (online)
                           Positioned(
                             right: -1,
@@ -1054,7 +1054,9 @@ class _ContactsPageState extends State<ContactsPage> {
                       child: Column(
                         children: <Widget>[
                           DeviceAvatar(
-                              kind: contact.kind, size: 72),
+                              kind: contact.kind,
+                              size: 72,
+                              name: contact.alias),
                           const SizedBox(height: 14),
                           Text(
                             contact.alias,

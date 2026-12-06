@@ -11,6 +11,17 @@ enum DeviceKind {
 
   String get wire => name;
 
+  /// 类型的中文短名：界面上只作为名字后面的后缀（`· 手机`），不进头像。
+  /// 类型是固定的六种，两三个字比 12px 的设备图标清楚得多。
+  String get label => switch (this) {
+        DeviceKind.mobile => '手机',
+        DeviceKind.desktop => '电脑',
+        DeviceKind.web => '网页',
+        DeviceKind.headless => '终端',
+        DeviceKind.server => '服务器',
+        DeviceKind.unknown => '设备',
+      };
+
   static DeviceKind parse(String? value) {
     switch (value) {
       case 'mobile':
