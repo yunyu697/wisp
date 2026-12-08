@@ -19,12 +19,16 @@ import '../widgets/target_picker.dart';
 import '../widgets/transfer_banner.dart';
 import 'chat_page.dart';
 
-/// 会话是否命中搜索词：别名、会话内任意消息正文、任意附件名都算。
+/// 会话是否命中搜索词：别名、未发出的草稿、会话内任意消息正文、任意附件名都算。
+///
+/// 草稿也算，是因为草稿在列表上已经显示成摘要——搜得到的东西必须能搜到，
+/// 否则用户眼看着行里写着这段字，搜它却「没有匹配的会话」。
 ///
 /// [query] 必须已经 `trim().toLowerCase()`。
-bool _matchesQuery(Conversation conversation, String query) {
+bool _matchesQuery(Conversation conversation, String query, String draft) {
   if (query.isEmpty) return true;
   if (conversation.peerAlias.toLowerCase().contains(query)) return true;
+  if (draft.toLowerCase().contains(query)) return true;
   for (final ChatMessage message in conversation.messages) {
     if (message.text.toLowerCase().contains(query)) return true;
     for (final ChatAttachment attachment in message.attachments) {
@@ -208,7 +212,8 @@ class _MessagesPageState extends State<MessagesPage> {
   Widget _splitView(BuildContext context, AppState state) {
     final String query = _query.trim().toLowerCase();
     final List<Conversation> all = state.conversations
-        .where((Conversation c) => _matchesQuery(c, query))
+        .where((Conversation c) =>
+            _matchesQuery(c, query, state.draftOf(c.peerKey)))
         .toList();
     final List<Conversation> kept = <Conversation>[];
     final List<Conversation> unkept = <Conversation>[];
@@ -253,7 +258,8 @@ class _MessagesPageState extends State<MessagesPage> {
   Widget _singleColumn(BuildContext context, AppState state) {
     final String query = _query.trim().toLowerCase();
     final List<Conversation> all = state.conversations
-        .where((Conversation c) => _matchesQuery(c, query))
+        .where((Conversation c) =>
+            _matchesQuery(c, query, state.draftOf(c.peerKey)))
         .toList();
     final List<Conversation> kept = <Conversation>[];
     final List<Conversation> unkept = <Conversation>[];
@@ -497,6 +503,7 @@ class _MessagesPageState extends State<MessagesPage> {
           live: state.liveSessionFor(conversation.peerKey),
           pinned: contact?.pinned ?? false,
           settled: contact?.isKept ?? false,
+          draft: state.draftOf(conversation.peerKey),
           onTap: () => _openChat(state, conversation),
           onMenu: (Offset global) =>
               _rowMenu(context, state, conversation, global),
@@ -679,6 +686,7 @@ class ConversationRow extends StatefulWidget {
     this.live,
     this.pinned = false,
     this.settled = false,
+    this.draft = '',
   });
 
   final Conversation conversation;
@@ -689,6 +697,10 @@ class ConversationRow extends StatefulWidget {
   final TransferSession? live;
   final bool pinned;
   final bool settled;
+
+  /// 这个会话里还没发出去的输入内容。有草稿时摘要行显示「[草稿] …」，
+  /// 让「刚刚写了一半就切走」这件事在列表上看得见，找得回来。
+  final String draft;
   final VoidCallback onTap;
   final ValueChanged<Offset> onMenu;
 
@@ -711,6 +723,8 @@ class _ConversationRowState extends State<ConversationRow> {
     final ChatMessage? last = widget.conversation.last;
     final bool failed = last?.failed ?? false;
     final TransferSession? live = widget.live;
+    final String draft = widget.draft.trim();
+    final bool hasDraft = draft.isNotEmpty;
     final bool active = widget.selected || _hover || _focus.hasFocus;
     // 选中带比行高 18：稿 `Rectangle 11` 337×54 盖住 36 的行，上下各留 9。
     final double bleed = (AntMetrics.listRowSelected - widget.height) / 2;
@@ -835,60 +849,70 @@ class _ConversationRowState extends State<ConversationRow> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                live == null
-                                    ? widget.conversation.preview
-                                    : (transferProgressLine(live) ??
-                                        widget.conversation.preview),
+                                live != null
+                                    ? (transferProgressLine(live) ??
+                                        widget.conversation.preview)
+                                    : (hasDraft
+                                        ? '[草稿] $draft'
+                                        : widget.conversation.preview),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 // 稿：摘要 14 Regular 45%，与名字同字号，靠字重分。
+                                // 草稿比普通摘要重一档：它是"待办"，不是"历史"。
                                 style: TextStyle(
                                   fontSize: 14,
                                   height: 16 / 14,
                                   color: live != null
                                       ? WispColors.accent(context)
-                                      : (failed
-                                          ? WispColors.dangerOf(context)
-                                          : WispColors.tertiaryText(context)),
+                                      : (hasDraft
+                                          ? WispColors.secondaryText(context)
+                                          : (failed
+                                              ? WispColors.dangerOf(context)
+                                              : WispColors
+                                                  .tertiaryText(context))),
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                      // 右块 30×34：时间 12/16 在顶，勾或未读徽标在其下。
-                      SizedBox(
-                        width: 30,
-                        height: 34,
-                        child: Stack(
-                          clipBehavior: Clip.none,
+                      // 右块：时间 12/16 在顶，勾或未读徽标在其下。
+                      //
+                      // 不再写死 30 宽——稿里那一格 30 只够放两三个字，
+                      // 真实日期「1月1日」在 12 号字下墨迹 44px（实测），
+                      // 多出来的部分向左压到名字上。改成按内容自适应、
+                      // 最小 30，并在名字与时间之间固定留 12。
+                      const SizedBox(width: AntMetrics.listTimeGap),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: AntMetrics.listTimeColumn,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: <Widget>[
                             if (last != null)
-                              Positioned(
-                                top: 0,
-                                right: 0,
-                                child: Text(
-                                  Format.relative(last.time),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    height: 16 / 12,
-                                    color: WispColors.secondaryText(context),
-                                  ),
+                              Text(
+                                Format.listTime(last.time),
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 16 / 12,
+                                  color: WispColors.secondaryText(context),
                                 ),
                               ),
                             if (widget.conversation.unread > 0)
-                              Positioned(
+                              Padding(
                                 // 稿 `Frame 18`：14×14，压在第 21 行（时间 16 后 5）。
-                                top: 21,
-                                right: 0,
+                                padding: const EdgeInsets.only(top: 5),
                                 child: _UnreadDot(
                                   count: widget.conversation.unread,
                                 ),
                               )
                             else if (last != null && last.isOutgoing)
-                              Positioned(
-                                top: 22,
-                                right: 0,
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
                                 child: Icon(
                                   WispIcons.check,
                                   size: 12,
@@ -910,7 +934,10 @@ class _ConversationRowState extends State<ConversationRow> {
   }
 }
 
-/// 未读徽标（稿 `Frame 18`）：14×14、r91 的绿圆、白字 10 Medium。
+/// 未读徽标（稿 `Frame 18`）：至少 14×14、r91 的绿圆、白字 10 Medium。
+///
+/// 位数两位以上时横向撑成胶囊：14 的圆只装得下一个字，
+/// 「12」会被压成两行或溢出；封顶也按聊天软件惯例放到 99+。
 class _UnreadDot extends StatelessWidget {
   const _UnreadDot({required this.count});
 
@@ -928,7 +955,9 @@ class _UnreadDot extends StatelessWidget {
         borderRadius: BorderRadius.circular(91),
       ),
       child: Text(
-        count > 9 ? '9+' : '$count',
+        count > 99 ? '99+' : '$count',
+        maxLines: 1,
+        softWrap: false,
         style: const TextStyle(
           color: Colors.white,
           fontSize: 10,

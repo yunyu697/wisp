@@ -46,6 +46,29 @@ class Format {
     return '${time.month} 月 ${time.day} 日';
   }
 
+  /// 会话行右块的时间。刻意不复用 [relative]：
+  ///
+  /// [relative] 产出「今天 15:42」「3 分钟前」这类句子，12 号字下最宽六十多像素，
+  /// 而会话行的时间只在右块里、紧贴着名字——实测「1 月 1 日」墨迹已经 44px，
+  /// 塞进 30 的格子会向左压到名字和摘要上。这里改成聊天软件通行的短档：
+  /// 今天只给 `HH:mm`，昨天给「昨天」，一周内给「周三」，更早给「M月D日」，
+  /// 跨年才带年份。最长一档 5 个数字，名字那边永远留得出空。
+  static String listTime(DateTime time) {
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime day = DateTime(time.year, time.month, time.day);
+    final int delta = today.difference(day).inDays;
+    // 时间在未来（两端时钟差了几秒）也按"今天"处理，不显示负数天。
+    if (delta <= 0) return clock(time);
+    if (delta == 1) return '昨天';
+    if (delta < 7) return '周${_weekday(time.weekday)}';
+    if (time.year == now.year) return '${time.month}月${time.day}日';
+    return '${time.year}/${time.month}/${time.day}';
+  }
+
+  static String _weekday(int weekday) =>
+      const <String>['一', '二', '三', '四', '五', '六', '日'][weekday - 1];
+
   static String clock(DateTime time) {
     final String h = time.hour.toString().padLeft(2, '0');
     final String m = time.minute.toString().padLeft(2, '0');

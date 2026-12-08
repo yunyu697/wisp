@@ -18,6 +18,7 @@ import '../models/transfer.dart';
 import '../services/desktop_service.dart';
 import '../services/contact_book.dart';
 import '../services/discovery_service.dart';
+import '../services/draft_service.dart';
 import '../services/drop_targets.dart';
 import '../services/history_service.dart';
 import '../services/launch_at_login.dart';
@@ -47,6 +48,7 @@ class AppState extends ChangeNotifier {
   final SettingsService _settingsService = SettingsService();
   final HistoryService _historyService = HistoryService();
   final MessageService _messageService = MessageService();
+  final DraftService _draftService = DraftService();
   final ContactBook _contactBook = ContactBook();
 
   WispSettings settings = WispSettings.defaults();
@@ -79,6 +81,38 @@ class AppState extends ChangeNotifier {
 
   /// 当前打开的会话（[Conversation.peerKey]）。null 表示不在聊天页。
   String? activeChatKey;
+
+  /// 每个会话里"写了一半还没发"的输入内容。
+  ///
+  /// 只在内存里改，落盘走 500ms 防抖——打字时每一下都写 SharedPreferences
+  /// 会把磁盘打成筛子，而草稿又不需要毫秒级持久化。
+  final Map<String, String> _messageDrafts = <String, String>{};
+  Timer? _draftFlush;
+
+  /// 这个会话的草稿（没有就是空串）。
+  String draftOf(String peerKey) => _messageDrafts[peerKey] ?? '';
+
+  /// 记录/清除草稿。传空串等于删掉。
+  ///
+  /// 会通知监听方：会话列表的摘要行要立刻显示「[草稿] …」，
+  /// 不能等下次别的事件顺手刷新。
+  void setMessageDraft(String peerKey, String text) {
+    final String before = draftOf(peerKey);
+    if (text.trim().isEmpty) {
+      if (before.isEmpty) return;
+      _messageDrafts.remove(peerKey);
+    } else {
+      if (before == text) return;
+      // remove + [] 让这条挪到 Map 末尾，落盘时按"最近写入"淘汰最旧的那条。
+      _messageDrafts.remove(peerKey);
+      _messageDrafts[peerKey] = text;
+    }
+    _draftFlush?.cancel();
+    _draftFlush = Timer(const Duration(milliseconds: 500), () {
+      unawaited(_draftService.save(_messageDrafts));
+    });
+    notifyListeners();
+  }
 
   /// 所有会话的未读总数，底栏「消息」上的角标用它。
   int get unreadMessages =>
@@ -187,6 +221,10 @@ class AppState extends ChangeNotifier {
     contacts
       ..clear()
       ..addAll(await _contactBook.load());
+    // 草稿在会话之前读：列表第一帧就要能显示「[草稿] …」。
+    _messageDrafts
+      ..clear()
+      ..addAll(await _draftService.load());
     // 2.2.9 及以前「一发现就入簿」，升级后这批从没往来过的设备不该再冒充联系人：
     // 有会话的补联系人，没会话的临时条目清掉。真实会话永不自动归档。
     final int reconciled = _reconcileContacts();
@@ -1287,6 +1325,10 @@ class AppState extends ChangeNotifier {
   void deleteConversation(String peerKey) {
     conversations.removeWhere((Conversation c) => c.peerKey == peerKey);
     if (activeChatKey == peerKey) activeChatKey = null;
+    // 会话没了，草稿也一起走：留着只会在列表上凭空多出一行"写到一半"。
+    if (_messageDrafts.remove(peerKey) != null) {
+      unawaited(_draftService.save(_messageDrafts));
+    }
     unawaited(_messageService.save(conversations));
     notifyListeners();
   }
@@ -1918,6 +1960,11 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _sweepTimer?.cancel();
     _updateTimer?.cancel();
+    // 关窗口前把还压在防抖窗口里的草稿落盘：结束一次进程等于结束一次打字。
+    _draftFlush?.cancel();
+    if (_messageDrafts.isNotEmpty) {
+      unawaited(_draftService.save(_messageDrafts));
+    }
     _discovery?.dispose();
     _receiver?.dispose();
     super.dispose();

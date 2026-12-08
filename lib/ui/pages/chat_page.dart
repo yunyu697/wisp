@@ -100,6 +100,16 @@ class _ChatPageState extends State<ChatPage> {
   /// 新消息、滚动、rebuild 都不会动它。
   final Set<String> _expandedBundles = <String>{};
 
+  /// 已经为哪个会话铺过草稿。避免每次依赖变化都覆盖用户正在打的字。
+  String? _draftPeer;
+
+  /// 列表是否停在底部（reverse 列表 offset 0 就是最底部）。
+  /// 离底时新到的消息不抢滚动位置，只在下方浮一条"N 条新消息"。
+  bool _atBottom = true;
+
+  /// 在底部时已经看到的条数；离底后「当前条数 − 它」就是没看过的条数。
+  int _seenCount = 0;
+
   @override
   void initState() {
     super.initState();
@@ -116,11 +126,30 @@ class _ChatPageState extends State<ChatPage> {
     final AppState state = context.read<AppState>();
     if (identical(state, _state)) return;
     _state = state;
+    // 换了状态实例但会话没换时不要重铺：那会把用户刚打的字覆盖回旧的草稿。
+    if (_draftPeer != widget.peerKey) _restoreDraft(state, widget.peerKey);
     // enterChat 会 notifyListeners，直接在依赖变更期间调用等于在构建期
     // 触发重建；放到下一帧最稳。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _state?.enterChat(widget.peerKey);
     });
+  }
+
+  /// 把这台设备的草稿铺回输入框，并把光标放到末尾。
+  ///
+  /// 只在该会话第一次显示时调用：每次 rebuild 都铺一遍会把用户刚删掉的字
+  /// 又塞回去。
+  void _restoreDraft(AppState state, String peerKey) {
+    _draftPeer = peerKey;
+    final String saved = state.draftOf(peerKey);
+    if (saved.isEmpty) {
+      _input.clear();
+      return;
+    }
+    _input.value = TextEditingValue(
+      text: saved,
+      selection: TextSelection.collapsed(offset: saved.length),
+    );
   }
 
   @override
@@ -129,9 +158,17 @@ class _ChatPageState extends State<ChatPage> {
     if (oldWidget.peerKey != widget.peerKey) {
       // 切换会话必须清空展开态，否则 A 会话展开的卡会串到 B 会话里。
       _expandedBundles.clear();
-      _input.clear();
       _search.clear();
       _searching = false;
+      // 新会话回到"停在底部"，别把上一个会话的离底状态带过来。
+      _atBottom = true;
+      _seenCount = 0;
+      final AppState? state = _state;
+      if (state == null) {
+        _input.clear();
+      } else {
+        _restoreDraft(state, widget.peerKey);
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _state?.enterChat(widget.peerKey);
       });
@@ -184,6 +221,8 @@ class _ChatPageState extends State<ChatPage> {
     }
     setState(() => _sending = true);
     _input.clear();
+    // 发出去了，草稿就该消失；否则列表会一直挂着「[草稿]」。
+    state.setMessageDraft(widget.peerKey, '');
     final String? error = await state.sendText(device, text);
     if (!mounted) return;
     setState(() => _sending = false);
@@ -351,6 +390,13 @@ class _ChatPageState extends State<ChatPage> {
     final WispDevice? device = _device(state);
     final TransferSession? live = state.liveSessionFor(widget.peerKey);
 
+    // 停在底部时"看见的"就是全部；一旦离底，这个数不再跟着涨，
+    // 差出来的就是要提示的新条数。
+    final int messageCount = conversation?.messages.length ?? 0;
+    final int unseen =
+        messageCount > _seenCount ? messageCount - _seenCount : 0;
+    if (_atBottom) _seenCount = messageCount;
+
     final Widget body = Column(
       children: <Widget>[
         _header(context, state, conversation, device),
@@ -371,7 +417,31 @@ class _ChatPageState extends State<ChatPage> {
                 : null,
           ),
         Expanded(
-          child: _messageList(context, state, conversation, device),
+          child: Stack(
+            children: <Widget>[
+              _messageList(context, state, conversation, device),
+              // 只在自己滚上去、且真的来了新消息时出现。
+              // 搜索态不叠：那时列表是被筛过的，条数对不上，提示会撒谎。
+              if (!_searching && !_atBottom && unseen > 0)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 12,
+                  child: Center(
+                    child: _UnseenPill(
+                      count: unseen,
+                      onTap: () {
+                        setState(() {
+                          _atBottom = true;
+                          _seenCount = messageCount;
+                        });
+                        _scrollToBottom();
+                      },
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
         _composer(context, state, device),
       ],
@@ -784,33 +854,45 @@ class _ChatPageState extends State<ChatPage> {
     }
 
     final List<Object> items = _buildItems(messages);
-    return ListView.builder(
-      controller: _scroll,
-      reverse: true,
-      physics: const BouncingScrollPhysics(),
-      // 稿：`Frame 886` 从 x=412 起（画布 391 + 21），出站气泡右缘 1094 = 右边距 18。
-      padding: const EdgeInsets.fromLTRB(21, 16, 18, 16),
-      itemCount: items.length,
-      itemBuilder: (BuildContext context, int index) {
-        final Object item = items[items.length - 1 - index];
-        if (item is String) return _dayLabel(context, item);
-        final ChatMessage message = item as ChatMessage;
-        // 气泡间距：同向连续 4（稿 `Frame 888` gap=4），换人/换向 12，日期后 16。
-        final Object? above = items.length - 2 - index >= 0
-            ? items[items.length - 2 - index]
-            : null;
-        final double gap = above is String
-            ? 16
-            : (above is ChatMessage && above.isOutgoing == message.isOutgoing
-                ? 4
-                : 12);
-        // 新消息浮上来：只在这一条首次构建时跑，滚动复用不重放。
-        return WispRise(
-          key: ValueKey<String>('rise-${message.id}'),
-          child: _bubble(context, state, message, device, conversation,
-              gap: gap),
-        );
+    // 滚动位置决定「是否停在底部」：reverse 列表里 pixels≈0 就是最新那条。
+    // 用 ListView 自己的通知，比包一层 ScrollController 监听少一处生命周期。
+    return NotificationListener<ScrollNotification>(
+      onNotification: (ScrollNotification notification) {
+        final bool atBottom = notification.metrics.pixels <= 8;
+        if (atBottom != _atBottom) {
+          setState(() => _atBottom = atBottom);
+        }
+        if (atBottom) _seenCount = messages.length;
+        return false;
       },
+      child: ListView.builder(
+        controller: _scroll,
+        reverse: true,
+        physics: const BouncingScrollPhysics(),
+        // 稿：`Frame 886` 从 x=412 起（画布 391 + 21），出站气泡右缘 1094 = 右边距 18。
+        padding: const EdgeInsets.fromLTRB(21, 16, 18, 16),
+        itemCount: items.length,
+        itemBuilder: (BuildContext context, int index) {
+          final Object item = items[items.length - 1 - index];
+          if (item is String) return _dayLabel(context, item);
+          final ChatMessage message = item as ChatMessage;
+          // 气泡间距：同向连续 4（稿 `Frame 888` gap=4），换人/换向 12，日期后 16。
+          final Object? above = items.length - 2 - index >= 0
+              ? items[items.length - 2 - index]
+              : null;
+          final double gap = above is String
+              ? 16
+              : (above is ChatMessage && above.isOutgoing == message.isOutgoing
+                  ? 4
+                  : 12);
+          // 新消息浮上来：只在这一条首次构建时跑，滚动复用不重放。
+          return WispRise(
+            key: ValueKey<String>('rise-${message.id}'),
+            child: _bubble(context, state, message, device, conversation,
+                gap: gap),
+          );
+        },
+      ),
     );
   }
 
@@ -1419,7 +1501,11 @@ class _ChatPageState extends State<ChatPage> {
                           enabled: online,
                           minLines: 1,
                           maxLines: 5,
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (String value) {
+                            setState(() {});
+                            // 每次按键都交给状态层，落盘由它防抖 500ms。
+                            _state?.setMessageDraft(widget.peerKey, value);
+                          },
                           style: TextStyle(
                             fontSize: 14,
                             height: 17 / 14,
@@ -1738,6 +1824,54 @@ class _TrustToggleState extends State<_TrustToggle> {
           onChanged: canToggle && !_busy ? _toggle : null,
         ),
       ],
+    );
+  }
+}
+
+/// 离底时新到消息的浮条：「N 条新消息 ↓」，点一下回到底部。
+///
+/// 不抢滚动位置是这里的全部目的——用户正在往回翻历史，新消息把视口踹走
+/// 是最让人恼火的一种"体贴"。
+class _UnseenPill extends StatelessWidget {
+  const _UnseenPill({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent = WispColors.accent(context);
+    return Material(
+      color: WispColors.surface(context),
+      // 胶囊而不是方牌：它是个"顺手的开关"，不是一个信息块。
+      borderRadius: BorderRadius.circular(91),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(91),
+        onTap: onTap,
+        child: Container(
+          key: const ValueKey<String>('unseen-pill'),
+          padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(91),
+            border: Border.all(color: WispColors.line(context)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                '$count 条新消息',
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.0,
+                  color: accent,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(WispIcons.caretDown, size: 10, color: accent),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

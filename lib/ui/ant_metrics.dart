@@ -42,6 +42,15 @@ class AntMetrics {
   static const double listRowRadius = 0;
   static const double listAvatar = 36;
 
+  /// 会话行右块的最小宽度（稿 `Frame 18` 的 30 只是「二字」档）。
+  /// 时间是内容宽：今天 `HH:mm` 约 34、`12月31日` 约 52、跨年还要更宽，
+  /// 写死 30 会让时间向左压到名字上（实测墨迹 44px，越界 14）。
+  static const double listTimeColumn = 30;
+
+  /// 名字（含设备类型后缀）与时间之间保底的呼吸：两侧都是右对齐的短串，
+  /// 紧贴在一起会读成一句话。
+  static const double listTimeGap = 12;
+
   /// 聊天头 61（`Group 3` 721×61，白底，底边 1px 线在 y=113）。
   static const double chatHead = 61;
   static const double chatAvatar = 42;
