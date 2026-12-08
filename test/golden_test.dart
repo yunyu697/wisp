@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:wisp/core/design/app_theme.dart';
+import 'package:wisp/core/utils/format.dart';
 import 'package:wisp/models/contact.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
@@ -377,12 +378,14 @@ void main() {
 
   // 消息列表：会话行 + 未读角标 + 在线小绿点。
   //
-  // 时间用 DateTime.now()：`Format.relative` 对 60 秒内的消息一律显示"刚刚"，
-  // 这样每次渲染都稳定；换成固定日期的话，今天显示"3 天前"、一周后变成
-  // "9 月 1 日"，基准图第二天就红了。
+  // 行内时间现在走 `Format.listTime`，今天那一档直接画 `HH:mm`——跟着真实
+  // 时钟走的话这张图每分钟都要重录。所以把 `Format.now` 钉在一个固定时刻，
+  // 消息时间再从它往前推几秒，渲染结果就永远一致。
   shadowTest('golden: 消息列表', (WidgetTester tester) async {
     usePhone(tester);
-    final DateTime now = DateTime.now();
+    final DateTime now = DateTime(2026, 3, 4, 9, 5);
+    Format.now = () => now;
+    addTearDown(() => Format.now = DateTime.now);
     state.acceptDeviceForTest(WispDevice(
       alias: 'Tyler 的 iPhone',
       ip: '192.168.1.31',

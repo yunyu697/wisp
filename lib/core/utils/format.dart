@@ -53,16 +53,23 @@ class Format {
   /// 塞进 30 的格子会向左压到名字和摘要上。这里改成聊天软件通行的短档：
   /// 今天只给 `HH:mm`，昨天给「昨天」，一周内给「周三」，更早给「M月D日」，
   /// 跨年才带年份。最长一档 5 个数字，名字那边永远留得出空。
+  /// [listTime] 眼里的"现在"。
+  ///
+  /// 单独开一个钩子只有一个原因：会话行的今天只画 `HH:mm`，基准图里这条
+  /// 时间会跟着真实时钟每分钟挪一格，图永远是红的。测试把它钉成固定时刻，
+  /// 生产代码不动（默认就是 [DateTime.now]）。
+  static DateTime Function() now = DateTime.now;
+
   static String listTime(DateTime time) {
-    final DateTime now = DateTime.now();
-    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime current = now();
+    final DateTime today = DateTime(current.year, current.month, current.day);
     final DateTime day = DateTime(time.year, time.month, time.day);
     final int delta = today.difference(day).inDays;
     // 时间在未来（两端时钟差了几秒）也按"今天"处理，不显示负数天。
     if (delta <= 0) return clock(time);
     if (delta == 1) return '昨天';
     if (delta < 7) return '周${_weekday(time.weekday)}';
-    if (time.year == now.year) return '${time.month}月${time.day}日';
+    if (time.year == current.year) return '${time.month}月${time.day}日';
     return '${time.year}/${time.month}/${time.day}';
   }
 
