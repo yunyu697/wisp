@@ -38,6 +38,59 @@ bool _matchesQuery(Conversation conversation, String query, String draft) {
   return false;
 }
 
+/// 一次搜索在某个会话里命中了什么：命中几条、最近那条命中的摘录。
+///
+/// 列表上只显示摘录，不显示「命中了 3 条第 2 条」之类的索引——用户点进来
+/// 是想看那句话，不是想先读一份清单。
+class _SearchHit {
+  const _SearchHit({required this.count, required this.snippet});
+
+  final int count;
+  final String snippet;
+}
+
+/// 统计 [conversation] 里命中的消息（正文与附件名），取时间上最后一条做摘录。
+///
+/// 只有别名/草稿命中、消息一条都没命中时返回 null——这时列表照旧显示摘要，
+/// 点进去也不会带搜索词（带进去只会看到「没有找到」的空态）。
+_SearchHit? _searchHit(Conversation conversation, String query) {
+  if (query.isEmpty) return null;
+  ChatMessage? latest;
+  int count = 0;
+  for (final ChatMessage message in conversation.messages) {
+    final bool hit = message.text.toLowerCase().contains(query) ||
+        message.attachments.any(
+          (ChatAttachment attachment) =>
+              attachment.name.toLowerCase().contains(query),
+        );
+    if (!hit) continue;
+    count++;
+    if (latest == null || message.time.isAfter(latest.time)) latest = message;
+  }
+  if (latest == null) return null;
+  return _SearchHit(count: count, snippet: _hitSnippet(latest, query));
+}
+
+/// 把一条消息压成一行能放的摘录：折掉换行、以命中词为中心切前后各一段。
+///
+/// 前后各截一段而不是从头截，是因为命中词可能在长消息的尾巴上——
+/// 从头截出来的那一行里根本没有用户搜的字。
+String _hitSnippet(ChatMessage message, String query) {
+  final String flat = message.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final String base = flat.isNotEmpty
+      ? flat
+      : (message.attachments.isEmpty ? '' : message.attachments.first.name);
+  if (base.isEmpty) return '';
+  final int at = base.toLowerCase().indexOf(query);
+  if (at < 0) return base.length <= 24 ? base : '${base.substring(0, 24)}…';
+  const int before = 6;
+  final int start = at - before < 0 ? 0 : at - before;
+  final int end = (at + query.length + 14).clamp(0, base.length);
+  return '${start > 0 ? '…' : ''}'
+      '${base.substring(start, end)}'
+      '${end < base.length ? '…' : ''}';
+}
+
 /// 会话列的排序口径。稿里只有一行 `Sort by / Newest`，这里把它做成真控件。
 enum _ListSort {
   newest('最新'),
@@ -65,6 +118,11 @@ class _MessagesPageState extends State<MessagesPage> {
   String? _selectedKey;
   bool _mobileChat = false;
   String _query = '';
+  /// 从搜索命中点进会话时带过去的搜索词；空串表示正常进入、显示全部消息。
+  String _chatQuery = '';
+
+  /// 带着搜索词进会话的次数，只用来让聊天页在同词再点一次时也重新灌词。
+  int _chatQueryToken = 0;
   _ListSort _sort = _ListSort.newest;
   final TextEditingController _search = TextEditingController();
 
@@ -192,9 +250,12 @@ class _MessagesPageState extends State<MessagesPage> {
         peerKey: _selectedKey!,
         embedded: true,
         showBack: true,
+        initialQuery: _chatQuery,
+        queryToken: _chatQueryToken,
         onClose: () => setState(() {
           _mobileChat = false;
           _selectedKey = null;
+          _chatQuery = '';
         }),
       );
     }
@@ -490,6 +551,7 @@ class _MessagesPageState extends State<MessagesPage> {
     final WispDevice? device = state.deviceForConversation(conversation);
     final Contact? contact = state.contactOf(conversation.peerKey);
     final bool selected = _selectedKey == conversation.peerKey;
+    final _SearchHit? hit = _searchHit(conversation, _query.trim().toLowerCase());
     return Opacity(
       opacity: faint ? 0.8 : 1,
       child: WispDropTarget(
@@ -504,7 +566,13 @@ class _MessagesPageState extends State<MessagesPage> {
           pinned: contact?.pinned ?? false,
           settled: contact?.isKept ?? false,
           draft: state.draftOf(conversation.peerKey),
-          onTap: () => _openChat(state, conversation),
+          hitSnippet: hit?.snippet ?? '',
+          hitCount: hit?.count ?? 0,
+          onTap: () => _openChat(
+            state,
+            conversation,
+            initialQuery: hit == null ? '' : _query.trim(),
+          ),
           onMenu: (Offset global) =>
               _rowMenu(context, state, conversation, global),
         ),
@@ -552,11 +620,22 @@ class _MessagesPageState extends State<MessagesPage> {
       key: ValueKey<String>(key),
       peerKey: key,
       embedded: true,
-      onClose: () => setState(() => _selectedKey = null),
+      initialQuery: _chatQuery,
+      queryToken: _chatQueryToken,
+      onClose: () => setState(() {
+        _selectedKey = null;
+        _chatQuery = '';
+      }),
     );
   }
 
-  void _openChat(AppState state, Conversation conversation) {
+  /// 打开会话。[initialQuery] 非空时聊天页会带着这个词进入搜索态，
+  /// 只显示命中的那几条——点搜索结果进来第一眼就该看见搜到的那句话。
+  void _openChat(
+    AppState state,
+    Conversation conversation, {
+    String initialQuery = '',
+  }) {
     final WispDevice? device = state.deviceForConversation(conversation);
     state.openChat(
       device ??
@@ -569,7 +648,12 @@ class _MessagesPageState extends State<MessagesPage> {
     setState(() {
       _selectedKey = conversation.peerKey;
       _mobileChat = true;
+      _chatQuery = initialQuery;
+      _chatQueryToken++;
     });
+    // 点行进入会话时把列表搜索框的焦点收掉：光标留在搜索框里，
+    // 用户随后敲的字会继续往搜索词里加，而不是进聊天输入框。
+    _searchFocus.unfocus();
   }
 
   Future<void> _pickDevice(BuildContext context, AppState state) async {
@@ -584,6 +668,7 @@ class _MessagesPageState extends State<MessagesPage> {
     setState(() {
       _selectedKey = picked.key;
       _mobileChat = true;
+      _chatQuery = '';
     });
   }
 
@@ -687,6 +772,8 @@ class ConversationRow extends StatefulWidget {
     this.pinned = false,
     this.settled = false,
     this.draft = '',
+    this.hitSnippet = '',
+    this.hitCount = 0,
   });
 
   final Conversation conversation;
@@ -701,6 +788,14 @@ class ConversationRow extends StatefulWidget {
   /// 这个会话里还没发出去的输入内容。有草稿时摘要行显示「[草稿] …」，
   /// 让「刚刚写了一半就切走」这件事在列表上看得见，找得回来。
   final String draft;
+
+  /// 搜索命中时该会话里那一句命中的话（已折行、已按命中词截断）。
+  /// 非空时摘要行改显示它——行出现在结果里是因为这句话，
+  /// 这时再显示「最新一条消息」等于把搜索结果的理由藏起来了。
+  final String hitSnippet;
+
+  /// 命中的消息条数，只在无障碍语义里播报，不占行内位置。
+  final int hitCount;
   final VoidCallback onTap;
   final ValueChanged<Offset> onMenu;
 
@@ -725,11 +820,22 @@ class _ConversationRowState extends State<ConversationRow> {
     final TransferSession? live = widget.live;
     final String draft = widget.draft.trim();
     final bool hasDraft = draft.isNotEmpty;
+    final String hit = widget.hitSnippet.trim();
+    // 摘要行的优先级：传输进度 > 搜索命中 > 草稿 > 最新消息。
+    // 命中排在草稿前面，是因为这几行此刻是「搜索结果的解释」，
+    // 一行写着草稿却因为消息里有这个词被搜出来，用户会怀疑搜错了。
+    final String summary = live != null
+        ? (transferProgressLine(live) ?? widget.conversation.preview)
+        : (hit.isNotEmpty
+            ? hit
+            : (hasDraft
+                ? '[草稿] $draft'
+                : widget.conversation.preview));
     final bool active = widget.selected || _hover || _focus.hasFocus;
     // 选中带比行高 18：稿 `Rectangle 11` 337×54 盖住 36 的行，上下各留 9。
     final double bleed = (AntMetrics.listRowSelected - widget.height) / 2;
 
-    return Focus(
+    final Widget row = Focus(
       focusNode: _focus,
       child: MouseRegion(
         onEnter: (_) => setState(() => _hover = true),
@@ -849,12 +955,7 @@ class _ConversationRowState extends State<ConversationRow> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                live != null
-                                    ? (transferProgressLine(live) ??
-                                        widget.conversation.preview)
-                                    : (hasDraft
-                                        ? '[草稿] $draft'
-                                        : widget.conversation.preview),
+                                summary,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 // 稿：摘要 14 Regular 45%，与名字同字号，靠字重分。
@@ -864,7 +965,7 @@ class _ConversationRowState extends State<ConversationRow> {
                                   height: 16 / 14,
                                   color: live != null
                                       ? WispColors.accent(context)
-                                      : (hasDraft
+                                      : (hit.isNotEmpty || hasDraft
                                           ? WispColors.secondaryText(context)
                                           : (failed
                                               ? WispColors.dangerOf(context)
@@ -931,6 +1032,15 @@ class _ConversationRowState extends State<ConversationRow> {
         ),
       ),
     );
+    if (widget.hitCount > 1) {
+      // 命中多条时行里只放得下一句，条数交给悬停提示，不挤摘要。
+      return Tooltip(
+        message: '共命中 ${widget.hitCount} 条消息',
+        waitDuration: const Duration(milliseconds: 400),
+        child: row,
+      );
+    }
+    return row;
   }
 }
 

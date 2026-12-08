@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.2';
+  static const String currentVersion = '2.5.3';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.3', changes: <String>[
+      '搜到消息正文时，会话行直接显示「那一句」：以前搜出来的行还显示最新一条消息，用户得自己猜是哪句话命中。现在摘要位换成命中的原句，并从命中词前后各截一段（前面留 6 个字、后面留 14 个），命中词在长消息末尾也不会被截掉',
+      '点开搜索命中的会话，进去就只列命中的那几条：搜索词自动带进会话内搜索，右上显示「1 / 3」，点「取消」回到完整消息流；只命中别名（没命中正文）时不带词进去，免得一进门就是「没有找到」的空态',
+      '点会话行时收掉列表搜索框的焦点：以前光标还留在搜索框里，接着敲的字会继续往搜索词里加，而不是发进聊天',
+    ]),
     WispReleaseEntry(version: '2.5.2', changes: <String>[
       '会话行的时间不再压到名字上：右块原来写死 30 宽，而「1 月 1 日」实际要 44——越界 14px 正好压在名字尾巴上。现在右块按内容撑开、名字区自动让位；时间口径也收成 今天 HH:mm / 昨天 / 周X / M月D日 / Y/M/D，再长的日期也不会撞名字',
       '列表里的时间不再写「今天 15:42」这种长串：今天只给时刻，昨天给「昨天」，一周内给「周X」，今年给月日，跨年才给年月日',

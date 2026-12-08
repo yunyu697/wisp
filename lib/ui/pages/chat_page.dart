@@ -61,6 +61,8 @@ class ChatPage extends StatefulWidget {
     this.embedded = false,
     this.showBack = false,
     this.onClose,
+    this.initialQuery = '',
+    this.queryToken = 0,
   });
 
   final String peerKey;
@@ -74,6 +76,19 @@ class ChatPage extends StatefulWidget {
 
   /// 三栏里点「关闭会话」：清空选中态，下次进来默认折叠。
   final VoidCallback? onClose;
+
+  /// 从会话列表的搜索结果点进来时带过来的搜索词。
+  ///
+  /// 非空时这一页一打开就处在搜索态、只列命中的消息——用户在外面搜的
+  /// 是这段话，进来还让他自己在几百条里翻一遍，等于白搜。清掉搜索
+  /// （右上的「取消」）就回到完整消息流，没有任何状态被写死。
+  final String initialQuery;
+
+  /// 每次「从搜索结果进入」自增一次，配合 [initialQuery] 使用。
+  ///
+  /// 只比字符串不够：同一个会话同一个词点第二次时字符串没变，
+  /// didUpdateWidget 就不会再灌一次，用户刚取消的搜索不会重新打开。
+  final int queryToken;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -114,6 +129,23 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     _inputFocus.addListener(_onInputFocus);
+    _applyInitialQuery(widget.initialQuery);
+  }
+
+  /// 把外面带进来的搜索词灌进搜索框并进入搜索态；空串表示退出搜索。
+  void _applyInitialQuery(String query) {
+    final String q = query.trim();
+    if (q.isEmpty) {
+      if (!_searching) return;
+      _search.clear();
+      _searching = false;
+      return;
+    }
+    _search.value = TextEditingValue(
+      text: q,
+      selection: TextSelection.collapsed(offset: q.length),
+    );
+    _searching = true;
   }
 
   void _onInputFocus() {
@@ -160,6 +192,8 @@ class _ChatPageState extends State<ChatPage> {
       _expandedBundles.clear();
       _search.clear();
       _searching = false;
+      // 换进来时如果带着搜索词，收起上面那步，直接把词灌进去。
+      _applyInitialQuery(widget.initialQuery);
       // 新会话回到"停在底部"，别把上一个会话的离底状态带过来。
       _atBottom = true;
       _seenCount = 0;
@@ -172,6 +206,10 @@ class _ChatPageState extends State<ChatPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _state?.enterChat(widget.peerKey);
       });
+    } else if (oldWidget.queryToken != widget.queryToken ||
+        oldWidget.initialQuery != widget.initialQuery) {
+      // 同一个会话里又从搜索结果点了一次：重新灌词、重新进搜索态。
+      _applyInitialQuery(widget.initialQuery);
     }
   }
 
@@ -668,7 +706,9 @@ class _ChatPageState extends State<ChatPage> {
         Expanded(
           child: TextField(
             controller: _search,
-            autofocus: true,
+            // 带着搜索词进来时不抢焦点：这时用户是「来看结果的」，
+            // 一进来就弹键盘/把光标塞进搜索框，反而挡住了结果。
+            autofocus: _search.text.isEmpty,
             onChanged: (String _) => setState(() {}),
             style: Theme.of(context).textTheme.bodyMedium,
             decoration: InputDecoration(

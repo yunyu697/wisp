@@ -567,6 +567,86 @@ void main() {
         matchesGoldenFile('goldens/20-shell-three-column-dark.png'));
   });
 
+  // 搜索命中：列表行要把「命中的那句话」顶到摘要位，点进去只列命中的消息。
+  // 这两步是同一个功能的两半，分开截两张图，缺一张就等于没验。
+  shadowTest('golden: 搜索命中 1440', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final DateTime now = DateTime(2026, 3, 4, 9, 5);
+    Format.now = () => now;
+    addTearDown(() => Format.now = DateTime.now);
+
+    final AppState search = AppState()
+      ..settings = const WispSettings(
+        alias: 'Tyler 的 MacBook',
+        fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
+        deviceKind: DeviceKind.desktop,
+      );
+    search.acceptDeviceForTest(WispDevice(
+      alias: 'Tyler 的 iPhone',
+      ip: '192.168.1.31',
+      fingerprint: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      kind: DeviceKind.mobile,
+    ));
+    search.acceptDeviceForTest(WispDevice(
+      alias: '客厅的 Mac mini',
+      ip: '192.168.1.42',
+      fingerprint: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      kind: DeviceKind.desktop,
+    ));
+    search.seedConversationForTest(Conversation(
+      peerKey: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      peerAlias: 'Tyler 的 iPhone',
+      peerIp: '192.168.1.31',
+      messages: <ChatMessage>[
+        ChatMessage(
+          id: 's1',
+          direction: MessageDirection.outgoing,
+          text: '把昨天拍的照片发我一下',
+          time: now.subtract(const Duration(minutes: 30)),
+        ),
+        ChatMessage(
+          id: 's2',
+          direction: MessageDirection.incoming,
+          text: '好，三张一起发，注意查收',
+          time: now.subtract(const Duration(minutes: 20)),
+        ),
+      ],
+    ));
+    search.seedConversationForTest(Conversation(
+      peerKey: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      peerAlias: '客厅的 Mac mini',
+      peerIp: '192.168.1.42',
+      messages: <ChatMessage>[
+        ChatMessage(
+          id: 's3',
+          direction: MessageDirection.incoming,
+          text: '构建跑完了，全绿',
+          time: now.subtract(const Duration(hours: 1)),
+        ),
+      ],
+    ));
+
+    await tester.pumpWidget(host(const HomeShell(), stateOverride: search));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '照片');
+    await tester.pump(const Duration(milliseconds: 400));
+    // 只留命中那一个会话；行摘要此刻是「把昨天拍的照片发我一下」，
+    // 而不是最新一条「好，三张一起发，注意查收」。
+    expect(find.text('好，三张一起发，注意查收'), findsNothing);
+    await expectLater(find.byType(HomeShell),
+        matchesGoldenFile('goldens/31-search-hit-list.png'));
+
+    await tester.tap(find.text('把昨天拍的照片发我一下'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2'), findsOneWidget, reason: '两条里只命中一条');
+    await expectLater(find.byType(HomeShell),
+        matchesGoldenFile('goldens/32-search-hit-chat.png'));
+  });
+
   // 本轮三条 P1 的真实渲染看门狗：资料右浮层 / 搜索无匹配 / 发送 560 弹层。
   AppState p1State() {
     final AppState s = AppState()
