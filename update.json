@@ -1,11 +1,11 @@
 {
-  "version": "2.5.13",
-  "notes": "桌面把窗口拉窄，进会话也照样能直接打字：以前这里按窗口宽度一刀切——900 以下就不抢输入框。可那条规矩本来是为了躲手机软键盘，桌面上根本没软键盘这回事，结果窗口一拉窄，点进会话还得多点一下输入框才能说话。现在按布局判平台：桌面多窄都聚焦，只在移动端让位。另外把 2.5.11 条目里的一处直引号改成了中文引号。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.13/wisp-windows-x64-2.5.13-setup.exe",
+  "version": "2.5.14",
+  "notes": "手机单栏从会话退回列表，焦点落回刚才那一行：以前点返回（或按 Esc）回来，焦点掉在页面外面，键盘和读屏用户等于从零开始找刚看的是哪个会话。三栏那边按 Esc 退出会话早就回原行了，现在两边一样。「返回」按钮和 Esc 也收成了同一条收尾——清选中、清带进来的搜索词一步不落，以前是两份一样的代码并排放着，改一处很容易漏另一处。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.14/wisp-windows-x64-2.5.14-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.13/wisp-windows-x64-2.5.13-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.13/wisp-macos-2.5.13.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.13/wisp-linux-x64-2.5.13.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.13/wisp-android-2.5.13.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.14/wisp-windows-x64-2.5.14-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.14/wisp-macos-2.5.14.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.14/wisp-linux-x64-2.5.14.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.14/wisp-android-2.5.14.apk"
   }
 }

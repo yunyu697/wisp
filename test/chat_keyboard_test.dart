@@ -124,6 +124,25 @@ void main() {
     }
   });
 
+  testWidgets('单栏里从会话退回列表，焦点回到刚才那一行',
+      (WidgetTester tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      await pumpMessages(tester, size: const Size(640, 800));
+      await openFirstConversation(tester);
+      expect(find.byType(ChatPage), findsOneWidget);
+
+      await tester.tap(find.byTooltip('返回会话列表'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatPage), findsNothing);
+      expect(focusLabel(), 'conversation-row',
+          reason: '退回列表焦点落在根 scope 上，等于让键盘用户从零开始找刚才那一行');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('Ctrl+F 打开会话内搜索并把焦点送进搜索框',
       (WidgetTester tester) async {
     await pumpMessages(tester);

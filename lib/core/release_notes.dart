@@ -9,10 +9,14 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.13';
+  static const String currentVersion = '2.5.14';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.14', changes: <String>[
+      '手机单栏从会话退回列表，焦点落回刚才那一行：以前点返回（或按 Esc）回来，焦点掉在页面外面，键盘和读屏用户等于从零开始找刚看的是哪个会话。三栏那边按 Esc 退出会话早就回原行了，现在两边一样',
+      '「返回」按钮和 Esc 走同一条收尾：清选中、清带进来的搜索词一步不落，以前是两份一样的代码并排放着，改一处很容易漏另一处',
+    ]),
     WispReleaseEntry(version: '2.5.13', changes: <String>[
       '桌面把窗口拉窄，进会话也照样能直接打字：以前这里按窗口宽度一刀切——900 以下就不抢输入框。可那条规矩本来是为了躲手机软键盘，桌面上根本没软键盘这回事，结果窗口一拉窄，点进会话还得多点一下输入框才能说话。现在按布局判平台：桌面多窄都聚焦，只在移动端让位',
       '顺手把 2.5.11 条目里的一处直引号改成中文引号，和全文统一',

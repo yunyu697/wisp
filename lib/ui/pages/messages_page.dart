@@ -405,17 +405,9 @@ class _MessagesPageState extends State<MessagesPage> {
         showBack: true,
         initialQuery: _chatQuery,
         queryToken: _chatQueryToken,
-        onClose: () => setState(() {
-          _mobileChat = false;
-          _selectedKey = null;
-          _chatQuery = '';
-        }),
+        onClose: _leaveMobileChat,
         // 单栏窄窗口没有「列表那一行」可回，Esc 就是返回列表。
-        onEscape: () => setState(() {
-          _mobileChat = false;
-          _selectedKey = null;
-          _chatQuery = '';
-        }),
+        onEscape: _leaveMobileChat,
       );
     }
 
@@ -896,6 +888,27 @@ class _MessagesPageState extends State<MessagesPage> {
     // 点行进入会话时把列表搜索框的焦点收掉：光标留在搜索框里，
     // 用户随后敲的字会继续往搜索词里加，而不是进聊天输入框。
     _searchFocus.unfocus();
+  }
+
+  /// 从单栏会话退回列表：清掉选中态，把焦点还给刚才那一行。
+  ///
+  /// 不给回去的话焦点落在根 scope 上——键盘用户和读屏用户回到列表里等于
+  /// 从零开始找，而三栏那边（Esc 退出会话）早就回原行了，两边手感不该不一样。
+  /// 行的 FocusNode 由本页持有、按 peerKey 复用，所以这里能精确点名。
+  void _leaveMobileChat() {
+    final String? last = _selectedKey;
+    setState(() {
+      _mobileChat = false;
+      _selectedKey = null;
+      _chatQuery = '';
+    });
+    if (last == null) return;
+    // 列表这一帧才铺出来，焦点得等下一帧再要；行已滚出屏幕时这个节点
+    // 没挂在树上，requestFocus 静默无效，正好不用另外处理。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _rowNodeFor(last).requestFocus();
+    });
   }
 
   Future<void> _pickDevice(BuildContext context, AppState state) async {
