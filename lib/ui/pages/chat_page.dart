@@ -143,6 +143,11 @@ class _ChatPageState extends State<ChatPage> {
   /// 当前停在第几条命中（按时间正序的序号）。-1 = 还没跳过。
   int _hitCursor = -1;
 
+  /// 进搜索之前列表停在哪儿（reverse 列表里 offset 越大越靠上）。
+  /// 搜索态换成另一套滚动内容，退出时不还原，用户回来就被扔在命中的位置——
+  /// 「搜一下、发现不是这句、退出来继续读」是最常见的动作，位置得还给人家。
+  double? _readOffset;
+
   /// 在第 [delta] 条上移动命中：-1 往上（更早）、+1 往下（更晚）。
   ///
   /// 第一次点不给方向也给个落点：直接落到**最新的一条**命中——
@@ -245,6 +250,7 @@ class _ChatPageState extends State<ChatPage> {
       _searching = false;
       _hitCursor = -1;
       _hitKeys.clear();
+      _readOffset = null;
       // 换进来时如果带着搜索词，收起上面那步，直接把词灌进去。
       _applyInitialQuery(widget.initialQuery);
       // 新会话回到"停在底部"，别把上一个会话的离底状态带过来。
@@ -320,7 +326,7 @@ class _ChatPageState extends State<ChatPage> {
     if (!mounted) return;
     setState(() => _sending = false);
     if (error != null) _toast(error);
-    _scrollToBottom();
+_settleAfterSend();
   }
 
   /// 一键发送剪贴板。
@@ -354,7 +360,7 @@ class _ChatPageState extends State<ChatPage> {
     } else {
       _toast('已发送剪贴板内容（${text.length} 字）');
     }
-    _scrollToBottom();
+_settleAfterSend();
   }
 
   /// composer 附件发送（设计稿 03 的「+」）：文件选择器挑文件，
@@ -379,7 +385,7 @@ class _ChatPageState extends State<ChatPage> {
     } else {
       _toast('已发送 ${picked.length} 个文件');
     }
-    _scrollToBottom();
+_settleAfterSend();
   }
 
   Future<bool?> _confirmLongText(String text) {
@@ -741,7 +747,11 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   void _startSearch() {
+    final double? keep = _scroll.hasClients ? _scroll.offset : null;
     setState(() {
+      // 已经搜着的时候再按一次 Ctrl/Cmd+F 就是「换个词重搜」，
+      // 原位置要留住，不然退出搜索会退回上一次搜索前的位置。
+      if (!_searching) _readOffset = keep;
       _searching = true;
       _search.clear();
       _hitCursor = -1;
@@ -752,7 +762,14 @@ class _ChatPageState extends State<ChatPage> {
     });
   }
 
-  void _stopSearch() {
+  /// 退出搜索：清词、放开命中的 key、把列表还给原来的阅读位置、
+  /// 焦点送回输入框。三个入口（「取消」、Esc、发送后自动退）共用这一条。
+  ///
+  /// [toBottom] 给「发完消息」用：这时不该回原位，而是回到最新那条——
+  /// 刚发出去的话在筛过的视图里根本不在，用户会以为没发出去。
+  void _stopSearch({bool toBottom = false}) {
+    final double? back = toBottom ? null : _readOffset;
+    _readOffset = null;
     setState(() {
       _searching = false;
       _search.clear();
@@ -761,6 +778,26 @@ class _ChatPageState extends State<ChatPage> {
       // 否则每搜一轮都会多攒一批再也不会用的 GlobalKey。
       _hitKeys.clear();
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // 换回完整消息流之后位置才有意义：等这一帧铺完再跳，
+      // 超过当前可滚范围就贴到边界（消息被删过、或原来就在很靠上）。
+      if (back != null && _scroll.hasClients) {
+        _scroll.jumpTo(back.clamp(0.0, _scroll.position.maxScrollExtent));
+      }
+      if (toBottom) _scrollToBottom();
+      _inputFocus.requestFocus();
+    });
+  }
+
+  /// 发完一条之后的收尾：搜索态里发消息就退出搜索并回到底部，
+  /// 平时照旧滚到最新。
+  void _settleAfterSend() {
+    if (_searching) {
+      _stopSearch(toBottom: true);
+      return;
+    }
+    _scrollToBottom();
   }
 
   /// 整页的键盘出口：`Ctrl/Cmd+F` 搜索、Esc 两级退出。
@@ -779,9 +816,6 @@ class _ChatPageState extends State<ChatPage> {
     if (key != LogicalKeyboardKey.escape) return KeyEventResult.ignored;
     if (_searching) {
       _stopSearch();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _inputFocus.requestFocus();
-      });
       return KeyEventResult.handled;
     }
     if (_inputFocus.hasFocus) {

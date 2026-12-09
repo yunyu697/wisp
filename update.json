@@ -1,11 +1,11 @@
 {
-  "version": "2.5.10",
-  "notes": "进会话就能直接打字：桌面宽度下点开一个会话，光标已经落在输入框里；窄窗口不抢焦点，免得一进来就弹软键盘挡住半屏消息。会话里按 Ctrl/Cmd+F 直接切到这段对话的搜索并把光标送进搜索框，不用再去点右上角放大镜。Esc 分两级退出：第一下只把光标从输入框收走（草稿按会话存着，不会丢字），第二下才退出会话——三栏里退出后焦点站回左边刚才那一行，接着按 ↑↓ 就能继续挑。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.10/wisp-windows-x64-2.5.10-setup.exe",
+  "version": "2.5.11",
+  "notes": "搜完退出，回到你原来读到的那一段：以前在会话里搜一下、发现不是这句、点「取消」出来，人已经被扔到命中所在的位置；现在进搜索前的位置记着，退出来原位归位。「取消」和 Esc 收成同一条路——都退出搜索、清词、把光标送回输入框。搜索态里发消息会自动退出搜索并回到最新，刚发出去的话通常不含搜索词，留在筛过的视图里看着像没发出去。搜索着的时候再按 Ctrl/Cmd+F 只是换个词重搜，不会把「进来时在哪」覆盖掉。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-windows-x64-2.5.11-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.10/wisp-windows-x64-2.5.10-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.10/wisp-macos-2.5.10.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.10/wisp-linux-x64-2.5.10.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.10/wisp-android-2.5.10.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-windows-x64-2.5.11-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-macos-2.5.11.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-linux-x64-2.5.11.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-android-2.5.11.apk"
   }
 }

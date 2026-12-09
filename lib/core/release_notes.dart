@@ -9,10 +9,16 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.10';
+  static const String currentVersion = '2.5.11';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.11', changes: <String>[
+      '搜完退出，回到你原来读到的那一段：以前在会话里搜一下、发现不是这句、点「取消」出来，人已经被扔到命中所在的位置，得自己再找回去。现在进搜索前的位置记着，退出来原位归位；原来就贴在最新一条的，退出来还是最新一条',
+      '「取消」和 Esc 收成同一条路：都退出搜索、清词、把光标送回输入框，接着就能继续打字；以前只有 Esc 会还焦点，点「取消」后还得先点一下输入框',
+      '搜索态里发消息会自动退出搜索并回到最新：刚发出去的话通常不含搜索词，留在筛过的视图里等于"发了个寂寞"，看着像没发出去',
+      '顺手补一条边界：搜索着的时候再按 Ctrl/Cmd+F 只是换个词重搜，不会把「进来时在哪」覆盖成搜索结果里的位置',
+    ]),
     WispReleaseEntry(version: '2.5.10', changes: <String>[
       '进会话就能直接打字：桌面宽度下点开一个会话，光标已经落在输入框里，不用先点一下再敲。窄窗口不抢焦点——手机宽度下一进来就弹软键盘，等于挡住半屏消息',
       'Ctrl/Cmd+F 直接进这段对话的搜索：以前得去点标题右边那个放大镜，现在在会话里任意位置按下就切到搜索态，光标也直接进搜索框',
