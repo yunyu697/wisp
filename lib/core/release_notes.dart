@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.24';
+  static const String currentVersion = '2.5.25';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.25', changes: <String>[
+      '拼音没上屏时的余波清完：聊天输入框不再把「nihao」存成草稿，按 Ctrl+Enter 也不会把它发出去；联系人搜索同样只认已上屏的字，不再一边打拼音一边把名单筛空',
+      '三处和上一版的搜索共用同一个判定——只取输入法已上屏的部分。发送这条最要紧：手快在选字之前按了发送组合键，原来真的会把一串拼音发给对方',
+      '补了两条端到端（草稿+发送、联系人搜索），逐条退回旧写法验过：报「还没选字，草稿不该存拼音」「拼字期间点发送，不该发出一条 nihao」「拼字期间名单不该按拼音筛掉」。界面本身没有改动',
+    ]),
     WispReleaseEntry(version: '2.5.24', changes: <String>[
       '拼音还没选字的时候，搜索框不再拿「baobiao」这种半截去筛。之前每敲一个字母都当成换了一个新词：会话列表一路闪「没有匹配的会话」，会话内搜索的命中数跟着乱跳，用户还在挑字就已经被告诉「没找到」',
       '两处搜索（列表、会话内）都改成只认已上屏的那部分，选字那一刻才真的换词。判定收在一处：摘掉输入法圈出来的正在拼的那一段，拼字期间搜索词就不变',

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/wisp_icons.dart';
+import '../../core/ime_text.dart';
 import '../../core/utils/contact_index.dart';
 import '../../core/utils/format.dart';
 import '../../models/contact.dart';
@@ -269,8 +270,11 @@ class _ContactsPageState extends State<ContactsPage> {
             child: TextField(
               controller: _search,
               onChanged: (String value) {
+                // 拼音还在拼的时候不要拿半截去筛：联系人列表会一路闪空。
+                final String committed = committedText(_search.value);
+                if (committed.trim() == _query) return;
                 setState(() {
-                  _query = value.trim();
+                  _query = committed.trim();
                   _selectedId = null;
                 });
               },

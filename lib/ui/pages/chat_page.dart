@@ -341,7 +341,7 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _send() async {
     final AppState? state = _state;
     if (state == null || _sending) return;
-    final String text = _input.text;
+    final String text = committedText(_input.value);
     if (text.trim().isEmpty) return;
     final WispDevice? device = _device(state);
     if (device == null) {
@@ -1911,7 +1911,12 @@ _settleAfterSend();
                           onChanged: (String value) {
                             setState(() {});
                             // 每次按键都交给状态层，落盘由它防抖 500ms。
-                            _state?.setMessageDraft(widget.peerKey, value);
+                            // 存的是"已上屏"的部分：拼音还没选字就关掉应用，
+                            // 草稿里不该留下一串 `baobiao`。
+                            _state?.setMessageDraft(
+                              widget.peerKey,
+                              committedText(_input.value),
+                            );
                           },
                           style: TextStyle(
                             fontSize: 14,

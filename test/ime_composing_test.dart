@@ -8,7 +8,9 @@ import 'package:wisp/core/ime_text.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
 import 'package:wisp/state/app_state.dart';
+import 'package:wisp/services/contact_book.dart';
 import 'package:wisp/ui/pages/chat_page.dart';
+import 'package:wisp/ui/pages/contacts_page.dart';
 import 'package:wisp/ui/pages/messages_page.dart';
 
 /// 输入法还在拼（拼音没上屏）时，不能拿那半截拼音去当搜索词。
@@ -161,6 +163,126 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('命中 1 条'), findsOneWidget, reason: '上屏后才真的筛');
     expect(find.text('无关内容一'), findsNothing);
+  });
+
+  testWidgets('草稿与发送都不收录没上屏的拼音', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(700, 500);
+    addTearDown(tester.view.reset);
+
+    final AppState state = AppState();
+    state.acceptDeviceForTest(_device());
+    state.seedConversationForTest(_chatConversation());
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: WispTheme.light(),
+          home: const ChatPage(peerKey: _peerKey),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final Finder composer = find.descendant(
+      of: find.byKey(const ValueKey<String>('composer')),
+      matching: find.byType(TextField),
+    );
+    expect(composer, findsOneWidget);
+    await tester.tap(composer);
+    await tester.pumpAndSettle();
+
+    // 拼音打了一半：草稿里不该出现 `nihao`。
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+      text: 'nihao',
+      selection: TextSelection.collapsed(offset: 5),
+      composing: TextRange(start: 0, end: 5),
+    ));
+    await tester.pumpAndSettle();
+    expect(state.draftOf(_peerKey), isEmpty,
+        reason: '还没选字，草稿不该存拼音');
+
+    // 这时点发送：不该把 `nihao` 发出去。
+    final int before = state.conversationOf(_peerKey)!.messages.length;
+    await tester.tap(find.byKey(const ValueKey<String>('send-button')));
+    await tester.pumpAndSettle();
+    expect(state.conversationOf(_peerKey)!.messages.length, before,
+        reason: '拼字期间点发送，不该发出一条 `nihao`');
+
+    // 上屏之后草稿才跟着变。
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '你好',
+        selection: TextSelection.collapsed(offset: 2),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(state.draftOf(_peerKey), '你好');
+    // 草稿落盘是防抖 500ms，收尾把定时器放掉，别留给下一轮。
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('联系人搜索：拼字期间名单不动，上屏后才筛', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(700, 600);
+    addTearDown(tester.view.reset);
+
+    final AppState state = AppState();
+    ContactBook.upsert(
+      state.contacts,
+      WispDevice(
+        alias: '小明 的 iPhone',
+        ip: '192.168.1.41',
+        fingerprint: 'c' * 32,
+        kind: DeviceKind.mobile,
+      ),
+      now: DateTime(2026, 3, 4, 9),
+    );
+    ContactBook.upsert(
+      state.contacts,
+      WispDevice(
+        alias: '客厅的 Mac mini',
+        ip: '192.168.1.42',
+        fingerprint: 'd' * 32,
+        kind: DeviceKind.desktop,
+      ),
+      now: DateTime(2026, 3, 4, 9),
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: WispTheme.light(),
+          home: const Scaffold(body: ContactsPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('小明 的 iPhone'), findsOneWidget);
+    expect(find.text('客厅的 Mac mini'), findsOneWidget);
+
+    await tester.tap(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+      text: 'xiaoming',
+      selection: TextSelection.collapsed(offset: 8),
+      composing: TextRange(start: 0, end: 8),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('客厅的 Mac mini'), findsOneWidget,
+        reason: '拼字期间名单不该按拼音筛掉');
+
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '小明',
+        selection: TextSelection.collapsed(offset: 2),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('小明 的 iPhone'), findsOneWidget);
+    expect(find.text('客厅的 Mac mini'), findsNothing, reason: '上屏后才筛');
   });
 }
 

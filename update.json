@@ -1,11 +1,11 @@
 {
-  "version": "2.5.24",
-  "notes": "拼音还没选字的时候，搜索框不再拿「baobiao」这种半截去筛：之前每敲一个字母都当成换了新词，列表一路闪「没有匹配的会话」、会话内搜索的命中数跟着乱跳。现在只认已上屏的部分，选字那一刻才真的换词。补了 6 条用例，退回旧写法两条端到端当场变红。界面本身没有改动。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.24/wisp-windows-x64-2.5.24-setup.exe",
+  "version": "2.5.25",
+  "notes": "拼音没上屏时的余波清完：聊天输入框不再把「nihao」存成草稿、按 Ctrl+Enter 也不会把它发出去，联系人搜索同样只认已上屏的字。三处和上一版的搜索共用同一个判定。补了两条端到端并逐条退回旧写法验证会红。界面本身没有改动。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-windows-x64-2.5.25-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.24/wisp-windows-x64-2.5.24-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.24/wisp-macos-2.5.24.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.24/wisp-linux-x64-2.5.24.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.24/wisp-android-2.5.24.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-windows-x64-2.5.25-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-macos-2.5.25.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-linux-x64-2.5.25.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-android-2.5.25.apk"
   }
 }
