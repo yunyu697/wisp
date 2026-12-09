@@ -9,10 +9,16 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.6';
+  static const String currentVersion = '2.5.7';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.7', changes: <String>[
+      '换搜索词后列表回到第一条：以前筛完条目变少，滚动位置还留在原处，看到的是「结果中间某一段」，还得自己滚回去。现在每次改词、清词、点历史词都归位到顶',
+      '整列可以只用键盘走：Tab 落到会话行后，↑↓ 上下换行、Enter 打开、Esc 把焦点送回搜索框；行的上下顺序就是列表顺序，不另记一份索引',
+      '搜索框里 Esc 分两级：有词先清词、焦点留在框里便于换词；词已空再按一次才退出搜索，不会一按就把整块收掉',
+      '搜索框回车直接进第一条结果：比以前少一步鼠标，搜索词照样带进会话，历史照记',
+    ]),
     WispReleaseEntry(version: '2.5.6', changes: <String>[
       '搜过的词不用重敲：点开搜索框、还没打字时，下面列出最近 5 个搜过的词，点一条直接搜；同一行右侧「清除」一次性清空。回车或点开某条命中才算「用上了」，边打字边记只会把「补」「补丁」「补丁记录」全塞进来',
       '命中太多时不再一次全铺：实测（debug 构建、1440 宽、双行气泡）每条命中约 0.8ms，600 条一次重建 472ms，敲一个字就卡半秒。现在最多铺最近 200 条（35ms 量级），最老那一端写清「只显示最近 200 条命中（共 N 条）」，计数栏照旧报真实总数',

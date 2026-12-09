@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
@@ -128,7 +129,14 @@ class _MessagesPageState extends State<MessagesPage> {
 
   /// 搜索框焦点：和聊天输入框同一套口径，焦点只压深底色、不画描边。
   final FocusNode _searchFocus = FocusNode();
+
+  /// 结果列表自己的滚动位置。搜索框每改一个字都要把它拉回顶部：
+  /// 换了词却停在上一轮的滚动位置上，用户看到的是"结果中间某一段"。
+  final ScrollController _listScroll = ScrollController();
   int _consumedOpenTick = -1;
+
+  /// 当前屏幕上按顺序排列的结果行（回车打开第一条用）。
+  List<Conversation> _visibleRows = <Conversation>[];
 
   @override
   void initState() {
@@ -144,12 +152,47 @@ class _MessagesPageState extends State<MessagesPage> {
   void dispose() {
     _search.dispose();
     _searchFocus.dispose();
+    _listScroll.dispose();
     super.dispose();
+  }
+
+  /// 换词：同时把列表拉回顶部。放在帧后跳，避免在 build 期间动滚动位置。
+  void _setQuery(String value) {
+    setState(() => _query = value);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_listScroll.hasClients) _listScroll.jumpTo(0);
+    });
   }
 
   void _clearSearch() {
     _search.clear();
-    setState(() => _query = '');
+    _setQuery('');
+  }
+
+  /// 搜索框里的按键：Esc 先清词、词已空则退出搜索。
+  ///
+  /// 两种"退出"刻意分开：清词之后大多还想换个词接着搜，
+  /// 所以焦点不跟着走；词本来就是空的，Esc 的意思才是"不搜了"。
+  KeyEventResult _onSearchFieldKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    if (_query.trim().isNotEmpty || _search.text.isNotEmpty) {
+      _clearSearch();
+    } else {
+      _searchFocus.unfocus();
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// 搜索框回车：记进「最近搜索」，并直接打开第一条结果。
+  void _submitSearch(AppState state) {
+    final String word = _query.trim();
+    if (word.isEmpty) return;
+    state.rememberSearch(word);
+    if (_visibleRows.isEmpty) return;
+    _openChat(state, _visibleRows.first, initialQuery: word);
   }
 
   /// 最近搜索：只在搜索框聚焦、还没敲字、且有历史时出现。
@@ -190,7 +233,7 @@ class _MessagesPageState extends State<MessagesPage> {
                 _search.text = word;
                 _search.selection =
                     TextSelection.collapsed(offset: word.length);
-                setState(() => _query = word);
+                _setQuery(word);
               },
               child: SizedBox(
                 height: 30,
@@ -418,6 +461,8 @@ class _MessagesPageState extends State<MessagesPage> {
     bool fullWidth = false,
   }) {
     final int total = kept.length + unkept.length + archived.length;
+    // 记住屏幕上这一批（显示顺序）：搜索框回车要能打开第一条。
+    _visibleRows = <Conversation>[...kept, ...unkept, ...archived];
     // 对照稿的会话行 36（紧凑档 32）：两行字 14+12 恰好压在 36 里，
     // 行距 16 由行与行之间的空隙给，不画分隔线。
     final double rowHeight = state.settings.rowHeight >= WispMetrics.row
@@ -499,59 +544,62 @@ class _MessagesPageState extends State<MessagesPage> {
                 // 稿 `Frame 2`：291×36、r12、填 #EEEEEE、无描边；
                 // 图标 10 在 +12/+13（#676767），占位文字 14 在 +38。
                 height: AntMetrics.listSearch,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: _searchFocus.hasFocus
-                        ? WispColors.sunken(context)
-                        : WispColors.field(context),
-                    borderRadius: BorderRadius.circular(AntMetrics.radius),
-                  ),
-                  child: Stack(
-                    children: <Widget>[
-                      const Positioned(
-                        left: 12,
-                        top: 13,
-                        child: Icon(
-                          WispIcons.magnifyingGlass,
-                          size: 10,
-                          color: Color(0xFF676767),
+                child: Focus(
+                  // 搜索框自己不处理 Esc，按键会冒到这一层。
+                  onKeyEvent: _onSearchFieldKey,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: _searchFocus.hasFocus
+                          ? WispColors.sunken(context)
+                          : WispColors.field(context),
+                      borderRadius: BorderRadius.circular(AntMetrics.radius),
+                    ),
+                    child: Stack(
+                      children: <Widget>[
+                        const Positioned(
+                          left: 12,
+                          top: 13,
+                          child: Icon(
+                            WispIcons.magnifyingGlass,
+                            size: 10,
+                            color: Color(0xFF676767),
+                          ),
                         ),
-                      ),
-                      Positioned.fill(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 38, right: 12),
-                          child: Center(
-                            child: TextField(
-                              controller: _search,
-                              focusNode: _searchFocus,
-                              onChanged: (String value) =>
-                                  setState(() => _query = value),
-                              // 回车才记进「最近搜索」：边敲边记会把
-                              // 「补」「补丁」「补丁记录」全塞进去。
-                              onSubmitted: state.rememberSearch,
-                              style: TextStyle(
-                                fontSize: 14,
-                                height: 17 / 14,
-                                color: WispColors.text(context),
-                              ),
-                              decoration: InputDecoration(
-                                isCollapsed: true,
-                                // 主题里 filled=true 会把这一格刷成白底，
-                                // 盖掉稿 `Frame 2` 的 #EEEEEE 圆角框；这里必须关掉。
-                                filled: false,
-                                border: InputBorder.none,
-                                hintText: '搜索会话、文件或内容',
-                                hintStyle: TextStyle(
+                        Positioned.fill(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 38, right: 12),
+                            child: Center(
+                              child: TextField(
+                                controller: _search,
+                                focusNode: _searchFocus,
+                                onChanged: _setQuery,
+                                // 回车 = 记进「最近搜索」并直接打开第一条结果：
+                                // 键盘用户不该还得放下手去点那一行。
+                                onSubmitted: (String _) => _submitSearch(state),
+                                style: TextStyle(
                                   fontSize: 14,
                                   height: 17 / 14,
-                                  color: WispColors.tertiaryText(context),
+                                  color: WispColors.text(context),
+                                ),
+                                decoration: InputDecoration(
+                                  isCollapsed: true,
+                                  // 主题里 filled=true 会把这一格刷成白底，
+                                  // 盖掉稿 `Frame 2` 的 #EEEEEE 圆角框；这里必须关掉。
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  hintText: '搜索会话、文件或内容',
+                                  hintStyle: TextStyle(
+                                    fontSize: 14,
+                                    height: 17 / 14,
+                                    color: WispColors.tertiaryText(context),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -596,6 +644,7 @@ class _MessagesPageState extends State<MessagesPage> {
                           ),
                         ))
                   : ListView(
+                      controller: _listScroll,
                       // 稿里列表是一条连续的流：`Frame 9` 直接从 y=142 起排，
                       // 没有任何分组标题。分组只体现在行的明暗上，不再插标题行。
                       padding: const EdgeInsets.only(bottom: 16),
@@ -647,9 +696,47 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
           onMenu: (Offset global) =>
               _rowMenu(context, state, conversation, global),
+          onKey: (FocusNode node, KeyEvent event) =>
+              _rowKey(node, event, () => _openChat(
+                    state,
+                    conversation,
+                    initialQuery: hit == null ? '' : _query.trim(),
+                  )),
         ),
       ),
     );
+  }
+
+  /// 行上的按键：↑/↓ 在结果间走、Enter 打开、Esc 回搜索框。
+  ///
+  /// 只用 `nextFocus/previousFocus`，不自造索引：行的上下顺序就是构建
+  /// 顺序（置顶 → 保留 → 未保留 → 已归档），焦点遍历链和眼睛看到的顺序
+  /// 一致，另存一份索引只会多一个不同步的地方。
+  KeyEventResult _rowKey(
+    FocusNode node,
+    KeyEvent event,
+    VoidCallback open,
+  ) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final LogicalKeyboardKey key = event.logicalKey;
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      open();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowDown) {
+      node.nextFocus();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp) {
+      node.previousFocus();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.escape) {
+      _searchFocus.requestFocus();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   /// 行与行之间留 16 的空档：对照稿的列表没有分隔线，行距本身就是分隔。
@@ -842,6 +929,7 @@ class ConversationRow extends StatefulWidget {
     required this.height,
     required this.onTap,
     required this.onMenu,
+    this.onKey,
     this.live,
     this.pinned = false,
     this.settled = false,
@@ -872,6 +960,9 @@ class ConversationRow extends StatefulWidget {
   final int hitCount;
   final VoidCallback onTap;
   final ValueChanged<Offset> onMenu;
+
+  /// 行上的键盘：↑/↓ 换行、Enter 打开、Esc 回搜索框。
+  final KeyEventResult Function(FocusNode node, KeyEvent event)? onKey;
 
   @override
   State<ConversationRow> createState() => _ConversationRowState();
@@ -911,6 +1002,7 @@ class _ConversationRowState extends State<ConversationRow> {
 
     final Widget row = Focus(
       focusNode: _focus,
+      onKeyEvent: widget.onKey,
       child: MouseRegion(
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
