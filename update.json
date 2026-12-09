@@ -1,11 +1,11 @@
 {
-  "version": "2.5.26",
-  "notes": "最近搜索可以只删一个词了：鼠标停在那一行右侧出 ×，点掉只去这一条，别的词留着。× 不常驻，只在指针停住或键盘落到那一行时露出来——五个词挂五个叉比它能省下的点击更碍眼。键盘也能删（Delete / Backspace），删完焦点回搜索框，Esc 只退一层。顺带修掉历史块只看搜索框焦点、Tab 一挪过去整块消失的问题。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-windows-x64-2.5.26-setup.exe",
+  "version": "2.5.27",
+  "notes": "那个 × 归像素门管了：悬停时右侧 22 宽必须真的有字形像素，方向也要对（浅色下比底暗、深色下比底亮）；没悬停时必须是纯底，指针移开要真的回到底色。词行补上回车与 Space 激活，行里的 InkWell 交出焦点，一行只留一个 Tab 落点。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-windows-x64-2.5.27-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-windows-x64-2.5.26-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-macos-2.5.26.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-linux-x64-2.5.26.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-android-2.5.26.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-windows-x64-2.5.27-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-macos-2.5.27.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-linux-x64-2.5.27.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-android-2.5.27.apk"
   }
 }

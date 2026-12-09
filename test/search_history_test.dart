@@ -240,7 +240,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 模拟 Tab 把焦点挪到第一行：块原本只看搜索框焦点，一挪就会整块消失。
-    Focus.of(tester.element(find.text('报表'))).requestFocus();
+    _historyFocus(tester, '报表').requestFocus();
     await tester.pumpAndSettle();
     expect(find.text('最近搜索'), findsOneWidget,
         reason: '焦点在词行上时历史块必须站得住，不然 Tab 过去目标当场没了');
@@ -256,7 +256,7 @@ void main() {
         isTrue, reason: '删完焦点该回搜索框，接着还能搜');
 
     // Esc 也从词行退回搜索框，不穿透到"清空查询词"那一级。
-    Focus.of(tester.element(find.text('照片'))).requestFocus();
+    _historyFocus(tester, '照片').requestFocus();
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
@@ -264,7 +264,43 @@ void main() {
         isTrue);
     expect(find.text('最近搜索'), findsOneWidget, reason: 'Esc 只退一层，不该把历史块也关掉');
   });
+
+  testWidgets('回车/Space 能用词行，和鼠标点一样', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(337, 420);
+    addTearDown(tester.view.reset);
+
+    final AppState state = _stateWithWords();
+
+    await tester.pumpWidget(_harness(state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+
+    _historyFocus(tester, '报表').requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(find.text('没有匹配的会话'), findsOneWidget,
+        reason: '按回车要真的拿这个词去搜，不是只有鼠标点才算数');
+    expect(find.text('最近搜索'), findsNothing, reason: '有查询词后历史块收起');
+    expect(state.searchHistory, contains('报表'), reason: '用词不等于删词');
+  });
 }
+
+/// 取某个历史词行自己的焦点节点。
+///
+/// 不用 `Focus.of(...)`：那会拿到行外面的一个不可聚焦祖先（canRequestFocus=false），
+/// 请求过去等于没动，用例会误报成"× 没出现"。
+FocusNode _historyFocus(WidgetTester tester, String word) => tester
+    .widget<Focus>(find
+        .descendant(
+          of: find.byKey(ValueKey<String>('history-word-$word')),
+          matching: find.byType(Focus),
+        )
+        .first)
+    .focusNode!;
 
 AppState _stateWithWords() {
   final AppState state = AppState();

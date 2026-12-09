@@ -1397,11 +1397,26 @@ class _RecentWordState extends State<_RecentWord> {
   bool _hover = false;
   bool _focused = false;
 
+  /// 自己持节点：一行对外只该有一个 Tab 落点，也要能被外部点名（测试与 Esc 归位）。
+  final FocusNode _node = FocusNode(debugLabel: 'history-word');
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final LogicalKeyboardKey key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape) {
       widget.onEscape();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter ||
+        key == LogicalKeyboardKey.space) {
+      widget.onTap();
       return KeyEventResult.handled;
     }
     if (key != LogicalKeyboardKey.delete && key != LogicalKeyboardKey.backspace) {
@@ -1415,6 +1430,8 @@ class _RecentWordState extends State<_RecentWord> {
   Widget build(BuildContext context) {
     final bool showRemove = _hover || _focused;
     return Focus(
+      focusNode: _node,
+      debugLabel: 'history-word',
       onFocusChange: (bool value) {
         if (value != _focused) setState(() => _focused = value);
         widget.onFocusChange(value);
@@ -1429,6 +1446,9 @@ class _RecentWordState extends State<_RecentWord> {
         },
         child: InkWell(
           borderRadius: BorderRadius.circular(4),
+          // 键盘焦点由外层 Focus 持着（Delete/Esc/Enter 都在那里判），
+          // InkWell 自己也争焦点的话，一行会变成两个 Tab 落点、第一次进去还没反馈。
+          canRequestFocus: false,
           onTap: widget.onTap,
           child: SizedBox(
             height: 30,
@@ -1469,6 +1489,7 @@ class _RecentWordState extends State<_RecentWord> {
         child: InkWell(
           key: ValueKey<String>('history-remove-${widget.word}'),
           borderRadius: BorderRadius.circular(4),
+          canRequestFocus: false,
           onTap: widget.onRemove,
           child: SizedBox(
             width: 22,

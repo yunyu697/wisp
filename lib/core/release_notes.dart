@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.26';
+  static const String currentVersion = '2.5.27';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.27', changes: <String>[
+      '那个 × 现在归像素门管了：悬停时右侧 22 宽里必须真的有字形像素，而且方向要对——浅色下比底暗、深色下比底亮。这拦的是"图标颜色写成了和底同色"这种参数正确、屏幕上什么也没有的实现',
+      '另外两条也钉住了：没悬停时那一块必须是纯底（× 不许常驻），指针移开要真的靠回纯底而不是留个淡影子。取 3× 渲染，1:1 下 12px 的叉号笔画只有一格，抗锯齿一糊就量不出方向',
+      '词行补上回车和 Space 激活，和鼠标点等价；同时让行里的 InkWell 交出焦点，一行只留一个 Tab 落点——之前按一次 Tab 焦点落到同一行的另一个控件上，位置没动、看不出任何反馈，像是"Tab 键坏了"',
+    ]),
     WispReleaseEntry(version: '2.5.26', changes: <String>[
       '最近搜索可以只删一个词了：鼠标停在那一行右侧出 ×，点了只去掉这一条，别的词原样留着。之前只有一个「清除」，删错一个词就得把整块历史抹掉重敲',
       '× 不做常驻。五个词就是五个图标，这一栏本来只是让你少打几个字，变成一排叉号比它能省下的点击更碍眼；只在指针停住、或键盘落到那一行时露出来',
