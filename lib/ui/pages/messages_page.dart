@@ -133,6 +133,12 @@ class _MessagesPageState extends State<MessagesPage> {
   /// 搜索框焦点：和聊天输入框同一套口径，焦点只压深底色、不画描边。
   final FocusNode _searchFocus = FocusNode(debugLabel: 'list-search');
 
+  /// 最近搜索里某一行拿到了键盘焦点。
+  ///
+  /// 历史块原本只看 `_searchFocus.hasFocus`：焦点一落到词行上，块就消失，
+  /// 键盘用户按 Tab 过去的那一刻目标当场蒸发。所以要单独记一笔。
+  bool _historyWordFocused = false;
+
   /// 结果列表自己的滚动位置。搜索框每改一个字都要把它拉回顶部：
   /// 换了词却停在上一轮的滚动位置上，用户看到的是"结果中间某一段"。
   final ScrollController _listScroll = ScrollController();
@@ -282,30 +288,27 @@ class _MessagesPageState extends State<MessagesPage> {
             ],
           ),
           for (final String word in words)
-            InkWell(
-              borderRadius: BorderRadius.circular(4),
+            _RecentWord(
+              key: ValueKey<String>('history-word-$word'),
+              word: word,
               onTap: () {
                 _search.text = word;
                 _search.selection =
                     TextSelection.collapsed(offset: word.length);
                 _setQuery(word);
               },
-              child: SizedBox(
-                height: 30,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    word,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 18 / 13,
-                      color: WispColors.secondaryText(context),
-                    ),
-                  ),
-                ),
-              ),
+              // 删完把焦点还给搜索框：块要靠这里有焦点才站得住，
+              // 而且刚删完通常还想接着搜下一个词。
+              onRemove: () {
+                state.removeSearch(word);
+                _searchFocus.requestFocus();
+              },
+              onEscape: _searchFocus.requestFocus,
+              onFocusChange: (bool value) {
+                if (value != _historyWordFocused) {
+                  setState(() => _historyWordFocused = value);
+                }
+              },
             ),
         ],
       ),
@@ -675,7 +678,7 @@ class _MessagesPageState extends State<MessagesPage> {
               ),
             ),
             const SizedBox(height: AntMetrics.listSearchToSort),
-            if (_searchFocus.hasFocus &&
+            if ((_searchFocus.hasFocus || _historyWordFocused) &&
                 _query.trim().isEmpty &&
                 state.searchHistory.isNotEmpty) ...<Widget>[
               const SizedBox(height: 10),
@@ -1359,6 +1362,125 @@ class _UnreadDot extends StatelessWidget {
           fontSize: 10,
           height: 1,
           fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+/// 「最近搜索」里的一行。
+///
+/// 平时就是一行字，鼠标停上来或者键盘落上来才露出右侧的 ×：
+/// 常驻的 × 会把这一栏变成一排图标，视觉噪音比它能省下的点击更贵。
+/// 键盘也能删（Delete / Backspace），否则这条只有鼠标用户用得上。
+class _RecentWord extends StatefulWidget {
+  const _RecentWord({
+    super.key,
+    required this.word,
+    required this.onTap,
+    required this.onRemove,
+    required this.onEscape,
+    required this.onFocusChange,
+  });
+
+  final String word;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+  final VoidCallback onEscape;
+  final ValueChanged<bool> onFocusChange;
+
+  @override
+  State<_RecentWord> createState() => _RecentWordState();
+}
+
+class _RecentWordState extends State<_RecentWord> {
+  bool _hover = false;
+  bool _focused = false;
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final LogicalKeyboardKey key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape) {
+      widget.onEscape();
+      return KeyEventResult.handled;
+    }
+    if (key != LogicalKeyboardKey.delete && key != LogicalKeyboardKey.backspace) {
+      return KeyEventResult.ignored;
+    }
+    widget.onRemove();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool showRemove = _hover || _focused;
+    return Focus(
+      onFocusChange: (bool value) {
+        if (value != _focused) setState(() => _focused = value);
+        widget.onFocusChange(value);
+      },
+      onKeyEvent: _onKey,
+      child: MouseRegion(
+        onEnter: (_) {
+          if (!_hover) setState(() => _hover = true);
+        },
+        onExit: (_) {
+          if (_hover) setState(() => _hover = false);
+        },
+        child: InkWell(
+          borderRadius: BorderRadius.circular(4),
+          onTap: widget.onTap,
+          child: SizedBox(
+            height: 30,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      widget.word,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 18 / 13,
+                        color: WispColors.secondaryText(context),
+                      ),
+                    ),
+                  ),
+                ),
+                if (showRemove)
+                  _removeButton(context),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _removeButton(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '删除「${widget.word}」',
+      child: Tooltip(
+        message: '删除这条搜索',
+        waitDuration: const Duration(milliseconds: 600),
+        child: InkWell(
+          key: ValueKey<String>('history-remove-${widget.word}'),
+          borderRadius: BorderRadius.circular(4),
+          onTap: widget.onRemove,
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: Center(
+              child: Icon(
+                WispIcons.close,
+                size: 12,
+                color: WispColors.tertiaryText(context),
+              ),
+            ),
+          ),
         ),
       ),
     );

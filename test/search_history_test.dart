@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,6 +51,34 @@ void main() {
       state.rememberSearch('照片');
       state.clearSearchHistory();
       expect(state.searchHistory, isEmpty);
+    });
+
+    test('删一条只动那一条，其余顺序不变', () {
+      final AppState state = AppState();
+      state.rememberSearch('报表');
+      state.rememberSearch('照片');
+      state.rememberSearch('明天');
+      expect(state.searchHistory, <String>['明天', '照片', '报表']);
+
+      state.removeSearch('照片');
+      expect(state.searchHistory, <String>['明天', '报表'],
+          reason: '只删指定的那一条，别把整块历史带走');
+
+      state.removeSearch('不存在的词');
+      expect(state.searchHistory, <String>['明天', '报表'], reason: '删不存在的词不该有副作用');
+
+      state.removeSearch('   ');
+      expect(state.searchHistory, <String>['明天', '报表'], reason: '空白词不算一次删除');
+    });
+
+    test('删一条后落盘，读回来还是删过的样子', () async {
+      final AppState state = AppState();
+      state.rememberSearch('报表');
+      state.rememberSearch('照片');
+      state.removeSearch('报表');
+      // 落盘是 fire-and-forget，等一轮事件循环再读。
+      await Future<void>.delayed(Duration.zero);
+      expect(await SearchHistoryService().load(), <String>['照片']);
     });
   });
 
@@ -156,7 +186,103 @@ void main() {
     expect(state.searchHistory, <String>['明天', '报表'],
         reason: '两个会话共用同一个词表，不按会话分家');
   });
+
+  testWidgets('悬停才露 ×，点 × 只删那一条，不去搜', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(337, 420);
+    addTearDown(tester.view.reset);
+
+    final AppState state = _stateWithWords();
+
+    await tester.pumpWidget(_harness(state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+    expect(find.text('最近搜索'), findsOneWidget);
+
+    expect(find.byKey(const ValueKey<String>('history-remove-照片')), findsNothing,
+        reason: '指针没进来就不该常驻一排 ×，那会把这一栏变成图标墙');
+
+    final TestGesture mouse =
+        await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    await mouse.moveTo(tester.getCenter(find.text('照片')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('history-remove-照片')), findsOneWidget,
+        reason: '停在那一行才露 ×');
+    expect(find.byKey(const ValueKey<String>('history-remove-报表')), findsNothing,
+        reason: '没停的行不该跟着露');
+
+    await tester.tap(find.byKey(const ValueKey<String>('history-remove-照片')));
+    await tester.pumpAndSettle();
+
+    expect(state.searchHistory, <String>['明天', '报表'],
+        reason: '点 × 只该删这一条，别像「清除」一样把历史全抹了');
+    expect(find.text('照片'), findsNothing);
+    expect(find.text('明天'), findsOneWidget, reason: '别的词还在');
+    expect(find.text('最近搜索'), findsOneWidget,
+        reason: '点 × 不能顺手把这一行当成"用这个词去搜"');
+  });
+
+  testWidgets('键盘落到词行也能删，删完焦点回搜索框', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(337, 420);
+    addTearDown(tester.view.reset);
+
+    final AppState state = _stateWithWords();
+
+    await tester.pumpWidget(_harness(state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+
+    // 模拟 Tab 把焦点挪到第一行：块原本只看搜索框焦点，一挪就会整块消失。
+    Focus.of(tester.element(find.text('报表'))).requestFocus();
+    await tester.pumpAndSettle();
+    expect(find.text('最近搜索'), findsOneWidget,
+        reason: '焦点在词行上时历史块必须站得住，不然 Tab 过去目标当场没了');
+    expect(find.byKey(const ValueKey<String>('history-remove-报表')), findsOneWidget,
+        reason: '键盘落上来也要有可删的入口');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pumpAndSettle();
+
+    expect(state.searchHistory, <String>['明天', '照片'], reason: 'Delete 删掉聚焦的那一条');
+    expect(find.text('报表'), findsNothing);
+    expect(tester.widget<EditableText>(find.byType(EditableText).first).focusNode.hasFocus,
+        isTrue, reason: '删完焦点该回搜索框，接着还能搜');
+
+    // Esc 也从词行退回搜索框，不穿透到"清空查询词"那一级。
+    Focus.of(tester.element(find.text('照片'))).requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(find.byType(EditableText).first).focusNode.hasFocus,
+        isTrue);
+    expect(find.text('最近搜索'), findsOneWidget, reason: 'Esc 只退一层，不该把历史块也关掉');
+  });
 }
+
+AppState _stateWithWords() {
+  final AppState state = AppState();
+  state.acceptDeviceForTest(_device());
+  state.seedConversationForTest(_conversation());
+  state.rememberSearch('报表');
+  state.rememberSearch('照片');
+  state.rememberSearch('明天');
+  return state;
+}
+
+Widget _harness(AppState state) => ChangeNotifierProvider<AppState>.value(
+      value: state,
+      child: MaterialApp(
+        theme: WispTheme.light(),
+        home: const Scaffold(body: MessagesPage()),
+      ),
+    );
 
 WispDevice _device() => WispDevice(
       alias: 'Tyler 的 iPhone',

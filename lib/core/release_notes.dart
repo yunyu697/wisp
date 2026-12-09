@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.25';
+  static const String currentVersion = '2.5.26';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.26', changes: <String>[
+      '最近搜索可以只删一个词了：鼠标停在那一行右侧出 ×，点了只去掉这一条，别的词原样留着。之前只有一个「清除」，删错一个词就得把整块历史抹掉重敲',
+      '× 不做常驻。五个词就是五个图标，这一栏本来只是让你少打几个字，变成一排叉号比它能省下的点击更碍眼；只在指针停住、或键盘落到那一行时露出来',
+      '键盘也能删：焦点走到词行按 Delete 或 Backspace 删掉这一条，删完焦点回搜索框，接着搜下一个；Esc 从词行退回搜索框，只退一层。顺带修掉一个连带问题——历史块原来只看搜索框有没有焦点，Tab 一挪过去整块就消失，键盘用户的目标当场蒸发',
+    ]),
     WispReleaseEntry(version: '2.5.25', changes: <String>[
       '拼音没上屏时的余波清完：聊天输入框不再把「nihao」存成草稿，按 Ctrl+Enter 也不会把它发出去；联系人搜索同样只认已上屏的字，不再一边打拼音一边把名单筛空',
       '三处和上一版的搜索共用同一个判定——只取输入法已上屏的部分。发送这条最要紧：手快在选字之前按了发送组合键，原来真的会把一串拼音发给对方',

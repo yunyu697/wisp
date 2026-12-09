@@ -114,6 +114,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 删掉一条最近搜索，其余不动。
+  ///
+  /// 做这一条是因为只有一个「清除」时，删错一个词得把整块历史抹掉重敲——
+  /// 用户真正想做的往往只是"这条别再出现了"。
+  void removeSearch(String query) {
+    final String word = query.trim();
+    if (word.isEmpty) return;
+    final int existing =
+        searchHistory.indexWhere((String w) => w.toLowerCase() == word.toLowerCase());
+    if (existing < 0) return;
+    searchHistory.removeAt(existing);
+    unawaited(_searchHistory.save(searchHistory));
+    notifyListeners();
+  }
+
   /// 清空最近搜索。
   void clearSearchHistory() {
     if (searchHistory.isEmpty) return;

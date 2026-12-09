@@ -1,11 +1,11 @@
 {
-  "version": "2.5.25",
-  "notes": "拼音没上屏时的余波清完：聊天输入框不再把「nihao」存成草稿、按 Ctrl+Enter 也不会把它发出去，联系人搜索同样只认已上屏的字。三处和上一版的搜索共用同一个判定。补了两条端到端并逐条退回旧写法验证会红。界面本身没有改动。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-windows-x64-2.5.25-setup.exe",
+  "version": "2.5.26",
+  "notes": "最近搜索可以只删一个词了：鼠标停在那一行右侧出 ×，点掉只去这一条，别的词留着。× 不常驻，只在指针停住或键盘落到那一行时露出来——五个词挂五个叉比它能省下的点击更碍眼。键盘也能删（Delete / Backspace），删完焦点回搜索框，Esc 只退一层。顺带修掉历史块只看搜索框焦点、Tab 一挪过去整块消失的问题。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-windows-x64-2.5.26-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-windows-x64-2.5.25-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-macos-2.5.25.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-linux-x64-2.5.25.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.25/wisp-android-2.5.25.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-windows-x64-2.5.26-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-macos-2.5.26.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-linux-x64-2.5.26.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.26/wisp-android-2.5.26.apk"
   }
 }
