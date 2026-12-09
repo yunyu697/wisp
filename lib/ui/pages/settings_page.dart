@@ -1178,6 +1178,36 @@ void _showKeyboardWalkthrough(BuildContext context, AppState state) {
                     style: Theme.of(sheetContext).textTheme.bodySmall,
                   ),
                 ),
+                // 走查守的是"人看着有没有反馈"，结论只存在这个人脑子里。
+                // 给一个复制按钮，把版本号和没过的条目拼成一段纯文本带出去，
+                // 反馈才有对得上号的形式，而不是"感觉还行"。
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                    child: TextButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(
+                          text: walkthroughReport(
+                            mask,
+                            WispReleaseNotes.currentVersion,
+                          ),
+                        ));
+                        ScaffoldMessenger.of(sheetContext)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(const SnackBar(
+                            content: Text('走查结果已复制'),
+                          ));
+                      },
+                      icon: const Icon(WispIcons.copy, size: 14),
+                      label: const Text('复制结果'),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                    ),
+                  ),
+                ),
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,

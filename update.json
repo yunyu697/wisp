@@ -1,11 +1,11 @@
 {
-  "version": "2.5.19",
-  "notes": "「关于 · 键盘走查」正式包也能打开了——上一版把它关在调试构建里，可真正做验收的人拿的是正式包。清单每条前面多了一个圈，点一下记「过」，再点取消；进度存在设置里，关掉弹层、重启应用都还在。设置行显示的是进度（「3 / 11」）而不是固定条数，11 条全过完会提示清单会随改版变化、建议回来重过。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-windows-x64-2.5.19-setup.exe",
+  "version": "2.5.20",
+  "notes": "会话内搜索框点进去现在真的有底色了——上一版给它挂了聚焦底色，可那层底色被输入框自己的主题白底整个盖住，属性上设了色、屏幕上一点没变。这版把白底关掉，底色才露出来。能这么说是因为量到了：新加的用例直接从渲染结果里取像素，三个输入框的聚焦反馈都量了一遍（浅色 −10 / −10 / −15，深色 +10 / +10 / +11）。「键盘走查」弹层右上多了「复制结果」，一键把版本号、进度和没过的每一条拼成纯文本，粘出来就能对号。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.20/wisp-windows-x64-2.5.20-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-windows-x64-2.5.19-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-macos-2.5.19.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-linux-x64-2.5.19.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-android-2.5.19.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.20/wisp-windows-x64-2.5.20-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.20/wisp-macos-2.5.20.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.20/wisp-linux-x64-2.5.20.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.20/wisp-android-2.5.20.apk"
   }
 }

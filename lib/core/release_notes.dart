@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.19';
+  static const String currentVersion = '2.5.20';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.20', changes: <String>[
+      '会话内搜索框点进去现在真的有底色了。上一版给它挂了聚焦底色，可那层底色被输入框自己的主题白底整个盖住——属性上「设了色」，屏幕上一点没变，用例还是绿的。这版把白底关掉，底色才露出来',
+      '这版能这么说，是因为量到了：新加的用例直接从渲染结果里取像素，不看控件参数。原来三个输入框的聚焦反馈被量了一遍——列表搜索框每通道 −10，聊天输入框 −10，会话内搜索框 −15，深色下分别 +10、+10、+11',
+      '「键盘走查」弹层右上多了「复制结果」：一键把版本号、过了几条、没过的每一条（连「该看到什么」一起）拼成纯文本，粘出来就能对号，不用再描述「第几条那个圈」',
+    ]),
     WispReleaseEntry(version: '2.5.19', changes: <String>[
       '「关于 · 键盘走查」正式包也能打开了。上一版把它关在调试构建里，可真正做验收的人拿的是正式包——等于谁都打不开',
       '每条前面多了一个圈：点一下记「过」，再点取消。进度存在设置里，关掉弹层、重启应用都还在，不用每次从头看一遍',

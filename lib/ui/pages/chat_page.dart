@@ -903,6 +903,10 @@ _settleAfterSend();
             style: Theme.of(context).textTheme.bodyMedium,
             decoration: InputDecoration(
               isDense: true,
+              // 主题里 filled=true、fillColor=surface，会把输入区这块刷成
+              // 头栏同色——正好盖掉上面那层聚焦底色，用户聚焦了也看不见变化。
+              // 底色归外层 Container 管，这里必须关掉。
+              filled: false,
               border: InputBorder.none,
               hintText: '搜索这段对话',
               hintStyle: Theme.of(context).textTheme.bodySmall,

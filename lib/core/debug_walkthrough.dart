@@ -119,3 +119,44 @@ int walkthroughDoneCount(int mask) {
 /// 全过了没有。
 bool walkthroughAllDone(int mask) =>
     walkthroughDoneCount(mask) == wispKeyboardWalkthrough.length;
+
+// ---------------------------------------------------------------------------
+// 结果文本：走查做完了，得能把结论带出来。
+//
+// 这份清单守的全是"人看着有没有反馈"的事，机器的截图和用例都替不了。
+// 但走查的人（尤其不在同一台机器前）说不出"第几条、看到了什么"，反馈就
+// 只剩"感觉还行"，等于白走。所以给一个复制按钮，把版本号、过了几条、
+// 没过的是哪几条拼成一段纯文本，粘出来就能直接对上号。
+//
+// 只写没过的那几条，不列已过的：已过的没有待办信息，列出来只会把真正
+// 要看的三行淹掉。
+// ---------------------------------------------------------------------------
+
+/// 拼一段可直接粘贴的走查结论。[version] 用当前版本号，好让收到的人知道
+/// 这份结论是对着哪一版做的。
+String walkthroughReport(int mask, String version) {
+  final StringBuffer buffer = StringBuffer();
+  final int done = walkthroughDoneCount(mask);
+  final int total = wispKeyboardWalkthrough.length;
+  buffer.writeln('Wisp $version · 键盘走查 $done/$total');
+
+  final List<String> pending = <String>[];
+  int pendingCount = 0;
+  for (int i = 0; i < total; i++) {
+    if (walkthroughStepDone(mask, i)) continue;
+    final WispWalkthroughStep step = wispKeyboardWalkthrough[i];
+    pendingCount++;
+    pending.add('${i + 1}. ${step.area} · ${step.action}');
+    pending.add('   该看到：${step.expectation}');
+  }
+
+  if (pendingCount == 0) {
+    buffer.write('$total 条全过。');
+  } else {
+    buffer.writeln('没过的 $pendingCount 条：');
+    for (final String line in pending) {
+      buffer.writeln(line);
+    }
+  }
+  return buffer.toString().trimRight();
+}
