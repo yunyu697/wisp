@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.5';
+  static const String currentVersion = '2.5.6';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.6', changes: <String>[
+      '搜过的词不用重敲：点开搜索框、还没打字时，下面列出最近 5 个搜过的词，点一条直接搜；同一行右侧「清除」一次性清空。回车或点开某条命中才算「用上了」，边打字边记只会把「补」「补丁」「补丁记录」全塞进来',
+      '命中太多时不再一次全铺：实测（debug 构建、1440 宽、双行气泡）每条命中约 0.8ms，600 条一次重建 472ms，敲一个字就卡半秒。现在最多铺最近 200 条（35ms 量级），最老那一端写清「只显示最近 200 条命中（共 N 条）」，计数栏照旧报真实总数',
+      '「上一条 / 下一条」的分母跟着屏幕走：命中被截断时显示「第 2 / 200 条」，指的是正在翻的这一批，不是把更老的也算进来',
+    ]),
     WispReleaseEntry(version: '2.5.5', changes: <String>[
       '命中不止一条时，搜索栏多出「上一条 / 下一条」：第一次点不给方向，先落到最新的一条命中（搜一个词，多半是想看最近一次说到它），之后逐条往前翻；左边同步显示位置「第 2 / 3 条」，换词就归零重新数',
       '跳过去是真的滚过去、不是"差不多到附近"：搜索态的消息列表改成一次全铺开的滚动视图，屏外的命中也有真实位置，才能用 ensureVisible 精确对到那一条。上一版用懒列表时，没滚到的条目根本没被建出来，跳转只会静默失效',

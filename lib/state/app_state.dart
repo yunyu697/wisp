@@ -19,6 +19,7 @@ import '../services/desktop_service.dart';
 import '../services/contact_book.dart';
 import '../services/discovery_service.dart';
 import '../services/draft_service.dart';
+import '../services/search_history_service.dart';
 import '../services/drop_targets.dart';
 import '../services/history_service.dart';
 import '../services/launch_at_login.dart';
@@ -49,6 +50,7 @@ class AppState extends ChangeNotifier {
   final HistoryService _historyService = HistoryService();
   final MessageService _messageService = MessageService();
   final DraftService _draftService = DraftService();
+  final SearchHistoryService _searchHistory = SearchHistoryService();
   final ContactBook _contactBook = ContactBook();
 
   WispSettings settings = WispSettings.defaults();
@@ -88,6 +90,36 @@ class AppState extends ChangeNotifier {
   /// 会把磁盘打成筛子，而草稿又不需要毫秒级持久化。
   final Map<String, String> _messageDrafts = <String, String>{};
   Timer? _draftFlush;
+
+  /// 最近搜过的词（新的在前），只给列表页搜索框聚焦时用。
+  ///
+  /// 和草稿一样是"临时态"，但淘汰规则不同：草稿按最近写入淘汰，
+  /// 这里按"同一个词只留一条、新的挪到最前"（见 [rememberSearch]）。
+  final List<String> searchHistory = <String>[];
+
+  /// 记一次搜索。同一个词（大小写、首尾空格都不敏感）只留一条，挪到最前。
+  void rememberSearch(String query) {
+    final String word = query.trim();
+    if (word.isEmpty) return;
+    final int existing = searchHistory
+        .indexWhere((String w) => w.toLowerCase() == word.toLowerCase());
+    if (existing == 0) return;
+    if (existing > 0) searchHistory.removeAt(existing);
+    searchHistory.insert(0, word);
+    if (searchHistory.length > SearchHistoryService.keepLimit) {
+      searchHistory.removeRange(SearchHistoryService.keepLimit, searchHistory.length);
+    }
+    unawaited(_searchHistory.save(searchHistory));
+    notifyListeners();
+  }
+
+  /// 清空最近搜索。
+  void clearSearchHistory() {
+    if (searchHistory.isEmpty) return;
+    searchHistory.clear();
+    unawaited(_searchHistory.save(searchHistory));
+    notifyListeners();
+  }
 
   /// 这个会话的草稿（没有就是空串）。
   String draftOf(String peerKey) => _messageDrafts[peerKey] ?? '';
@@ -225,6 +257,9 @@ class AppState extends ChangeNotifier {
     _messageDrafts
       ..clear()
       ..addAll(await _draftService.load());
+    searchHistory
+      ..clear()
+      ..addAll(await _searchHistory.load());
     // 2.2.9 及以前「一发现就入簿」，升级后这批从没往来过的设备不该再冒充联系人：
     // 有会话的补联系人，没会话的临时条目清掉。真实会话永不自动归档。
     final int reconciled = _reconcileContacts();

@@ -1,7 +1,7 @@
 name: wisp
 description: "Wisp — 只在近处发生的文件传递。局域网点对点互传，不经过任何服务器。"
 publish_to: "none"
-version: 2.5.5+60
+version: 2.5.6+61
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -78,4 +78,5 @@ dependency_overrides:
   # 直接崩（dart sdk bug），统一固定到仍用 ffi 的旧版绕开。
   path_provider_foundation: 2.4.1
   shared_preferences_foundation: 2.3.5
+
 

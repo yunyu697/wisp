@@ -728,10 +728,11 @@ class _ChatPageState extends State<ChatPage> {
   Widget _searchBar(BuildContext context, Conversation? conversation) {
     final List<ChatMessage> all = conversation?.messages ?? <ChatMessage>[];
     final String query = _search.text.trim();
-    final List<ChatMessage> hitList = _filter(all);
-    final int hits = hitList.length;
+    final List<ChatMessage> allHits = _filter(all);
+    final List<ChatMessage> hitList = _renderHits(allHits);
+    final int hits = allHits.length;
     // 少于两条命中就没有「上一条 / 下一条」可言，箭头不占位置。
-    final bool steppable = hits > 1;
+    final bool steppable = hitList.length > 1;
 
     return Row(
       children: <Widget>[
@@ -768,10 +769,11 @@ class _ChatPageState extends State<ChatPage> {
             padding: EdgeInsets.only(right: steppable ? 2 : 4),
             child: Text(
               // 没跳过时是「命中几条」；跳了之后变成位置「第 2 / 5 条」——
-              // 这时它才是序号，写法也就不再歧义。
+              // 这时它才是序号，写法也就不再歧义。命中太多被截断时，
+              // 序号的分母是"屏幕上这批"，总数仍由左侧文案说真话。
               _hitCursor < 0
                   ? (hits == all.length ? '全部命中' : '命中 $hits 条')
-                  : '第 ${_hitCursor + 1} / $hits 条',
+                  : '第 ${_hitCursor + 1} / ${hitList.length} 条',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -825,6 +827,21 @@ class _ChatPageState extends State<ChatPage> {
       }
       return false;
     }).toList();
+  }
+
+  /// 搜索态一次全建的上限。
+  ///
+  /// 搜索态为了让 `ensureVisible` 能跳到屏外那条命中，改成了真全建
+  /// （见 [_messageList]）。实测（debug JIT、1440×900、双行气泡）每条命中
+  /// 约 0.8ms：600 条一次性重建 472ms，敲一个字就卡半秒。200 条是 35ms
+  /// 量级，仍是"跟手"的范围，而真实会话里搜出 200 条以上命中极罕见。
+  static const int _hitRenderCap = 200;
+
+  /// 命中太多时只留最近的一批：越老的命中越不可能是在找的东西，
+  /// 而且用户从最新那条往上翻，正好覆盖最常走的方向。
+  List<ChatMessage> _renderHits(List<ChatMessage> hits) {
+    if (hits.length <= _hitRenderCap) return hits;
+    return hits.sublist(hits.length - _hitRenderCap);
   }
 
   /// 资料：全应用唯一入口。≥1200 由会话页常驻，这里在窄窗口用右侧
@@ -943,7 +960,8 @@ class _ChatPageState extends State<ChatPage> {
     WispDevice? device,
   ) {
     final List<ChatMessage> all = conversation?.messages ?? <ChatMessage>[];
-    final List<ChatMessage> messages = _filter(all);
+    final List<ChatMessage> allHits = _filter(all);
+    final List<ChatMessage> messages = _renderHits(allHits);
     if (messages.isEmpty && all.isNotEmpty) {
       return EmptyState(
         compact: true,
@@ -981,6 +999,21 @@ class _ChatPageState extends State<ChatPage> {
     final Widget list;
     if (searching) {
       final List<Widget> children = <Widget>[];
+      // 命中被截断时，在最老那一端（列表顶部）说清楚少的是哪一段，
+      // 免得用户以为往上翻到底就是全部。
+      if (allHits.length > messages.length) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Center(
+              child: Text(
+                '只显示最近 ${messages.length} 条命中（共 ${allHits.length} 条）',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ),
+        );
+      }
       for (int i = items.length - 1; i >= 0; i--) {
         children.add(_item(context, state, items, i, device, conversation));
       }

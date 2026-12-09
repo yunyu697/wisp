@@ -152,6 +152,68 @@ class _MessagesPageState extends State<MessagesPage> {
     setState(() => _query = '');
   }
 
+  /// 最近搜索：只在搜索框聚焦、还没敲字、且有历史时出现。
+  ///
+  /// 做成内联块而不是浮层：这一栏本来就窄（337），浮层要点外部才收、
+  /// 还要处理滚动裁切；内联只在"用户正准备搜"的那一下占位，风险最低。
+  Widget _searchHistoryBlock(BuildContext context, AppState state) {
+    final List<String> words = state.searchHistory.take(5).toList();
+    final TextStyle label = TextStyle(
+      fontSize: 12,
+      height: 16 / 12,
+      color: WispColors.tertiaryText(context),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(left: 21, right: 25),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text('最近搜索', style: label),
+              const Spacer(),
+              InkWell(
+                borderRadius: BorderRadius.circular(4),
+                onTap: state.clearSearchHistory,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text('清除', style: label),
+                ),
+              ),
+            ],
+          ),
+          for (final String word in words)
+            InkWell(
+              borderRadius: BorderRadius.circular(4),
+              onTap: () {
+                _search.text = word;
+                _search.selection =
+                    TextSelection.collapsed(offset: word.length);
+                setState(() => _query = word);
+              },
+              child: SizedBox(
+                height: 30,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    word,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 18 / 13,
+                      color: WispColors.secondaryText(context),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   /// 排序行（稿：`Sort by` 12px 65% 在 x=33、`Newest` 14px #2D9CDB 在 x=77）。
   /// 稿里它是静态的，这里做成可选的真控件——一个不能点的「Newest」就是假 UI。
   Widget _sortRow(BuildContext context) {
@@ -464,6 +526,9 @@ class _MessagesPageState extends State<MessagesPage> {
                               focusNode: _searchFocus,
                               onChanged: (String value) =>
                                   setState(() => _query = value),
+                              // 回车才记进「最近搜索」：边敲边记会把
+                              // 「补」「补丁」「补丁记录」全塞进去。
+                              onSubmitted: state.rememberSearch,
                               style: TextStyle(
                                 fontSize: 14,
                                 height: 17 / 14,
@@ -492,6 +557,13 @@ class _MessagesPageState extends State<MessagesPage> {
               ),
             ),
             const SizedBox(height: AntMetrics.listSearchToSort),
+            if (_searchFocus.hasFocus &&
+                _query.trim().isEmpty &&
+                state.searchHistory.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 10),
+              _searchHistoryBlock(context, state),
+              const SizedBox(height: 4),
+            ],
             _sortRow(context),
             const SizedBox(height: 18),
             Expanded(
@@ -636,6 +708,8 @@ class _MessagesPageState extends State<MessagesPage> {
     Conversation conversation, {
     String initialQuery = '',
   }) {
+    // 点搜索结果进会话 = 这个词真的用上了，记进「最近搜索」。
+    if (initialQuery.trim().isNotEmpty) state.rememberSearch(initialQuery);
     final WispDevice? device = state.deviceForConversation(conversation);
     state.openChat(
       device ??

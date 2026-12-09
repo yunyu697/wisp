@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/core/utils/format.dart';
@@ -59,6 +60,9 @@ void main() {
     // 阴影默认被关掉（会画成实心灰块），基准图要真实投影才能判断层次。
     debugDisableShadows = false;
     fontFamily = await loadTestFonts();
+    // 「最近搜索」和草稿都会往 SharedPreferences 里写；基准用例不落盘，
+    // 但没这行的话插件缺失会以 MissingPluginException 打断截图。
+    SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
   // 先于所有截图用例执行，把图标解码进共享 ImageCache；否则深色图标会截成空白。
@@ -733,6 +737,58 @@ void main() {
 
     await expectLater(find.byType(HomeShell),
         matchesGoldenFile('goldens/33-search-jump-1440.png'));
+  });
+
+  // 搜索框拿到焦点、还没敲字时才出现的「最近搜索」内联块。
+  shadowTest('golden: 最近搜索 1440', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final DateTime now = DateTime(2026, 3, 4, 9, 5);
+    Format.now = () => now;
+    addTearDown(() => Format.now = DateTime.now);
+
+    final AppState recent = AppState()
+      ..settings = const WispSettings(
+        alias: 'Tyler 的 MacBook',
+        fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
+        deviceKind: DeviceKind.desktop,
+      );
+    recent.acceptDeviceForTest(WispDevice(
+      alias: 'Tyler 的 iPhone',
+      ip: '192.168.1.31',
+      fingerprint: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      kind: DeviceKind.mobile,
+    ));
+    recent.seedConversationForTest(Conversation(
+      peerKey: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      peerAlias: 'Tyler 的 iPhone',
+      peerIp: '192.168.1.31',
+      messages: <ChatMessage>[
+        ChatMessage(
+          id: 'r1',
+          direction: MessageDirection.incoming,
+          text: '照片原图在移动硬盘里',
+          time: now.subtract(const Duration(minutes: 25)),
+        ),
+      ],
+    ));
+    recent.rememberSearch('照片');
+    recent.rememberSearch('补丁记录');
+    recent.rememberSearch('移动硬盘');
+
+    await tester.pumpWidget(host(const HomeShell(), stateOverride: recent));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(TextField).first);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('最近搜索'), findsOneWidget);
+    expect(find.text('补丁记录'), findsOneWidget);
+
+    await expectLater(find.byType(HomeShell),
+        matchesGoldenFile('goldens/34-recent-search-1440.png'));
   });
 
   // 本轮三条 P1 的真实渲染看门狗：资料右浮层 / 搜索无匹配 / 发送 560 弹层。

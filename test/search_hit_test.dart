@@ -212,6 +212,48 @@ void main() {
     expect(tester.getRect(bubble('第 22 条补丁')).top, greaterThan(400),
         reason: '越跳越往上，最新那条已经滚出视口');
   });
+
+  testWidgets('命中超过上限只铺最近一批，并在最老那端说明截断', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    final AppState state = AppState();
+    state.acceptDeviceForTest(_device());
+    state.seedConversationForTest(_bulkHits(400));
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: WispTheme.light(),
+          home: const Scaffold(body: MessagesPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '补丁');
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('398 条补丁'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('命中 300 条'), findsOneWidget, reason: '计数说真话');
+    expect(find.text('只显示最近 200 条命中（共 300 条）'), findsOneWidget);
+
+    Finder bubble(String text) =>
+        find.descendant(of: find.byType(ChatPage), matching: find.text(text));
+    expect(bubble('第 398 条补丁'), findsOneWidget, reason: '最新那条命中在');
+    expect(bubble('第 0 条补丁'), findsNothing, reason: '最老的命中被上限挡掉，省下构建成本');
+
+    await tester.tap(find.byTooltip('上一条命中'));
+    await tester.pumpAndSettle();
+    expect(find.text('第 200 / 200 条'), findsOneWidget, reason: '分母是屏幕上这批');
+
+    await tester.tap(find.byTooltip('上一条命中'));
+    await tester.pumpAndSettle();
+    expect(find.text('第 199 / 200 条'), findsOneWidget);
+  });
 }
 
 /// 用与实现同口径的规则算出期望摘录：命中词前留 6、后留 14，两端有内容才加省略号。
@@ -277,3 +319,23 @@ Conversation _manyHits() => Conversation(
           ),
       ],
     );
+
+/// 400 条里 300 条命中「补丁」（每 4 条歇一条，免得变成"全部命中"），
+/// 用来跨过渲染上限。
+Conversation _bulkHits(int count) => Conversation(
+      peerKey: _peerKey,
+      peerAlias: 'Tyler 的 iPhone',
+      peerIp: '192.168.1.31',
+      messages: <ChatMessage>[
+        for (int i = 0; i < count; i++)
+          ChatMessage(
+            id: 'b$i',
+            direction: i.isEven
+                ? MessageDirection.incoming
+                : MessageDirection.outgoing,
+            text: i % 4 == 3 ? '第 $i 条闲聊' : '第 $i 条补丁',
+            time: DateTime(2026, 3, 4, 9).add(Duration(minutes: i)),
+          ),
+      ],
+    );
+

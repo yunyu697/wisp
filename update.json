@@ -1,11 +1,11 @@
 {
-  "version": "2.5.5",
-  "notes": "命中不止一条时搜索栏多出「上一条 / 下一条」：第一次点先落到最新的一条命中，之后逐条往前翻，左边同步显示位置「第 2 / 3 条」，换词归零重新数；回车也能往更早的命中翻一条。跳转是真的滚过去：搜索态改为一次全铺开的滚动视图，屏外的命中也有真实位置，才能真正对到那一条（懒列表里没建出来的条目跳转只会静默失效）。命中不满一屏时气泡依旧贴底，和平时聊天同一个重力方向。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-windows-x64-2.5.5-setup.exe",
+  "version": "2.5.6",
+  "notes": "搜过的词不用重敲：点开搜索框、还没打字时，下面列出最近 5 个搜过的词，点一条直接搜，右侧「清除」一次性清空。命中太多时不再一次全铺：实测每条命中约 0.8ms，600 条一次重建 472ms，敲一个字就卡；现在最多铺最近 200 条（35ms 量级），最老那一端写清「只显示最近 200 条命中（共 N 条）」，计数栏照旧报真实总数，「上一条 / 下一条」的分母跟着屏幕走。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.6/wisp-windows-x64-2.5.6-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-windows-x64-2.5.5-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-macos-2.5.5.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-linux-x64-2.5.5.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-android-2.5.5.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.6/wisp-windows-x64-2.5.6-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.6/wisp-macos-2.5.6.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.6/wisp-linux-x64-2.5.6.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.6/wisp-android-2.5.6.apk"
   }
 }
