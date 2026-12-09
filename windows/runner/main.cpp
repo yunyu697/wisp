@@ -34,8 +34,16 @@ void ActivateExistingWindow() {
   if (existing == nullptr) {
     return;
   }
+  // 窗口"看不见"有三种，得分开处理：
+  //   · 最小化——IsIconic 为真，SW_RESTORE 才有效；
+  //   · 收进托盘——WM_CLOSE 时走的是 SW_HIDE，窗口还在，IsIconic 为假；
+  //   · 静默启动——窗口建好了但从没显示过，IsIconic 也为假。
+  // 只判 IsIconic 会漏掉后两种：SetForegroundWindow 对着一个不可见的窗口
+  // 什么也不会发生，第二个进程随即退出，用户看到的就是"点了图标没反应"。
   if (::IsIconic(existing)) {
     ::ShowWindow(existing, SW_RESTORE);
+  } else if (!::IsWindowVisible(existing)) {
+    ::ShowWindow(existing, SW_SHOWNORMAL);
   }
   ::SetForegroundWindow(existing);
 }

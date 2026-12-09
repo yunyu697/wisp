@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.17';
+  static const String currentVersion = '2.5.18';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.18', changes: <String>[
+      '修「点了图标没反应」：开着静默启动、或者把窗口收进托盘之后，再点一次图标本该把窗口叫回来，实际什么都不会发生。原因是这两种状态下窗口「存在但不可见」，而旧的唤回逻辑只处理了「最小化」',
+      '三种看不见的形态现在分开处理：最小化就还原，收进托盘或静默启动就重新显示，然后再置前。置前对着一个看不见的窗口是不会有效果的',
+      '这条是在真机上查到的：静默启动的机器上，窗口连一次都没显示过，外面看就是进程在跑、界面找不到',
+    ]),
     WispReleaseEntry(version: '2.5.17', changes: <String>[
       '调试构建里多了一个「关于 · 键盘走查」：11 条走查清单一次性列出来，每条只写三样——在哪儿、做什么、该看到什么。这些行为以前只有用例在守，用例能证明焦点落在哪个节点上，证明不了人看着有没有反馈',
       '清单写成可判的事实，不写"感觉顺不顺"：例如「搜索框底比未聚焦时深一档，不是变浅」「Esc 第一下只清词，第二下才收起搜索框」。走查完能一条条说清哪条过、哪条没过',
