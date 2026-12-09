@@ -12,6 +12,7 @@ import '../../core/design/app_colors.dart';
 import '../../core/design/t1_icons.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../core/design/wisp_tokens.dart';
+import '../../core/hotkeys.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/open_file.dart';
 import '../../core/utils/pickers.dart';
@@ -148,6 +149,10 @@ class _ChatPageState extends State<ChatPage> {
   /// 「搜一下、发现不是这句、退出来继续读」是最常见的动作，位置得还给人家。
   double? _readOffset;
 
+  /// 本页是否已把 `Ctrl/Cmd+F` 的落点登记给 [WispFind]。
+  /// 被壳 Offstage 藏起来时撤销登记，免得焦点被扔进看不见的搜索框。
+  bool _findRegistered = false;
+
   /// 在第 [delta] 条上移动命中：-1 往上（更早）、+1 往下（更晚）。
   ///
   /// 第一次点不给方向也给个落点：直接落到**最新的一条**命中——
@@ -211,6 +216,22 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Ctrl/Cmd+F 的落点：只有这页真的在屏上（没有被 Offstage 的壳藏起来）才登记。
+    // 藏起来的页还拿着这个落点，用户在设置页按 Ctrl+F 会把焦点扔进看不见的
+    // 搜索框，接着敲的字全进了搜索词。
+    final bool onScreen = TickerMode.valuesOf(context).enabled;
+    if (onScreen != _findRegistered) {
+      _findRegistered = onScreen;
+      if (onScreen) {
+        // 带 mounted 判断：登记表是静态的，万一某个 State 在 dispose 前
+        // 还没来得及撤销（热重载、异常路径），也不能对着已卸载的页 setState。
+        WispFind.register(this, () {
+          if (mounted) _startSearch();
+        }, priority: 20);
+      } else {
+        WispFind.unregister(this);
+      }
+    }
     final AppState state = context.read<AppState>();
     if (identical(state, _state)) return;
     _state = state;
@@ -274,6 +295,7 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    WispFind.unregister(this);
     // 离开就取消"正在看"，之后到达的消息重新计未读。
     _state?.leaveChat();
     _input.dispose();
@@ -810,7 +832,9 @@ _settleAfterSend();
     final bool mod = HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
     if (mod && key == LogicalKeyboardKey.keyF) {
-      _startSearch();
+      // 交给 [WispFind] 统一派发：应用根部那条路也会收到同一次按键，
+      // 靠 timeStamp 去重，这里直接调 _startSearch 会让它被叫两遍。
+      WispFind.send(event);
       return KeyEventResult.handled;
     }
     if (key != LogicalKeyboardKey.escape) return KeyEventResult.ignored;

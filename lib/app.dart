@@ -5,6 +5,7 @@ import 'core/design/app_colors.dart';
 import 'core/design/app_theme.dart';
 import 'state/app_state.dart';
 import 'ui/shell/home_shell.dart';
+import 'ui/widgets/find_hotkeys.dart';
 
 class WispApp extends StatelessWidget {
   const WispApp({super.key});
@@ -30,7 +31,10 @@ class WispApp extends StatelessWidget {
       // 就只看到一片白。ready 之前一律放行，就绪后再按窗口可见性收敛。
       builder: (BuildContext context, Widget? child) => TickerMode(
         enabled: !state.ready || state.mainWindowVisible,
-        child: child ?? const SizedBox.shrink(),
+        // Ctrl/Cmd+F 挂在这里收：焦点在不在那一页里都能进查找。
+        // 放 builder 里而不是各页自己身上，是因为"焦点掉到根 scope"这种
+        // 情况页面自己永远等不到按键——它得先有焦点才能收到。
+        child: FindHotkeyScope(child: child ?? const SizedBox.shrink()),
       ),
       // 这里刻意不用 AnimatedSwitcher：启动页 → 主界面若发生在其过渡期间
       // 且 ticker 恰好被静音（静默启动 / 托盘恢复的时序竞态），切换会永远

@@ -9,10 +9,16 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.11';
+  static const String currentVersion = '2.5.12';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.12', changes: <String>[
+      'Ctrl/Cmd+F 不再看运气：以前它只在焦点正好落在那一页里的时候才有反应，焦点一掉到页面外面（窄窗口一进来不抢输入框、关掉弹层之后、点了块没有焦点的空白处）就按了没动静。现在这个键在应用根部统一收，焦点在哪儿都进得去',
+      '会话列上也认这个键：以前只有在会话里按才有用，列表上按是死的。现在焦点落到顶上的搜索框，接着敲字就是搜会话',
+      '「搜这段对话」压过「搜会话」：三栏里两边同时在屏，Ctrl/Cmd+F 仍然指的是当前这段对话，口径和 2.5.10 一致',
+      '被切走的标签页不再抢这个键：会话页藏在后面的时候按 Ctrl/Cmd+F，光标不会被塞进一个看不见的搜索框',
+    ]),
     WispReleaseEntry(version: '2.5.11', changes: <String>[
       '搜完退出，回到你原来读到的那一段：以前在会话里搜一下、发现不是这句、点「取消」出来，人已经被扔到命中所在的位置，得自己再找回去。现在进搜索前的位置记着，退出来原位归位；原来就贴在最新一条的，退出来还是最新一条',
       '「取消」和 Esc 收成同一条路：都退出搜索、清词、把光标送回输入框，接着就能继续打字；以前只有 Esc 会还焦点，点「取消」后还得先点一下输入框',

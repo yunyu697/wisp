@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/design/app_colors.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../core/design/wisp_tokens.dart';
+import '../../core/hotkeys.dart';
 import '../../core/utils/format.dart';
 import '../../models/contact.dart';
 import '../../models/device.dart';
@@ -128,7 +129,7 @@ class _MessagesPageState extends State<MessagesPage> {
   final TextEditingController _search = TextEditingController();
 
   /// 搜索框焦点：和聊天输入框同一套口径，焦点只压深底色、不画描边。
-  final FocusNode _searchFocus = FocusNode();
+  final FocusNode _searchFocus = FocusNode(debugLabel: 'list-search');
 
   /// 结果列表自己的滚动位置。搜索框每改一个字都要把它拉回顶部：
   /// 换了词却停在上一轮的滚动位置上，用户看到的是"结果中间某一段"。
@@ -160,12 +161,40 @@ class _MessagesPageState extends State<MessagesPage> {
     _searchFocus.addListener(_onFocusChanged);
   }
 
+  /// 本页是否已把 `Ctrl/Cmd+F` 的落点登记给 [WispFind]。
+  bool _findRegistered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 只有真的在屏上才接这个快捷键：被壳 Offstage 的页还拿着落点的话，
+    // 用户在别的标签页按 Ctrl+F，焦点会被塞进看不见的列表搜索框。
+    final bool onScreen = TickerMode.valuesOf(context).enabled;
+    if (onScreen == _findRegistered) return;
+    _findRegistered = onScreen;
+    if (onScreen) {
+      WispFind.register(this, _focusListSearch, priority: 10);
+    } else {
+      WispFind.unregister(this);
+    }
+  }
+
+  /// 列表上的 `Ctrl/Cmd+F`：光标直接落到搜索框。
+  ///
+  /// 列表的搜索框一直摊在顶上，没有「展开/收起」这一步，所以这里只做一件事——
+  /// 把光标送进去，用户接着敲字就是搜索。
+  void _focusListSearch() {
+    if (!mounted) return;
+    _searchFocus.requestFocus();
+  }
+
   void _onFocusChanged() {
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    WispFind.unregister(this);
     _search.dispose();
     _searchFocus.dispose();
     _listScroll.dispose();

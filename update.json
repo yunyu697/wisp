@@ -1,11 +1,11 @@
 {
-  "version": "2.5.11",
-  "notes": "搜完退出，回到你原来读到的那一段：以前在会话里搜一下、发现不是这句、点「取消」出来，人已经被扔到命中所在的位置；现在进搜索前的位置记着，退出来原位归位。「取消」和 Esc 收成同一条路——都退出搜索、清词、把光标送回输入框。搜索态里发消息会自动退出搜索并回到最新，刚发出去的话通常不含搜索词，留在筛过的视图里看着像没发出去。搜索着的时候再按 Ctrl/Cmd+F 只是换个词重搜，不会把「进来时在哪」覆盖掉。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-windows-x64-2.5.11-setup.exe",
+  "version": "2.5.12",
+  "notes": "Ctrl/Cmd+F 不再看运气：以前它只在焦点正好落在那一页里的时候才有反应，焦点掉到页面外面（窄窗口一进来不抢输入框、关掉弹层之后、点了块没有焦点的空白处）就按了没动静。现在这个键在应用根部统一收，焦点在哪儿都进得去。会话列上也认这个键，焦点落到顶上的搜索框，接着敲字就是搜会话；三栏里两边同时在屏时，「搜这段对话」压过「搜会话」，口径和 2.5.10 一致。被切走的标签页不再抢这个键——会话页藏在后面时按 Ctrl/Cmd+F，光标不会被塞进一个看不见的搜索框。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.12/wisp-windows-x64-2.5.12-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-windows-x64-2.5.11-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-macos-2.5.11.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-linux-x64-2.5.11.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.11/wisp-android-2.5.11.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.12/wisp-windows-x64-2.5.12-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.12/wisp-macos-2.5.12.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.12/wisp-linux-x64-2.5.12.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.12/wisp-android-2.5.12.apk"
   }
 }
