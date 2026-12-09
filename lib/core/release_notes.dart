@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.22';
+  static const String currentVersion = '2.5.23';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.23', changes: <String>[
+      '聊天页的两处状态也进了像素门：气泡里的命中标记底、离底时的「N 条新消息」浮条。这两处都是叠在别的东西上的色——标记底是 14% 半透明压在气泡上，浮条的底和画布只差几阶，全靠一圈 1px 线分边界，参数对了不等于看得见',
+      '浮条那条判据第一版写错了：写的是「左沿够不够黑」，浅色下能红，深色下底色本来就黑、怎么写都过。改成比相对量——沿边要偏离面色、往里两格要回到面色，亮暗才都能真的红',
+      '「最近搜索」的定论：全局一份，不按会话分家。列表搜索本来就是一次搜所有会话，历史要是按人切开，刚搜过的词换个会话就找不到了。这条现在有用例钉住。界面本身没有改动',
+    ]),
     WispReleaseEntry(version: '2.5.22', changes: <String>[
       '会话行的四个状态有了像素门：选中带、键盘焦点带、在线点、未读胶囊，全部直接从渲染结果取像素来判，不看控件参数。此前这四处只有属性断言，而 2.5.20、2.5.21 连着两次证明了参数设了色、屏幕上可以一点没变',
       '取样改成 3× 渲染。1:1 下在线点那圈 1.5 的白环只剩一两格，抗锯齿一糊就量不出边界，缺环也能过——这是注入验证时当场踩到的',

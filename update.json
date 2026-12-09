@@ -1,11 +1,11 @@
 {
-  "version": "2.5.22",
-  "notes": "会话行的四个状态（选中带、键盘焦点带、在线点、未读胶囊）现在有像素门：直接从渲染结果取像素，不看控件参数。取样按 3× 渲染——1:1 下在线点那圈 1.5 的白环只有一两格、抗锯齿一糊就判不准。注入验证三条：选中带整条刷成悬停色、去掉键盘焦点反馈、去掉在线点的白环，每条都当场变红，亮暗各一遍。界面本身没有改动。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-windows-x64-2.5.22-setup.exe",
+  "version": "2.5.23",
+  "notes": "聊天页的两处状态（气泡里的命中标记底、离底时的「N 条新消息」浮条）也进了像素门：这两处都是叠在别的东西上的色，参数对了不等于屏幕上看得见。浮条那条判据第一版写错了——「左沿够不够黑」在深色下底色本来就黑，怎么写都过；改成比相对量，亮暗才都能真的红。「最近搜索」定为全局一份、不按会话分家，并用例钉住。界面本身没有改动。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.23/wisp-windows-x64-2.5.23-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-windows-x64-2.5.22-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-macos-2.5.22.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-linux-x64-2.5.22.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-android-2.5.22.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.23/wisp-windows-x64-2.5.23-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.23/wisp-macos-2.5.23.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.23/wisp-linux-x64-2.5.23.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.23/wisp-android-2.5.23.apk"
   }
 }

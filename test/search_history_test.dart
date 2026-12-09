@@ -8,6 +8,7 @@ import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
 import 'package:wisp/services/search_history_service.dart';
 import 'package:wisp/state/app_state.dart';
+import 'package:wisp/ui/pages/chat_page.dart';
 import 'package:wisp/ui/pages/messages_page.dart';
 
 /// 最近搜索：词表本身、落盘、以及列表页搜索框聚焦时的内联块。
@@ -115,6 +116,46 @@ void main() {
     expect(find.text('最近搜索'), findsNothing);
     expect(state.searchHistory, isEmpty);
   });
+
+  // 最近搜索跨会话共用一份：换个人再回来，刚搜过的词还在，也不按会话分家。
+  // 之所以这么定：列表搜索本身就是跨会话的（一次搜的是所有会话），
+  // 把历史按人切开，等于把"我刚搜过"这件事绑在某个会话上，反而更难重复用。
+  testWidgets('最近搜索全局一份：换会话不清空、不按人分家', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(337, 420);
+    addTearDown(tester.view.reset);
+
+    final AppState state = AppState();
+    state.acceptDeviceForTest(_device());
+    state.seedConversationForTest(_conversation());
+    state.seedConversationForTest(_otherConversation());
+    state.rememberSearch('报表');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: WispTheme.light(),
+          home: const Scaffold(body: MessagesPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+    expect(find.text('报表'), findsOneWidget);
+
+    // 进另一个会话再看：词表既没被清空，也没被"当前会话"吃掉。
+    await tester.tap(find.text('客厅的 Mac mini'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatPage), findsOneWidget, reason: '点行要进得去');
+    expect(state.searchHistory, <String>['报表']);
+
+    state.rememberSearch('明天');
+    expect(state.searchHistory, <String>['明天', '报表'],
+        reason: '两个会话共用同一个词表，不按会话分家');
+  });
 }
 
 WispDevice _device() => WispDevice(
@@ -139,3 +180,17 @@ Conversation _conversation() => Conversation(
     );
 
 const String _peerKey = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+Conversation _otherConversation() => Conversation(
+      peerKey: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      peerAlias: '客厅的 Mac mini',
+      peerIp: '192.168.1.32',
+      messages: <ChatMessage>[
+        ChatMessage(
+          id: 'o1',
+          direction: MessageDirection.incoming,
+          text: '客厅这边的文件也到了',
+          time: DateTime(2026, 3, 4, 9, 6),
+        ),
+      ],
+    );
