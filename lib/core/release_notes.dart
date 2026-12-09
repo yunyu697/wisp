@@ -9,10 +9,14 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.12';
+  static const String currentVersion = '2.5.13';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.13', changes: <String>[
+      '桌面把窗口拉窄，进会话也照样能直接打字：以前这里按窗口宽度一刀切——900 以下就不抢输入框。可那条规矩本来是为了躲手机软键盘，桌面上根本没软键盘这回事，结果窗口一拉窄，点进会话还得多点一下输入框才能说话。现在按布局判平台：桌面多窄都聚焦，只在移动端让位',
+      '顺手把 2.5.11 条目里的一处直引号改成中文引号，和全文统一',
+    ]),
     WispReleaseEntry(version: '2.5.12', changes: <String>[
       'Ctrl/Cmd+F 不再看运气：以前它只在焦点正好落在那一页里的时候才有反应，焦点一掉到页面外面（窄窗口一进来不抢输入框、关掉弹层之后、点了块没有焦点的空白处）就按了没动静。现在这个键在应用根部统一收，焦点在哪儿都进得去',
       '会话列上也认这个键：以前只有在会话里按才有用，列表上按是死的。现在焦点落到顶上的搜索框，接着敲字就是搜会话',

@@ -178,15 +178,18 @@ class _ChatPageState extends State<ChatPage> {
     super.initState();
     _inputFocus.addListener(_onInputFocus);
     _applyInitialQuery(widget.initialQuery);
-    // 进来就把手接住：桌面宽度下焦点直接落在输入框，用户不用先点一下
-    // 才能打字。带着搜索词进来的例外——那时他是来看命中的，光标塞进
-    // 输入框只会挡路。窄窗口（手机）也不抢，否则一进会话就弹软键盘。
+    // 进来就把手接住：焦点直接落在输入框，用户不用先点一下才能打字。
+    // 带着搜索词进来的例外——那时他是来看命中的，光标塞进输入框只会挡路。
+    //
+    // 抢不抢焦点按**布局**判，不按窗口宽度的数字判：原来写的是
+    // `width < 900`，桌面上把窗口拉窄到 900 以下也走进这条分支，于是
+    // 「本来就并排显示着聊天区」的桌面窄窗反而要先手点一下输入框。
+    // 而那条规则的由来是「一进来就弹软键盘挡住半屏」——软键盘只有移动端有。
+    // `isWideLayout` 里桌面端恒为 true、移动端才看宽度，正好是这条口径。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_searching) return;
-      if (MediaQuery.sizeOf(context).width < WispMetrics.breakpointTwoColumn) {
-        return;
-      }
+      if (!isWideLayout(context)) return;
       _inputFocus.requestFocus();
     });
   }

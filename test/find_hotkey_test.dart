@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,30 +67,36 @@ void main() {
 
   testWidgets('焦点不在任何控件上（窄窗口进来不抢输入框），Ctrl+F 仍进会话搜索',
       (WidgetTester tester) async {
+    // 移动平台 + 窄窗口：进会话刻意不聚焦输入框，焦点停在根 scope。
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     tester.view.devicePixelRatio = 1.0;
-    // 700 < 900：窄窗口，进会话时刻意不聚焦输入框，焦点就停在根 scope。
     tester.view.physicalSize = const Size(700, 800);
     addTearDown(tester.view.reset);
 
-    final AppState state = seed();
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AppState>.value(
-        value: state,
-        child: MaterialApp(
-          theme: WispTheme.light(),
-          builder: (BuildContext context, Widget? child) =>
-              FindHotkeyScope(child: child ?? const SizedBox.shrink()),
-          home: Scaffold(body: ChatPage(peerKey: state.conversations.first.peerKey)),
+    try {
+      final AppState state = seed();
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: MaterialApp(
+            theme: WispTheme.light(),
+            builder: (BuildContext context, Widget? child) =>
+                FindHotkeyScope(child: child ?? const SizedBox.shrink()),
+            home: Scaffold(body: ChatPage(peerKey: state.conversations.first.peerKey)),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(focusLabel(), isNot('chat-input'), reason: '窄窗口不该抢焦点，这正是原来按不动的原因');
+      );
+      await tester.pumpAndSettle();
+      expect(focusLabel(), isNot('chat-input'), reason: '窄窗口不该抢焦点，这正是原来按不动的原因');
 
-    await pressCtrlF(tester);
+      await pressCtrlF(tester);
 
-    expect(find.text('取消'), findsOneWidget, reason: 'Ctrl+F 要能进搜索态');
-    expect(focusLabel(), 'chat-search');
+      expect(find.text('取消'), findsOneWidget, reason: 'Ctrl+F 要能进搜索态');
+      expect(focusLabel(), 'chat-search');
+    } finally {
+      // 必须在本体内复位：addTearDown 跑在 debug 变量校验之后，会被判"改了全局变量"。
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('列表上按 Ctrl+F，光标落到会话搜索框', (WidgetTester tester) async {
