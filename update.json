@@ -1,11 +1,11 @@
 {
-  "version": "2.5.21",
-  "notes": "搜索框里那圈多余的细边框去掉了：主题给所有输入框配了 1px 描边（平时 #D9D9D9、聚焦变主色），控件里写 border: none 是盖不住它的，因为按状态分的边框优先级更高。列表搜索框和会话内搜索框都不再有内框，聚焦时也不会再冒出一圈主色边。像素门补了两条判据（整列同色=描边、左侧出现主色=聚焦描边没关），把旧写法注入回去验过会当场点名。同版带上「键盘走查」的复制结果按钮。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.21/wisp-windows-x64-2.5.21-setup.exe",
+  "version": "2.5.22",
+  "notes": "会话行的四个状态（选中带、键盘焦点带、在线点、未读胶囊）现在有像素门：直接从渲染结果取像素，不看控件参数。取样按 3× 渲染——1:1 下在线点那圈 1.5 的白环只有一两格、抗锯齿一糊就判不准。注入验证三条：选中带整条刷成悬停色、去掉键盘焦点反馈、去掉在线点的白环，每条都当场变红，亮暗各一遍。界面本身没有改动。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-windows-x64-2.5.22-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.21/wisp-windows-x64-2.5.21-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.21/wisp-macos-2.5.21.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.21/wisp-linux-x64-2.5.21.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.21/wisp-android-2.5.21.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-windows-x64-2.5.22-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-macos-2.5.22.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-linux-x64-2.5.22.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.22/wisp-android-2.5.22.apk"
   }
 }

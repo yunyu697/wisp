@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.21';
+  static const String currentVersion = '2.5.22';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.22', changes: <String>[
+      '会话行的四个状态有了像素门：选中带、键盘焦点带、在线点、未读胶囊，全部直接从渲染结果取像素来判，不看控件参数。此前这四处只有属性断言，而 2.5.20、2.5.21 连着两次证明了参数设了色、屏幕上可以一点没变',
+      '取样改成 3× 渲染。1:1 下在线点那圈 1.5 的白环只剩一两格，抗锯齿一糊就量不出边界，缺环也能过——这是注入验证时当场踩到的',
+      '注入验证三条缺陷，每条都当场变红、亮暗各一遍：把选中带整条刷成悬停色、把键盘焦点从行状态里摘掉、把在线点的白环去掉。界面本身没有改动',
+    ]),
     WispReleaseEntry(version: '2.5.21', changes: <String>[
       '搜索框里那圈多余的细边框去掉了。主题给所有输入框配了 1px 描边（平时 #D9D9D9、聚焦变主色），控件里写 border: none 是盖不住它的——按状态分的边框优先级更高，所以「只压底色、不描边」的搜索框里一直藏着一个内框',
       '聚焦时那圈边还会变成主色，看着像搜索框被点亮了一圈。列表搜索框和会话内搜索框都改掉了，现在聚焦只有底色变化',
