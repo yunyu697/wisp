@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.14';
+  static const String currentVersion = '2.5.15';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.15', changes: <String>[
+      '会话列顶上的搜索框，点进去不再反而变浅：它的底本来就比输入框深一档，聚焦色却借了输入框那一档，浅色下点进去是从 #EEEEEE 变成 #F0F0F0——越聚焦越亮，看着像没点中。现在聚焦一律比自己的底更深一档',
+      '会话里的搜索框补上聚焦反馈：以前点进去只有光标在闪，框一点没变，看不出字是打进搜索框还是下面的输入框。现在聚焦时挂一层底，焦点一走就撤，两个框不会同时亮着',
+      '三个输入框收成同一条规矩，落在令牌层：聚焦 = 比自己的底更显眼（浅色更深、深色更亮），差多少也定死在同一档。以前是各页面各写各的，同一个动作三种强度',
+    ]),
     WispReleaseEntry(version: '2.5.14', changes: <String>[
       '手机单栏从会话退回列表，焦点落回刚才那一行：以前点返回（或按 Esc）回来，焦点掉在页面外面，键盘和读屏用户等于从零开始找刚看的是哪个会话。三栏那边按 Esc 退出会话早就回原行了，现在两边一样',
       '「返回」按钮和 Esc 走同一条收尾：清选中、清带进来的搜索词一步不落，以前是两份一样的代码并排放着，改一处很容易漏另一处',

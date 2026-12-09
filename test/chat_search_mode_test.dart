@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:wisp/core/design/app_colors.dart';
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
@@ -149,5 +150,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect((listOffset(tester) - readAt).abs(), lessThan(2));
+  });
+
+  testWidgets('会话内搜索框聚焦时挂一层底，焦点一走就撤掉', (WidgetTester tester) async {
+    await pumpChat(tester);
+    final Finder bar = find.byKey(const ValueKey<String>('chat-search-bar'));
+
+    Color? fill() {
+      final Container box = tester.widget<Container>(bar);
+      return (box.decoration as BoxDecoration?)?.color;
+    }
+
+    await tester.tap(find.byTooltip('搜索这段对话'));
+    await tester.pumpAndSettle();
+
+    final BuildContext context = tester.element(bar);
+    expect(fill(), WispColors.sunken(context),
+        reason: '头栏搜索框聚焦要有和聊天输入框一样的底色，否则看不出字打去哪了');
+
+    // 焦点移到下面的输入框：搜索条还在，但那层底要撤掉，不能两个框同时"亮着"。
+    await tester.tap(find.byType(TextField).last);
+    await tester.pumpAndSettle();
+    expect(fill(), Colors.transparent);
   });
 }

@@ -60,6 +60,8 @@ class WispColors {
   static const Color lightSurfaceRaised = Color(0xFFFFFFFF);
   static const Color lightBubble = Color(0xFFF4F4F7);
   static const Color lightField = Color(0xFFEEEEEE);
+  // 搜索框聚焦：比 lightField 深一档（每通道 −10，和 inputField→sunken 同档差）。
+  static const Color lightFieldFocus = Color(0xFFE4E4E4);
   static const Color lightInputField = Color(0xFFFAFAFA);
   // 稿内文字是纯黑 + alpha：85%（正文）/65%（行内时间）/45%（摘要、占位、气泡时间）。
   static const Color lightText = Color(0xD9000000);
@@ -82,6 +84,8 @@ class WispColors {
   static const Color darkSurfaceRaised = Color(0xFF1F1F1F);
   static const Color darkBubble = Color(0xFF242426);
   static const Color darkField = Color(0xFF1F1F1F);
+  // 搜索框聚焦：深色下往上提一档（每通道 +10），道理同 lightFieldFocus。
+  static const Color darkFieldFocus = Color(0xFF292929);
   static const Color darkInputField = Color(0xFF191919);
   static const Color darkText = Color(0xD9FFFFFF);
   static const Color darkTextSecondary = Color(0xA6FFFFFF);
@@ -211,6 +215,16 @@ class WispColors {
   /// 输入框聚焦：在 [inputField] 上再压一档。
   static Color sunken(BuildContext context) =>
       _dark(context) ? const Color(0xFF232323) : const Color(0xFFF0F0F0);
+
+  /// 搜索框聚焦：[field] 再压一档，和 [sunken] 同一档差（每通道 10）。
+  ///
+  /// 存在的理由：搜索框的底本来就用 [field]，早先直接拿 [sunken] 当聚焦色，
+  /// 结果浅色下聚焦反而变**亮**（#EEEEEE → #F0F0F0），和聊天输入框
+  /// （#FAFAFA → #F0F0F0 变暗）方向相反。同一件事两个方向，用户会当成
+  /// "没聚焦上"。口径统一成一句：聚焦色一律比自己的底更显眼——
+  /// 浅色更深、深色更亮，差多少都是同一档。
+  static Color fieldFocused(BuildContext context) =>
+      _dark(context) ? WispColors.darkFieldFocus : WispColors.lightFieldFocus;
 
   static Color border(BuildContext context) =>
       _dark(context) ? WispColors.darkBorder : WispColors.lightBorder;

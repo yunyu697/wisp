@@ -611,7 +611,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: _searchFocus.hasFocus
-                          ? WispColors.sunken(context)
+                          ? WispColors.fieldFocused(context)
                           : WispColors.field(context),
                       borderRadius: BorderRadius.circular(AntMetrics.radius),
                     ),

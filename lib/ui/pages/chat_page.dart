@@ -177,6 +177,9 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     _inputFocus.addListener(_onInputFocus);
+    // 会话内搜索框原来一点聚焦反馈都没有（见 _searchBar），要靠这颗监听
+    // 才能在焦点进出时重画那层底；两个输入框共用同一个回调，行为一致。
+    _searchFocus.addListener(_onInputFocus);
     _applyInitialQuery(widget.initialQuery);
     // 进来就把手接住：焦点直接落在输入框，用户不用先点一下才能打字。
     // 带着搜索词进来的例外——那时他是来看命中的，光标塞进输入框只会挡路。
@@ -862,12 +865,25 @@ _settleAfterSend();
     // 少于两条命中就没有「上一条 / 下一条」可言，箭头不占位置。
     final bool steppable = hitList.length > 1;
 
-    return Row(
-      children: <Widget>[
-        const SizedBox(width: 8),
-        Icon(
-          WispIcons.magnifyingGlass,
-          size: 18,
+    // 会话内搜索框原先没有任何聚焦反馈：字在闪、框没变，用户分不清
+    // 字是打进这里还是下面那个输入框。补一层底，口径和另外两个输入框一致
+    // （比自己的底更显眼）；不聚焦时整条透明，顶栏不会凭空多一个色块。
+    return Container(
+      key: const ValueKey<String>('chat-search-bar'),
+      decoration: BoxDecoration(
+        // 头栏底是 surface，在它上面压一档正好是 sunken，也就是聊天输入框
+        // 聚焦时的同一个色——两个"正在输入的框"看起来一样。
+        color: _searchFocus.hasFocus
+            ? WispColors.sunken(context)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(AntMetrics.radius),
+      ),
+      child: Row(
+        children: <Widget>[
+          const SizedBox(width: 8),
+          Icon(
+            WispIcons.magnifyingGlass,
+            size: 18,
           color: WispColors.secondaryText(context),
         ),
         const SizedBox(width: 8),
@@ -924,7 +940,8 @@ _settleAfterSend();
           onPressed: _stopSearch,
           child: const Text('取消', style: TextStyle(fontSize: 12)),
         ),
-      ],
+        ],
+      ),
     );
   }
 
