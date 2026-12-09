@@ -14,6 +14,7 @@ import '../../core/design/t1_icons.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../core/design/wisp_tokens.dart';
 import '../../core/hotkeys.dart';
+import '../../core/ime_text.dart';
 import '../../core/utils/format.dart';
 import '../../core/utils/open_file.dart';
 import '../../core/utils/pickers.dart';
@@ -968,8 +969,11 @@ _settleAfterSend();
   }
 
   /// 会话内搜索：正文和附件名都算命中；没在搜索或查询为空时原样返回。
+  ///
+  /// 查询词取已上屏的部分：拼音还在拼时整串是中间态，拿去筛会让命中的条数
+  /// 随着每个字母乱跳，用户还没选字就已经看到「命中 0 条」了。
   List<ChatMessage> _filter(List<ChatMessage> messages) {
-    final String query = _search.text.trim().toLowerCase();
+    final String query = committedText(_search.value).trim().toLowerCase();
     if (!_searching || query.isEmpty) return messages;
     return messages.where((ChatMessage message) {
       if (message.text.toLowerCase().contains(query)) return true;

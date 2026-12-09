@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.23';
+  static const String currentVersion = '2.5.24';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.24', changes: <String>[
+      '拼音还没选字的时候，搜索框不再拿「baobiao」这种半截去筛。之前每敲一个字母都当成换了一个新词：会话列表一路闪「没有匹配的会话」，会话内搜索的命中数跟着乱跳，用户还在挑字就已经被告诉「没找到」',
+      '两处搜索（列表、会话内）都改成只认已上屏的那部分，选字那一刻才真的换词。判定收在一处：摘掉输入法圈出来的正在拼的那一段，拼字期间搜索词就不变',
+      '补了 6 条用例：4 条针对摘字规则（含范围越界的畸形值），列表与会话内各一条端到端。把写法退回旧版，两条端到端当场变红并点名「拼到 bao 时不该按拼音去筛」。界面本身没有改动',
+    ]),
     WispReleaseEntry(version: '2.5.23', changes: <String>[
       '聊天页的两处状态也进了像素门：气泡里的命中标记底、离底时的「N 条新消息」浮条。这两处都是叠在别的东西上的色——标记底是 14% 半透明压在气泡上，浮条的底和画布只差几阶，全靠一圈 1px 线分边界，参数对了不等于看得见',
       '浮条那条判据第一版写错了：写的是「左沿够不够黑」，浅色下能红，深色下底色本来就黑、怎么写都过。改成比相对量——沿边要偏离面色、往里两格要回到面色，亮暗才都能真的红',

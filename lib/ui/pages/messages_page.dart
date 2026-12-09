@@ -7,6 +7,7 @@ import '../../core/design/app_theme.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../core/design/wisp_tokens.dart';
 import '../../core/hotkeys.dart';
+import '../../core/ime_text.dart';
 import '../../core/utils/format.dart';
 import '../../models/contact.dart';
 import '../../models/device.dart';
@@ -206,8 +207,13 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   /// 换词：同时把列表拉回顶部。放在帧后跳，避免在 build 期间动滚动位置。
+  ///
+  /// 搜索词只取"已上屏"的部分：拼音还在拼的时候整串是 `baobiao` 这种中间态，
+  /// 拿它去筛等于每敲一个字母都换一次词，列表会一路闪「没有匹配的会话」。
   void _setQuery(String value) {
-    setState(() => _query = value);
+    final String committed = committedText(_search.value);
+    if (committed == _query) return;
+    setState(() => _query = committed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_listScroll.hasClients) _listScroll.jumpTo(0);
     });
