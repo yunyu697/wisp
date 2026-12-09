@@ -143,6 +143,15 @@ void main() {
     }
     final FocusNode? first = FocusManager.instance.primaryFocus;
     expect(first?.debugLabel, 'conversation-row', reason: 'Tab 该能落到结果行');
+    // 焦点本身得有画面反馈：没监听 hasFocus 时这条带子根本不会重画。
+    expect(
+      find.descendant(
+        of: find.byType(ConversationRow).first,
+        matching: find.byType(ColoredBox),
+      ),
+      findsWidgets,
+      reason: '焦点行该亮出选中/悬停那条底带',
+    );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();

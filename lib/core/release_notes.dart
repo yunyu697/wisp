@@ -9,10 +9,13 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.7';
+  static const String currentVersion = '2.5.8';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.8', changes: <String>[
+      '补上键盘走到哪一行的画面反馈：2.5.7 的行内焦点只改了逻辑没改画面——焦点状态在构建时读了一次就再没人通知，行底那条带子始终不重画，等于摸黑按 ↑↓。现在焦点一变就重画，落到哪行哪行亮',
+    ]),
     WispReleaseEntry(version: '2.5.7', changes: <String>[
       '换搜索词后列表回到第一条：以前筛完条目变少，滚动位置还留在原处，看到的是「结果中间某一段」，还得自己滚回去。现在每次改词、清词、点历史词都归位到顶',
       '整列可以只用键盘走：Tab 落到会话行后，↑↓ 上下换行、Enter 打开、Esc 把焦点送回搜索框；行的上下顺序就是列表顺序，不另记一份索引',

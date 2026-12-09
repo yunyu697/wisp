@@ -973,7 +973,19 @@ class _ConversationRowState extends State<ConversationRow> {
   final FocusNode _focus = FocusNode(debugLabel: 'conversation-row');
 
   @override
+  void initState() {
+    super.initState();
+    // 键盘走到哪一行得有反馈：hasFocus 只在 build 里读，不监听就永远停在初始态。
+    _focus.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _focus.removeListener(_onFocusChanged);
     _focus.dispose();
     super.dispose();
   }
