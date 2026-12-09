@@ -133,6 +133,22 @@ class _MessagesPageState extends State<MessagesPage> {
   /// 结果列表自己的滚动位置。搜索框每改一个字都要把它拉回顶部：
   /// 换了词却停在上一轮的滚动位置上，用户看到的是"结果中间某一段"。
   final ScrollController _listScroll = ScrollController();
+
+  /// 行自己的焦点节点由这一层持有：会话页里按 Esc 退出来时，要能把焦点
+  /// 精确还给「刚才那一行」，而行自己建的节点外面摸不到。
+  final Map<String, FocusNode> _rowFocus = <String, FocusNode>{};
+
+  FocusNode _rowNodeFor(String peerKey) => _rowFocus.putIfAbsent(
+        peerKey,
+        () => FocusNode(debugLabel: 'conversation-row'),
+      );
+
+  /// 从会话退回来：焦点回到当前选中的那行（行没建出来时静默失败）。
+  void _focusSelectedRow() {
+    final String? key = _selectedKey;
+    if (key == null) return;
+    _rowNodeFor(key).requestFocus();
+  }
   int _consumedOpenTick = -1;
 
   /// 当前屏幕上按顺序排列的结果行（回车打开第一条用）。
@@ -153,6 +169,9 @@ class _MessagesPageState extends State<MessagesPage> {
     _search.dispose();
     _searchFocus.dispose();
     _listScroll.dispose();
+    for (final FocusNode node in _rowFocus.values) {
+      node.dispose();
+    }
     super.dispose();
   }
 
@@ -358,6 +377,12 @@ class _MessagesPageState extends State<MessagesPage> {
         initialQuery: _chatQuery,
         queryToken: _chatQueryToken,
         onClose: () => setState(() {
+          _mobileChat = false;
+          _selectedKey = null;
+          _chatQuery = '';
+        }),
+        // 单栏窄窗口没有「列表那一行」可回，Esc 就是返回列表。
+        onEscape: () => setState(() {
           _mobileChat = false;
           _selectedKey = null;
           _chatQuery = '';
@@ -711,6 +736,7 @@ class _MessagesPageState extends State<MessagesPage> {
           draft: state.draftOf(conversation.peerKey),
           hitSnippet: hit?.snippet ?? '',
           hitCount: hit?.count ?? 0,
+          focusNode: _rowNodeFor(conversation.peerKey),
           onTap: () => _openChat(
             state,
             conversation,
@@ -810,6 +836,7 @@ class _MessagesPageState extends State<MessagesPage> {
         _selectedKey = null;
         _chatQuery = '';
       }),
+      onEscape: _focusSelectedRow,
     );
   }
 
@@ -955,6 +982,7 @@ class ConversationRow extends StatefulWidget {
     required this.onTap,
     required this.onMenu,
     this.onKey,
+    this.focusNode,
     this.live,
     this.pinned = false,
     this.settled = false,
@@ -989,13 +1017,18 @@ class ConversationRow extends StatefulWidget {
   /// 行上的键盘：↑/↓ 换行、Enter 打开、Esc 回搜索框。
   final KeyEventResult Function(FocusNode node, KeyEvent event)? onKey;
 
+  /// 外面给的焦点节点：会话页要能把焦点精确还给某一行。
+  /// 传了就由外面负责 dispose，这层不再自己建。
+  final FocusNode? focusNode;
+
   @override
   State<ConversationRow> createState() => _ConversationRowState();
 }
 
 class _ConversationRowState extends State<ConversationRow> {
   bool _hover = false;
-  final FocusNode _focus = FocusNode(debugLabel: 'conversation-row');
+  FocusNode? _ownFocus;
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode(debugLabel: 'conversation-row'));
 
   @override
   void initState() {
@@ -1011,7 +1044,7 @@ class _ConversationRowState extends State<ConversationRow> {
   @override
   void dispose() {
     _focus.removeListener(_onFocusChanged);
-    _focus.dispose();
+    _ownFocus?.dispose();
     super.dispose();
   }
 

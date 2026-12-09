@@ -63,6 +63,7 @@ class ChatPage extends StatefulWidget {
     this.onClose,
     this.initialQuery = '',
     this.queryToken = 0,
+    this.onEscape,
   });
 
   final String peerKey;
@@ -90,6 +91,11 @@ class ChatPage extends StatefulWidget {
   /// didUpdateWidget 就不会再灌一次，用户刚取消的搜索不会重新打开。
   final int queryToken;
 
+  /// 在会话里按 Esc（且没在搜索、输入框也没内容要留）时往外退：
+  /// 嵌在三栏里时由会话列接手，把焦点还给刚进来的那一行
+  /// ——键盘用户不该退回去以后还得再摸一次方向键。
+  final VoidCallback? onEscape;
+
   @override
   State<ChatPage> createState() => _ChatPageState();
 }
@@ -101,7 +107,12 @@ class _ChatPageState extends State<ChatPage> {
 
   /// 输入框焦点：焦点态只把软底压深一档，不再叠一圈绿描边——
   /// 「底色变 + 描边亮」是两套线索说同一件事，也是上一代最显旧的信号之一。
-  final FocusNode _inputFocus = FocusNode();
+  final FocusNode _inputFocus = FocusNode(debugLabel: 'chat-input');
+  /// 会话内搜索框的焦点：`Ctrl/Cmd+F` 要能把光标送进去，
+  /// 不能靠 autofocus——那时搜索框还没建出来。
+  final FocusNode _searchFocus = FocusNode(debugLabel: 'chat-search');
+  /// 整页这一层的焦点：Esc 第一下把焦点从输入框收到这里，第二下才往外退。
+  final FocusNode _pageFocus = FocusNode(debugLabel: 'chat-page', skipTraversal: true);
   AppState? _state;
   bool _sending = false;
 
@@ -157,6 +168,17 @@ class _ChatPageState extends State<ChatPage> {
     super.initState();
     _inputFocus.addListener(_onInputFocus);
     _applyInitialQuery(widget.initialQuery);
+    // 进来就把手接住：桌面宽度下焦点直接落在输入框，用户不用先点一下
+    // 才能打字。带着搜索词进来的例外——那时他是来看命中的，光标塞进
+    // 输入框只会挡路。窄窗口（手机）也不抢，否则一进会话就弹软键盘。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_searching) return;
+      if (MediaQuery.sizeOf(context).width < WispMetrics.breakpointTwoColumn) {
+        return;
+      }
+      _inputFocus.requestFocus();
+    });
   }
 
   /// 把外面带进来的搜索词灌进搜索框并进入搜索态；空串表示退出搜索。
@@ -251,6 +273,8 @@ class _ChatPageState extends State<ChatPage> {
     _input.dispose();
     _search.dispose();
     _inputFocus.dispose();
+    _searchFocus.dispose();
+    _pageFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -518,10 +542,20 @@ class _ChatPageState extends State<ChatPage> {
     // 嵌进壳里时外面不再有 Scaffold，补一层 Material，否则输入框拿不到墨水层。
     // 画布用对照稿的 #FAFAFA：气泡比画布更暗（#F4F4F7），层次是「亮底暗块」。
     final Color chatBg = WispColors.chatCanvas(context);
+    // 只接按键、不占 Tab：占一格的话 Tab 会在整页前面多停一下。
+    // 但 Esc 第一步要把焦点从输入框接到这层——直接 unfocus 会把焦点
+    // 退给外层 scope，那层在它上面，第二下 Esc 就再也轮不到这里了。
+    final Widget keyed = Focus(
+      focusNode: _pageFocus,
+      canRequestFocus: true,
+      skipTraversal: true,
+      onKeyEvent: _onPageKey,
+      child: body,
+    );
     if (widget.embedded) {
-      return Material(color: chatBg, child: body);
+      return Material(color: chatBg, child: keyed);
     }
-    return Scaffold(backgroundColor: chatBg, body: body);
+    return Scaffold(backgroundColor: chatBg, body: keyed);
   }
 
   /// 头部照对照稿：52 高、白底、只压一条 1px 底线，不投影。
@@ -712,6 +746,10 @@ class _ChatPageState extends State<ChatPage> {
       _search.clear();
       _hitCursor = -1;
     });
+    // 搜索框这一帧才建出来，焦点得等下一帧再要。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocus.requestFocus();
+    });
   }
 
   void _stopSearch() {
@@ -723,6 +761,35 @@ class _ChatPageState extends State<ChatPage> {
       // 否则每搜一轮都会多攒一批再也不会用的 GlobalKey。
       _hitKeys.clear();
     });
+  }
+
+  /// 整页的键盘出口：`Ctrl/Cmd+F` 搜索、Esc 两级退出。
+  ///
+  /// Esc 的分级和会话列表那边对齐——先松手（输入框失焦），再按一次才
+  /// 退出会话。草稿本来就按会话存着，退出去不会丢字。
+  KeyEventResult _onPageKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final LogicalKeyboardKey key = event.logicalKey;
+    final bool mod = HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
+    if (mod && key == LogicalKeyboardKey.keyF) {
+      _startSearch();
+      return KeyEventResult.handled;
+    }
+    if (key != LogicalKeyboardKey.escape) return KeyEventResult.ignored;
+    if (_searching) {
+      _stopSearch();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _inputFocus.requestFocus();
+      });
+      return KeyEventResult.handled;
+    }
+    if (_inputFocus.hasFocus) {
+      _pageFocus.requestFocus();
+      return KeyEventResult.handled;
+    }
+    widget.onEscape?.call();
+    return KeyEventResult.handled;
   }
 
   Widget _searchBar(BuildContext context, Conversation? conversation) {
@@ -746,6 +813,7 @@ class _ChatPageState extends State<ChatPage> {
         Expanded(
           child: TextField(
             controller: _search,
+            focusNode: _searchFocus,
             // 带着搜索词进来时不抢焦点：这时用户是「来看结果的」，
             // 一进来就弹键盘/把光标塞进搜索框，反而挡住了结果。
             autofocus: _search.text.isEmpty,

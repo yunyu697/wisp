@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.9';
+  static const String currentVersion = '2.5.10';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.10', changes: <String>[
+      '进会话就能直接打字：桌面宽度下点开一个会话，光标已经落在输入框里，不用先点一下再敲。窄窗口不抢焦点——手机宽度下一进来就弹软键盘，等于挡住半屏消息',
+      'Ctrl/Cmd+F 直接进这段对话的搜索：以前得去点标题右边那个放大镜，现在在会话里任意位置按下就切到搜索态，光标也直接进搜索框',
+      'Esc 分两级退出：第一下只把光标从输入框收走（草稿照旧按会话存着，不会丢字），第二下才退出这段会话——三栏里退出后焦点站回到左边刚才那一行，接着按 ↑↓ 就能继续挑会话',
+    ]),
     WispReleaseEntry(version: '2.5.9', changes: <String>[
       '一次 Tab 就进列表：以前从搜索框按 Tab，先落到标题行右边那个「＋」，第二下才进第一行。现在列表的 Tab 顺序是「＋」→ 搜索框 → 第一行 → 第二行…，往前退才轮得到「＋」',
       '搜索框外面那层只管接 Esc 的壳以前也能抢焦点，Tab 会在这里多停一格看不见的空位；改成不参与焦点，Esc 照旧有效',
