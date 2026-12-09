@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.3';
+  static const String currentVersion = '2.5.4';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.4', changes: <String>[
+      '搜到的词在气泡里就地标出来：命中那段加一层中性标记底（浅色叠黑 14%、深色叠白 18%），字色字号行高都不动——标记的是「这里」，不是「更重要」。8% 实测在气泡 #F4F4F7 上只有 #EAEAED（相差 10 阶），1x 下几乎看不见，所以按实测提到 14%',
+      '搜索栏的计数改成说人话：原来的「3 / 12」看着像分页序号，现在是「命中 3 条」，全中时说「全部命中」',
+      '标记只在搜索态亮着：退出搜索立刻回到普通文本，平时不给整屏消息加富文本开销',
+    ]),
     WispReleaseEntry(version: '2.5.3', changes: <String>[
       '搜到消息正文时，会话行直接显示「那一句」：以前搜出来的行还显示最新一条消息，用户得自己猜是哪句话命中。现在摘要位换成命中的原句，并从命中词前后各截一段（前面留 6 个字、后面留 14 个），命中词在长消息末尾也不会被截掉',
       '点开搜索命中的会话，进去就只列命中的那几条：搜索词自动带进会话内搜索，右上显示「1 / 3」，点「取消」回到完整消息流；只命中别名（没命中正文）时不带词进去，免得一进门就是「没有找到」的空态',

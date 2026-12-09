@@ -93,7 +93,7 @@ void main() {
 
     expect(find.text('这条是对方发来的'), findsOneWidget);
     expect(find.text('这条是我发出去的'), findsNothing);
-    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('命中 1 条'), findsOneWidget);
 
     // 取消后恢复完整列表，别把过滤状态留在页面上。
     await tester.tap(find.text('取消'));

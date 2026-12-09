@@ -642,7 +642,7 @@ void main() {
 
     await tester.tap(find.text('把昨天拍的照片发我一下'));
     await tester.pumpAndSettle();
-    expect(find.text('1 / 2'), findsOneWidget, reason: '两条里只命中一条');
+    expect(find.text('命中 1 条'), findsOneWidget, reason: '两条里只命中一条');
     await expectLater(find.byType(HomeShell),
         matchesGoldenFile('goldens/32-search-hit-chat.png'));
   });

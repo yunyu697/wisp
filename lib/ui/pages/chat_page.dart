@@ -723,7 +723,9 @@ class _ChatPageState extends State<ChatPage> {
           Padding(
             padding: const EdgeInsets.only(right: 4),
             child: Text(
-              '$hits / ${all.length}',
+              // 不写「3 / 12」：那个写法像分页序号或"第 3 条共 12 条"，
+              // 而这里的意思是"12 条里命中 3 条"。
+              hits == all.length ? '全部命中' : '命中 $hits 条',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -1115,15 +1117,15 @@ class _ChatPageState extends State<ChatPage> {
                             ? CrossAxisAlignment.end
                             : CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(
+                          _bubbleText(
                             message.text,
-                            textAlign:
-                                outgoing ? TextAlign.right : TextAlign.left,
-                            style: TextStyle(
+                            TextStyle(
                               fontSize: 14,
                               height: 17 / 14,
                               color: textColor,
                             ),
+                            align:
+                                outgoing ? TextAlign.right : TextAlign.left,
                           ),
                           const SizedBox(height: 4),
                           meta,
@@ -1176,6 +1178,44 @@ class _ChatPageState extends State<ChatPage> {
           if (outgoing) const SizedBox(width: 18),
         ],
       ),
+    );
+  }
+
+  /// 气泡正文。搜索态下把命中的每一段就地标出来：中性标记底 + 加粗，
+  /// 字色字号行高都不动——标记的是"这里"，不是"更重要的内容"。
+  ///
+  /// 只在搜索态生效：平时把每条消息都切成富文本，等于给整屏加成本，
+  /// 而且命中词本来就只该在"正在找它"的时候亮着。
+  Widget _bubbleText(String text, TextStyle style, {TextAlign? align}) {
+    final String query = _searching ? _search.text.trim() : '';
+    if (query.isEmpty || text.isEmpty) {
+      return Text(text, textAlign: align, style: style);
+    }
+    final String haystack = text.toLowerCase();
+    final String needle = query.toLowerCase();
+    final Color mark = WispColors.marker(context);
+    final List<TextSpan> spans = <TextSpan>[];
+    int from = 0;
+    while (true) {
+      final int at = haystack.indexOf(needle, from);
+      if (at < 0) break;
+      if (at > from) spans.add(TextSpan(text: text.substring(from, at)));
+      spans.add(TextSpan(
+        text: text.substring(at, at + needle.length),
+        style: TextStyle(
+          backgroundColor: mark,
+          fontWeight: FontWeight.w600,
+        ),
+      ));
+      from = at + needle.length;
+    }
+    // 只命中了附件名（正文里没有这个词）：原样显示，不要给空 span 列表。
+    if (spans.isEmpty) return Text(text, textAlign: align, style: style);
+    if (from < text.length) spans.add(TextSpan(text: text.substring(from)));
+    return Text.rich(
+      TextSpan(children: spans),
+      textAlign: align,
+      style: style,
     );
   }
 

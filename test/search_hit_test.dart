@@ -92,14 +92,34 @@ void main() {
     await tester.tap(find.textContaining('关于补丁的说明'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 / 3'), findsOneWidget, reason: '三条里只有一条命中');
+    expect(find.text('命中 1 条'), findsOneWidget, reason: '三条里只有一条命中');
     expect(find.text('第一条无关内容'), findsNothing);
     expect(find.text('最后一条无关内容'), findsNothing);
+
+    // 命中词就地标出来：气泡成了富文本，带底色的那一段正是「补丁」。
+    final Text bubble = tester
+        .widgetList<Text>(find.byType(Text))
+        .firstWhere((Text t) =>
+            t.textSpan != null &&
+            t.textSpan!.toPlainText().contains('关于补丁的说明'));
+    final List<InlineSpan> spans = (bubble.textSpan! as TextSpan).children!;
+    final List<String> marked = spans
+        .where((InlineSpan s) =>
+            (s.style?.backgroundColor ?? Colors.transparent) !=
+            Colors.transparent)
+        .map((InlineSpan s) => s.toPlainText())
+        .toList();
+    expect(marked, <String>['补丁']);
 
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(find.text('第一条无关内容'), findsOneWidget);
     expect(find.text('最后一条无关内容'), findsOneWidget);
+    // 退出搜索就回到普通 Text：标记只在"正在找它"的时候亮着。
+    final Text plain = tester
+        .widgetList<Text>(find.byType(Text))
+        .firstWhere((Text t) => t.data == '这里有一段关于补丁的说明');
+    expect(plain.textSpan, isNull);
   });
 
   testWidgets('只命中别名时不带搜索词进会话', (WidgetTester tester) async {

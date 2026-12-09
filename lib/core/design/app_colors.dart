@@ -218,6 +218,17 @@ class WispColors {
   static Color line(BuildContext context) =>
       _dark(context) ? WispColors.darkLine : WispColors.lightLine;
 
+  /// 搜索命中的标记底：中性叠色，浅色叠黑 14%、深色叠白 18%。
+  ///
+  /// 刻意不借用主色/强调色——命中的是一整屏里的几段字，用绿会变成
+  /// "每句话都在喊"。底色只负责"这里"，字色字重保持不变，读起来还是原文。
+  ///
+  /// 14% 是实测定的：8% 落在气泡 #F4F4F7 上只有 #EAEAED（相差 10 阶），
+  /// 1x 下几乎看不出来；14% 给到 #DEDEE2 左右，够看清又不至于把字压灰。
+  static Color marker(BuildContext context) => _dark(context)
+      ? Colors.white.withValues(alpha: 0.18)
+      : Colors.black.withValues(alpha: 0.14);
+
   static Color text(BuildContext context) =>
       _dark(context) ? WispColors.darkText : WispColors.lightText;
 
