@@ -125,6 +125,33 @@ class _ChatPageState extends State<ChatPage> {
   /// 在底部时已经看到的条数；离底后「当前条数 − 它」就是没看过的条数。
   int _seenCount = 0;
 
+  /// 搜索态下每条命中的稳定 key：非懒列表里全部条目都会构建，
+  /// 有 context 才能 `Scrollable.ensureVisible` 精确落到某一条。
+  final Map<String, GlobalKey> _hitKeys = <String, GlobalKey>{};
+
+  /// 当前停在第几条命中（按时间正序的序号）。-1 = 还没跳过。
+  int _hitCursor = -1;
+
+  /// 在第 [delta] 条上移动命中：-1 往上（更早）、+1 往下（更晚）。
+  ///
+  /// 第一次点不给方向也给个落点：直接落到**最新的一条**命中——
+  /// 用户搜一个词，多半想先看「最近一次说到它」。
+  void _stepHit(List<ChatMessage> hits, int delta) {
+    if (hits.isEmpty) return;
+    final int next = _hitCursor < 0
+        ? hits.length - 1
+        : (_hitCursor + delta).clamp(0, hits.length - 1);
+    final BuildContext? target = _hitKeys[hits[next].id]?.currentContext;
+    setState(() => _hitCursor = next);
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      alignment: 0.35,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -139,6 +166,7 @@ class _ChatPageState extends State<ChatPage> {
       if (!_searching) return;
       _search.clear();
       _searching = false;
+      _hitCursor = -1;
       return;
     }
     _search.value = TextEditingValue(
@@ -146,6 +174,7 @@ class _ChatPageState extends State<ChatPage> {
       selection: TextSelection.collapsed(offset: q.length),
     );
     _searching = true;
+    _hitCursor = -1;
   }
 
   void _onInputFocus() {
@@ -192,6 +221,8 @@ class _ChatPageState extends State<ChatPage> {
       _expandedBundles.clear();
       _search.clear();
       _searching = false;
+      _hitCursor = -1;
+      _hitKeys.clear();
       // 换进来时如果带着搜索词，收起上面那步，直接把词灌进去。
       _applyInitialQuery(widget.initialQuery);
       // 新会话回到"停在底部"，别把上一个会话的离底状态带过来。
@@ -679,6 +710,7 @@ class _ChatPageState extends State<ChatPage> {
     setState(() {
       _searching = true;
       _search.clear();
+      _hitCursor = -1;
     });
   }
 
@@ -686,13 +718,20 @@ class _ChatPageState extends State<ChatPage> {
     setState(() {
       _searching = false;
       _search.clear();
+      _hitCursor = -1;
+      // 退出搜索就把 key 收掉：key 表跟着一次搜索的生命周期走，
+      // 否则每搜一轮都会多攒一批再也不会用的 GlobalKey。
+      _hitKeys.clear();
     });
   }
 
   Widget _searchBar(BuildContext context, Conversation? conversation) {
     final List<ChatMessage> all = conversation?.messages ?? <ChatMessage>[];
     final String query = _search.text.trim();
-    final int hits = _filter(all).length;
+    final List<ChatMessage> hitList = _filter(all);
+    final int hits = hitList.length;
+    // 少于两条命中就没有「上一条 / 下一条」可言，箭头不占位置。
+    final bool steppable = hits > 1;
 
     return Row(
       children: <Widget>[
@@ -709,7 +748,12 @@ class _ChatPageState extends State<ChatPage> {
             // 带着搜索词进来时不抢焦点：这时用户是「来看结果的」，
             // 一进来就弹键盘/把光标塞进搜索框，反而挡住了结果。
             autofocus: _search.text.isEmpty,
-            onChanged: (String _) => setState(() {}),
+            // 换词就重新开始数：停留在旧位置会让「第 3 / 5 条」指的是另一件事。
+            onChanged: (String _) => setState(() => _hitCursor = -1),
+            // 回车 = 往上翻一条（更早的命中），连按就是逐条往前找。
+            onSubmitted: (String _) {
+              if (steppable) _stepHit(hitList, -1);
+            },
             style: Theme.of(context).textTheme.bodyMedium,
             decoration: InputDecoration(
               isDense: true,
@@ -721,19 +765,52 @@ class _ChatPageState extends State<ChatPage> {
         ),
         if (query.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(right: 4),
+            padding: EdgeInsets.only(right: steppable ? 2 : 4),
             child: Text(
-              // 不写「3 / 12」：那个写法像分页序号或"第 3 条共 12 条"，
-              // 而这里的意思是"12 条里命中 3 条"。
-              hits == all.length ? '全部命中' : '命中 $hits 条',
+              // 没跳过时是「命中几条」；跳了之后变成位置「第 2 / 5 条」——
+              // 这时它才是序号，写法也就不再歧义。
+              _hitCursor < 0
+                  ? (hits == all.length ? '全部命中' : '命中 $hits 条')
+                  : '第 ${_hitCursor + 1} / $hits 条',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
+        if (query.isNotEmpty && steppable) ...<Widget>[
+          _hitStepButton(
+            context,
+            icon: WispIcons.caretUp,
+            tooltip: '上一条命中',
+            onTap: () => _stepHit(hitList, -1),
+          ),
+          _hitStepButton(
+            context,
+            icon: WispIcons.caretDown,
+            tooltip: '下一条命中',
+            onTap: () => _stepHit(hitList, 1),
+          ),
+        ],
         TextButton(
           onPressed: _stopSearch,
           child: const Text('取消', style: TextStyle(fontSize: 12)),
         ),
       ],
+    );
+  }
+
+  Widget _hitStepButton(
+    BuildContext context, {
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    return IconButton(
+      onPressed: onTap,
+      tooltip: tooltip,
+      icon: Icon(icon, size: 16),
+      color: WispColors.secondaryText(context),
+      padding: EdgeInsets.zero,
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints.tightFor(width: 24, height: 24),
     );
   }
 
@@ -896,6 +973,52 @@ class _ChatPageState extends State<ChatPage> {
     }
 
     final List<Object> items = _buildItems(messages);
+    // 搜索态换成「一次全铺开」的滚动视图：命中条目就那么几条，全部真正
+    // 建成 element 之后，GlobalKey 才有 context，ensureVisible 才能精确
+    // 落到「第几条命中」。ListView(children:) 不够——它只是提前造好
+    // widget，element 照样按视口懒建，屏幕外那条依旧没有 context。
+    final bool searching = _searching && _search.text.trim().isNotEmpty;
+    final Widget list;
+    if (searching) {
+      final List<Widget> children = <Widget>[];
+      for (int i = items.length - 1; i >= 0; i--) {
+        children.add(_item(context, state, items, i, device, conversation));
+      }
+      list = LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) =>
+            SingleChildScrollView(
+          controller: _scroll,
+          reverse: true,
+          physics: const BouncingScrollPhysics(),
+          padding: _listPadding,
+          // 内容不满一屏时贴底：聊天的"重力"在底部，命中少的时候
+          // 气泡悬在顶上会像是加载失败留下的空位。
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: math.max(
+                0,
+                constraints.maxHeight - _listPadding.vertical,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ),
+      );
+    } else {
+      list = ListView.builder(
+        controller: _scroll,
+        reverse: true,
+        physics: const BouncingScrollPhysics(),
+        padding: _listPadding,
+        itemCount: items.length,
+        itemBuilder: (BuildContext context, int index) =>
+            _item(context, state, items, index, device, conversation),
+      );
+    }
     // 滚动位置决定「是否停在底部」：reverse 列表里 pixels≈0 就是最新那条。
     // 用 ListView 自己的通知，比包一层 ScrollController 监听少一处生命周期。
     return NotificationListener<ScrollNotification>(
@@ -907,35 +1030,51 @@ class _ChatPageState extends State<ChatPage> {
         if (atBottom) _seenCount = messages.length;
         return false;
       },
-      child: ListView.builder(
-        controller: _scroll,
-        reverse: true,
-        physics: const BouncingScrollPhysics(),
-        // 稿：`Frame 886` 从 x=412 起（画布 391 + 21），出站气泡右缘 1094 = 右边距 18。
-        padding: const EdgeInsets.fromLTRB(21, 16, 18, 16),
-        itemCount: items.length,
-        itemBuilder: (BuildContext context, int index) {
-          final Object item = items[items.length - 1 - index];
-          if (item is String) return _dayLabel(context, item);
-          final ChatMessage message = item as ChatMessage;
-          // 气泡间距：同向连续 4（稿 `Frame 888` gap=4），换人/换向 12，日期后 16。
-          final Object? above = items.length - 2 - index >= 0
-              ? items[items.length - 2 - index]
-              : null;
-          final double gap = above is String
-              ? 16
-              : (above is ChatMessage && above.isOutgoing == message.isOutgoing
-                  ? 4
-                  : 12);
-          // 新消息浮上来：只在这一条首次构建时跑，滚动复用不重放。
-          return WispRise(
-            key: ValueKey<String>('rise-${message.id}'),
-            child: _bubble(context, state, message, device, conversation,
-                gap: gap),
-          );
-        },
-      ),
+      child: list,
     );
+  }
+
+  /// 稿：`Frame 886` 从 x=412 起（画布 391 + 21），出站气泡右缘 1094 = 右边距 18。
+  static const EdgeInsets _listPadding = EdgeInsets.fromLTRB(21, 16, 18, 16);
+
+  /// 列表里的第 [index] 项（[index] 从底部数，reverse 列表的约定）。
+  ///
+  /// 懒列表与非懒列表共用这一个入口，避免两条渲染路径悄悄分叉。
+  Widget _item(
+    BuildContext context,
+    AppState state,
+    List<Object> items,
+    int index,
+    WispDevice? device,
+    Conversation? conversation,
+  ) {
+    final Object item = items[items.length - 1 - index];
+    if (item is String) return _dayLabel(context, item);
+    final ChatMessage message = item as ChatMessage;
+    // 气泡间距：同向连续 4（稿 `Frame 888` gap=4），换人/换向 12，日期后 16。
+    final Object? above = items.length - 2 - index >= 0
+        ? items[items.length - 2 - index]
+        : null;
+    final double gap = above is String
+        ? 16
+        : (above is ChatMessage && above.isOutgoing == message.isOutgoing
+            ? 4
+            : 12);
+    final Widget bubble =
+        _bubble(context, state, message, device, conversation, gap: gap);
+    // 新消息浮上来：只在这一条首次构建时跑，滚动复用不重放。
+    final Widget risen = WispRise(
+      key: ValueKey<String>('rise-${message.id}'),
+      child: bubble,
+    );
+    // 搜索态给每条命中挂一个稳定 key，供「上一条 / 下一条」精确滚动。
+    if (_searching && _search.text.trim().isNotEmpty) {
+      return KeyedSubtree(
+        key: _hitKeys.putIfAbsent(message.id, () => GlobalKey()),
+        child: risen,
+      );
+    }
+    return risen;
   }
 
   /// 摊平成「日期标题 + 气泡」的混合列表（时间正序）。

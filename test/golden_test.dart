@@ -647,6 +647,94 @@ void main() {
         matchesGoldenFile('goldens/32-search-hit-chat.png'));
   });
 
+  // 命中不止一条时搜索栏多出「上一条 / 下一条」和位置计数：
+  // 这几件东西只有多条命中才出现，单独留一张基准看图。
+  shadowTest('golden: 命中跳转 1440', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final DateTime now = DateTime(2026, 3, 4, 9, 5);
+    Format.now = () => now;
+    addTearDown(() => Format.now = DateTime.now);
+
+    final AppState jump = AppState()
+      ..settings = const WispSettings(
+        alias: 'Tyler 的 MacBook',
+        fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
+        deviceKind: DeviceKind.desktop,
+      );
+    jump.acceptDeviceForTest(WispDevice(
+      alias: 'Tyler 的 iPhone',
+      ip: '192.168.1.31',
+      fingerprint: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      kind: DeviceKind.mobile,
+    ));
+    jump.seedConversationForTest(Conversation(
+      peerKey: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      peerAlias: 'Tyler 的 iPhone',
+      peerIp: '192.168.1.31',
+      messages: <ChatMessage>[
+        ChatMessage(
+          id: 'j1',
+          direction: MessageDirection.outgoing,
+          text: '把昨天拍的照片发我一下',
+          time: now.subtract(const Duration(minutes: 50)),
+        ),
+        ChatMessage(
+          id: 'j2',
+          direction: MessageDirection.incoming,
+          text: '好，三张一起发，注意查收',
+          time: now.subtract(const Duration(minutes: 45)),
+        ),
+        ChatMessage(
+          id: 'j3',
+          direction: MessageDirection.outgoing,
+          text: '这张构图不错',
+          time: now.subtract(const Duration(minutes: 40)),
+        ),
+        ChatMessage(
+          id: 'j4',
+          direction: MessageDirection.incoming,
+          text: '上周那批照片我还没修',
+          time: now.subtract(const Duration(minutes: 35)),
+        ),
+        ChatMessage(
+          id: 'j5',
+          direction: MessageDirection.outgoing,
+          text: '不着急，先挑能用的',
+          time: now.subtract(const Duration(minutes: 30)),
+        ),
+        ChatMessage(
+          id: 'j6',
+          direction: MessageDirection.incoming,
+          text: '照片原图在移动硬盘里',
+          time: now.subtract(const Duration(minutes: 25)),
+        ),
+      ],
+    ));
+
+    await tester.pumpWidget(host(const HomeShell(), stateOverride: jump));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '照片');
+    await tester.pump(const Duration(milliseconds: 400));
+    // 行摘要取最新那条命中。
+    await tester.tap(find.textContaining('照片原图在移动硬盘里'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('命中 3 条'), findsOneWidget);
+    // 第一次跳落到最新的一条命中，再往上走一格就是「第 2 / 3 条」。
+    await tester.tap(find.byTooltip('上一条命中'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('上一条命中'));
+    await tester.pumpAndSettle();
+    expect(find.text('第 2 / 3 条'), findsOneWidget);
+
+    await expectLater(find.byType(HomeShell),
+        matchesGoldenFile('goldens/33-search-jump-1440.png'));
+  });
+
   // 本轮三条 P1 的真实渲染看门狗：资料右浮层 / 搜索无匹配 / 发送 560 弹层。
   AppState p1State() {
     final AppState s = AppState()

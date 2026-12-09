@@ -1,11 +1,11 @@
 {
-  "version": "2.5.4",
-  "notes": "搜到的词在会话气泡里就地标出来：命中那段加一层中性标记底（浅色叠黑 14%、深色叠白 18%），字色字号行高不动，标记的是「这里」不是「更重要」；8% 在气泡 #F4F4F7 上只有 #EAEAED（相差 10 阶），1x 下看不见，所以按实测提到 14%。搜索栏计数改成说人话：原来的「3 / 12」像分页序号，现在是「命中 3 条」，全中时说「全部命中」。标记只在搜索态亮着，退出搜索立刻回到普通文本。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.4/wisp-windows-x64-2.5.4-setup.exe",
+  "version": "2.5.5",
+  "notes": "命中不止一条时搜索栏多出「上一条 / 下一条」：第一次点先落到最新的一条命中，之后逐条往前翻，左边同步显示位置「第 2 / 3 条」，换词归零重新数；回车也能往更早的命中翻一条。跳转是真的滚过去：搜索态改为一次全铺开的滚动视图，屏外的命中也有真实位置，才能真正对到那一条（懒列表里没建出来的条目跳转只会静默失效）。命中不满一屏时气泡依旧贴底，和平时聊天同一个重力方向。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-windows-x64-2.5.5-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.4/wisp-windows-x64-2.5.4-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.4/wisp-macos-2.5.4.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.4/wisp-linux-x64-2.5.4.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.4/wisp-android-2.5.4.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-windows-x64-2.5.5-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-macos-2.5.5.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-linux-x64-2.5.5.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.5/wisp-android-2.5.5.apk"
   }
 }

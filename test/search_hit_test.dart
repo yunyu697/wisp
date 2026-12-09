@@ -7,6 +7,7 @@ import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
 import 'package:wisp/state/app_state.dart';
+import 'package:wisp/ui/pages/chat_page.dart';
 import 'package:wisp/ui/pages/messages_page.dart';
 
 /// 会话搜索：命中消息正文时列出命中摘录，点进去只显示命中的那几条。
@@ -154,6 +155,63 @@ void main() {
     // 列表摘要 + 会话气泡各一处：三条都进来了，没被当成搜索态过滤。
     expect(find.text('最后一条无关内容'), findsNWidgets(2));
   });
+
+  testWidgets('命中之间逐条跳，跳到的气泡会落在视口里', (WidgetTester tester) async {
+    // 命中多到一屏放不下，"上一条"才有意义；视口压到 400 让 12 条命中装不完。
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1440, 400);
+    addTearDown(tester.view.reset);
+
+    final AppState state = AppState();
+    state.acceptDeviceForTest(_device());
+    state.seedConversationForTest(_manyHits());
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: WispTheme.light(),
+          home: const Scaffold(body: MessagesPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 从会话列表搜进来：摘要取的是最新那条命中。
+    await tester.enterText(find.byType(TextField).first, '补丁');
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('第 22 条补丁'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('命中 12 条'), findsOneWidget);
+    expect(find.byTooltip('上一条命中'), findsOneWidget);
+    expect(find.byTooltip('下一条命中'), findsOneWidget);
+
+    // 气泡文案在会话列表的摘要里也有一份，量坐标要限定在聊天页里找。
+    Finder bubble(String text) =>
+        find.descendant(of: find.byType(ChatPage), matching: find.text(text));
+
+    final Finder sixth = bubble('第 12 条补丁');
+    expect(tester.getRect(sixth).top, lessThan(0),
+        reason: '默认停在底部，第 12 条命中还在视口上方');
+
+    // 第一次不给方向也先落到最新的一条命中。
+    await tester.tap(find.byTooltip('上一条命中'));
+    await tester.pumpAndSettle();
+    expect(find.text('第 12 / 12 条'), findsOneWidget);
+
+    for (int i = 0; i < 5; i++) {
+      await tester.tap(find.byTooltip('上一条命中'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('第 7 / 12 条'), findsOneWidget);
+
+    final Rect rect = tester.getRect(sixth);
+    expect(rect.top, greaterThanOrEqualTo(0), reason: '跳过去之后要真的在视口里');
+    expect(rect.bottom, lessThanOrEqualTo(400));
+    expect(tester.getRect(bubble('第 22 条补丁')).top, greaterThan(400),
+        reason: '越跳越往上，最新那条已经滚出视口');
+  });
 }
 
 /// 用与实现同口径的规则算出期望摘录：命中词前留 6、后留 14，两端有内容才加省略号。
@@ -198,5 +256,24 @@ Conversation _conversation() => Conversation(
           text: '最后一条无关内容',
           time: DateTime(2026, 3, 4, 9, 3),
         ),
+      ],
+    );
+
+/// 24 条里 12 条命中「补丁」：不是"全部命中"，且一屏放不下，
+/// 才能验「上一条 / 下一条」真的在滚。
+Conversation _manyHits() => Conversation(
+      peerKey: _peerKey,
+      peerAlias: 'Tyler 的 iPhone',
+      peerIp: '192.168.1.31',
+      messages: <ChatMessage>[
+        for (int i = 0; i < 24; i++)
+          ChatMessage(
+            id: 'm$i',
+            direction: i.isEven
+                ? MessageDirection.incoming
+                : MessageDirection.outgoing,
+            text: i.isEven ? '第 $i 条补丁' : '第 $i 条闲聊',
+            time: DateTime(2026, 3, 4, 9, i),
+          ),
       ],
     );

@@ -9,10 +9,16 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.4';
+  static const String currentVersion = '2.5.5';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.5', changes: <String>[
+      '命中不止一条时，搜索栏多出「上一条 / 下一条」：第一次点不给方向，先落到最新的一条命中（搜一个词，多半是想看最近一次说到它），之后逐条往前翻；左边同步显示位置「第 2 / 3 条」，换词就归零重新数',
+      '跳过去是真的滚过去、不是"差不多到附近"：搜索态的消息列表改成一次全铺开的滚动视图，屏外的命中也有真实位置，才能用 ensureVisible 精确对到那一条。上一版用懒列表时，没滚到的条目根本没被建出来，跳转只会静默失效',
+      '命中少到不满一屏时气泡依旧贴着底部，和平时聊天同一个重力方向；命中多了才变成可滚动的结果流',
+      '回车也能往更早的命中翻一条，连按就是逐条找，不用回去点箭头',
+    ]),
     WispReleaseEntry(version: '2.5.4', changes: <String>[
       '搜到的词在气泡里就地标出来：命中那段加一层中性标记底（浅色叠黑 14%、深色叠白 18%），字色字号行高都不动——标记的是「这里」，不是「更重要」。8% 实测在气泡 #F4F4F7 上只有 #EAEAED（相差 10 阶），1x 下几乎看不见，所以按实测提到 14%',
       '搜索栏的计数改成说人话：原来的「3 / 12」看着像分页序号，现在是「命中 3 条」，全中时说「全部命中」',
