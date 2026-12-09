@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../core/debug_walkthrough.dart';
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
 import '../../core/design/wisp_icons.dart';
@@ -632,6 +633,15 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           value: '共 ${WispReleaseNotes.entries.length} 个版本',
           onTap: () => _showReleaseNotes(context),
         ),
+        // 只在调试构建出现：正式包里不该多一个"给人做验收"的入口。
+        if (WispDebugFlags.keyboardWalkthrough)
+          _SettingRow(
+            icon: WispIcons.rows,
+            title: '键盘走查',
+            value: '${wispKeyboardWalkthrough.length} 条',
+            subtitle: '按清单逐项过一遍：焦点、搜索、快捷键',
+            onTap: () => _showKeyboardWalkthrough(context),
+          ),
         _SettingRow(
           icon: WispIcons.clock,
           title: '自动检查更新',
@@ -1104,6 +1114,72 @@ void _showReleaseNotes(BuildContext context) {
                 itemCount: WispReleaseNotes.entries.length,
                 itemBuilder: (BuildContext itemContext, int index) =>
                     _ReleaseEntryTile(entry: WispReleaseNotes.entries[index]),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// 「关于 → 键盘走查」：把清单原样列出来，逐条照着做。
+///
+/// 每条只给三样东西——在哪儿、做什么、该看到什么。不给"感觉一下"这种
+/// 判不了的措辞，否则走查完还是说不清哪条没过。
+void _showKeyboardWalkthrough(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 520),
+    builder: (BuildContext sheetContext) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(sheetContext).size.height * 0.8,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 2),
+              child: Text(
+                '键盘走查',
+                style: Theme.of(sheetContext).textTheme.headlineMedium,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: Text(
+                '共 ${wispKeyboardWalkthrough.length} 条，从上往下一条条做；每条都要看到「该看到」那行写的事实',
+                style: Theme.of(sheetContext).textTheme.bodySmall,
+              ),
+            ),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(20, 2, 20, 16),
+                itemCount: wispKeyboardWalkthrough.length,
+                separatorBuilder: (BuildContext _, int __) =>
+                    const SizedBox(height: 10),
+                itemBuilder: (BuildContext itemContext, int index) {
+                  final WispWalkthroughStep step =
+                      wispKeyboardWalkthrough[index];
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        '${index + 1}. ${step.area} · ${step.action}',
+                        style: Theme.of(itemContext).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        step.expectation,
+                        style: Theme.of(itemContext).textTheme.bodySmall,
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],

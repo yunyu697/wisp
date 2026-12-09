@@ -1,11 +1,11 @@
 {
-  "version": "2.5.16",
-  "notes": "上一版把「聚焦要比底更显眼」改对了，可那句话只写在注释里。现在它变成会红的用例：每个聚焦色都要在令牌表里登记自己的底，方向或档差不对，测试当场点名是哪一对；新加聚焦色忘了登记也会被扫出来。三个输入框另各量一遍——浅色和深色下分别取真实渲染出来的填充色，验「聚焦后确实比原来的底更显眼」。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-windows-x64-2.5.16-setup.exe",
+  "version": "2.5.17",
+  "notes": "调试构建里多了一个「关于 · 键盘走查」：11 条清单一次性列出来，每条只写三样——在哪儿、做什么、该看到什么。这些行为以前只有用例在守，用例能证明焦点落在哪个节点上，证明不了人看着有没有反馈。清单写成可判的事实（例如「搜索框底比未聚焦时深一档，不是变浅」），走查完能一条条说清哪条过、哪条没过。正式包不出现这个入口。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.17/wisp-windows-x64-2.5.17-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-windows-x64-2.5.16-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-macos-2.5.16.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-linux-x64-2.5.16.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-android-2.5.16.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.17/wisp-windows-x64-2.5.17-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.17/wisp-macos-2.5.17.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.17/wisp-linux-x64-2.5.17.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.17/wisp-android-2.5.17.apk"
   }
 }

@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.16';
+  static const String currentVersion = '2.5.17';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.17', changes: <String>[
+      '调试构建里多了一个「关于 · 键盘走查」：11 条走查清单一次性列出来，每条只写三样——在哪儿、做什么、该看到什么。这些行为以前只有用例在守，用例能证明焦点落在哪个节点上，证明不了人看着有没有反馈',
+      '清单写成可判的事实，不写"感觉顺不顺"：例如「搜索框底比未聚焦时深一档，不是变浅」「Esc 第一下只清词，第二下才收起搜索框」。走查完能一条条说清哪条过、哪条没过',
+      '正式包不出现这个入口：它是给人做验收用的，不该占用户的一个设置项',
+    ]),
     WispReleaseEntry(version: '2.5.16', changes: <String>[
       '上一版把「聚焦要比底更显眼」改对了，可那句话只写在注释里。现在它变成会红的用例：每个聚焦色都必须在令牌表里登记自己的底，方向或档差不对，测试当场点名是哪一对',
       '新加聚焦色忘了登记也逃不掉：用例会扫一遍令牌文件，凡是名字叫「…Focus」「…Sunken」的颜色都必须回答「它压在哪个底上」，漏一个就红',
