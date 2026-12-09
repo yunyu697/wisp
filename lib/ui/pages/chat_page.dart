@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/app_theme.dart';
 import '../../core/design/t1_icons.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../core/design/wisp_tokens.dart';
@@ -901,7 +902,7 @@ _settleAfterSend();
               if (steppable) _stepHit(hitList, -1);
             },
             style: Theme.of(context).textTheme.bodyMedium,
-            decoration: InputDecoration(
+            decoration: wispBorderlessInput(InputDecoration(
               isDense: true,
               // 主题里 filled=true、fillColor=surface，会把输入区这块刷成
               // 头栏同色——正好盖掉上面那层聚焦底色，用户聚焦了也看不见变化。
@@ -910,7 +911,7 @@ _settleAfterSend();
               border: InputBorder.none,
               hintText: '搜索这段对话',
               hintStyle: Theme.of(context).textTheme.bodySmall,
-            ),
+            )),
           ),
         ),
         if (query.isNotEmpty)

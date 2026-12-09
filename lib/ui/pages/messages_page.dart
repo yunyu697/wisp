@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
+import '../../core/design/app_theme.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../core/design/wisp_tokens.dart';
 import '../../core/hotkeys.dart';
@@ -643,7 +644,7 @@ class _MessagesPageState extends State<MessagesPage> {
                                   height: 17 / 14,
                                   color: WispColors.text(context),
                                 ),
-                                decoration: InputDecoration(
+                                decoration: wispBorderlessInput(InputDecoration(
                                   isCollapsed: true,
                                   // 主题里 filled=true 会把这一格刷成白底，
                                   // 盖掉稿 `Frame 2` 的 #EEEEEE 圆角框；这里必须关掉。
@@ -655,7 +656,7 @@ class _MessagesPageState extends State<MessagesPage> {
                                     height: 17 / 14,
                                     color: WispColors.tertiaryText(context),
                                   ),
-                                ),
+                                )),
                               ),
                             ),
                           ),

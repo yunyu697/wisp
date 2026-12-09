@@ -289,3 +289,22 @@ class WispMotion {
   static const Curve easeOut = Cubic(0.215, 0.61, 0.355, 1);
   static const Curve easeInOut = Cubic(0.645, 0.045, 0.355, 1);
 }
+
+/// 「只压底色、不描边」的输入框。
+///
+/// 主题里的 `inputDecorationTheme` 给所有输入框配了 Ant 那套 1px 描边
+/// （`enabledBorder` #D9D9D9、`focusedBorder` 主色）。`InputDecoration.border`
+/// 只在 `enabledBorder` 为 null 时才被采用，所以在 widget 里单写
+/// `border: InputBorder.none` 是盖不住的：那圈描边照样画出来，聚焦时还会
+/// 变成主色——搜索框这种「底色就是外框」的控件会凭空多出一圈内框。
+///
+/// 要真正去掉描边，必须把按状态分的几个边框一起置空，这个函数就是那套组合。
+InputDecoration wispBorderlessInput(InputDecoration decoration) =>
+    decoration.copyWith(
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      disabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      errorBorder: InputBorder.none,
+      focusedErrorBorder: InputBorder.none,
+    );

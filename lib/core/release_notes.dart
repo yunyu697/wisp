@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.20';
+  static const String currentVersion = '2.5.21';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.21', changes: <String>[
+      '搜索框里那圈多余的细边框去掉了。主题给所有输入框配了 1px 描边（平时 #D9D9D9、聚焦变主色），控件里写 border: none 是盖不住它的——按状态分的边框优先级更高，所以「只压底色、不描边」的搜索框里一直藏着一个内框',
+      '聚焦时那圈边还会变成主色，看着像搜索框被点亮了一圈。列表搜索框和会话内搜索框都改掉了，现在聚焦只有底色变化',
+      '像素门补了两条判据：整列同一个非底色就算描边、格子左侧出现主色就算聚焦描边没关。注入回去验过——把写法退回旧版，用例当场点名「第 59 列被描了一圈」',
+    ]),
     WispReleaseEntry(version: '2.5.20', changes: <String>[
       '会话内搜索框点进去现在真的有底色了。上一版给它挂了聚焦底色，可那层底色被输入框自己的主题白底整个盖住——属性上「设了色」，屏幕上一点没变，用例还是绿的。这版把白底关掉，底色才露出来',
       '这版能这么说，是因为量到了：新加的用例直接从渲染结果里取像素，不看控件参数。原来三个输入框的聚焦反馈被量了一遍——列表搜索框每通道 −10，聊天输入框 −10，会话内搜索框 −15，深色下分别 +10、+10、+11',

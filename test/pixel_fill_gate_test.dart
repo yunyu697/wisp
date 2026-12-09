@@ -55,14 +55,21 @@ void main() {
   }
 
   Widget wrap(AppState state, Brightness brightness, Widget home) {
+    final ThemeData base =
+        brightness == Brightness.dark ? WispTheme.dark() : WispTheme.light();
     return RepaintBoundary(
       key: gateKey,
       child: ChangeNotifierProvider<AppState>.value(
         value: state,
         child: MaterialApp(
-          theme: brightness == Brightness.dark
-              ? WispTheme.dark()
-              : WispTheme.light(),
+          // 光标本身是一根主色的竖线，聚焦态取样时会和「聚焦描边变主色」撞在
+          // 一起，分不清量到的是光标还是描边。这里把光标画成透明——取样只该
+          // 反映底色与描边，不该被一闪一闪的光标影响。
+          theme: base.copyWith(
+            textSelectionTheme: const TextSelectionThemeData(
+              cursorColor: Colors.transparent,
+            ),
+          ),
           home: home,
         ),
       ),
@@ -124,6 +131,47 @@ void main() {
 
   final List<String> report = <String>[];
 
+  /// 有没有一圈描边：只看"整列几乎同一个非填充色"，也就是竖着的边框线。
+  ///
+  /// 文字笔画也是竖向的，但一列里只占十几个像素，占比远到不了 90%；
+  /// 描边整列都是同一个颜色（上下圆角之外），占比接近 1。这样就不会把
+  /// 占位文字误判成描边。
+  int? verticalStroke(CanvasShot shot, Rect rect, Color fill) {
+    final int top = rect.top.round() + 8;
+    final int bottom = rect.bottom.round() - 8;
+    final int span = bottom - top;
+    if (span < 8) return null;
+    for (int x = rect.left.round() + 2; x <= rect.right.round() - 2; x++) {
+      final Map<int, int> tally = <int, int>{};
+      for (int y = top; y <= bottom; y++) {
+        final int c = shot.at(x, y);
+        tally[c] = (tally[c] ?? 0) + 1;
+      }
+      final MapEntry<int, int> top1 =
+          tally.entries.reduce((a, b) => a.value >= b.value ? a : b);
+      if (top1.value / (span + 1) < 0.75) continue;
+      if (_near(Color(top1.key), fill, 4)) continue;
+      return x;
+    }
+    return null;
+  }
+
+  /// 矩形里有没有出现某个颜色（用来抓"聚焦时描边变主色"）。
+  ///
+  /// [fromX] / [toX] 给定时只扫这一段横向范围：会话内搜索框的右端有「取消」
+  /// 这类本来就是主色的文字，整格扫会把它当成描边。
+  bool spotColor(CanvasShot shot, Rect rect, Color target,
+      {int tolerance = 4, int? fromX, int? toX}) {
+    final int x0 = fromX ?? rect.left.round() + 2;
+    final int x1 = toX ?? rect.right.round() - 2;
+    for (int y = rect.top.round() + 2; y <= rect.bottom.round() - 2; y++) {
+      for (int x = x0; x <= x1; x++) {
+        if (_near(Color(shot.at(x, y)), target, tolerance)) return true;
+      }
+    }
+    return false;
+  }
+
   /// 一格填充的取样：内部众数色 + 左边缘色 + 尺寸。
   FillSample sample(CanvasShot shot, Rect rect) {
     final int top = rect.top.round() + 4;
@@ -147,6 +195,21 @@ void main() {
       edge: Color(shot.at(edgeX, edgeY)),
       rect: rect,
     );
+  }
+
+  /// 搜索框的口径是「只压底色、不描边」：两种态下都不许出现边框线，
+  /// 聚焦时尤其不许出现主色描边（主题的 focusedBorder 就是主色）。
+  void expectNoStroke(CanvasShot shot, Rect rect, Color fill,
+      {required String label}) {
+    final int? x = verticalStroke(shot, rect, fill);
+    expect(x, isNull,
+        reason: '$label：第 $x 列整列同一个非填充色，格子里被描了一圈边。'
+            '主题的 enabledBorder 会盖掉 widget 侧的 border: none');
+    expect(spotColor(shot, rect, WispColors.accentGreen,
+            fromX: rect.left.round() + 2,
+            toX: rect.left.round() + 44),
+        isFalse,
+        reason: '$label：格子里出现了主色像素——聚焦描边没关掉');
   }
 
   /// 同一条口径：浅色下聚焦更深、深色下聚焦更亮，三通道同向且至少一档。
@@ -179,11 +242,16 @@ void main() {
       await pumpList(tester, brightness);
       final Finder box = find.byKey(const ValueKey<String>('list-search-box'));
       final Rect rect = tester.getRect(box);
-      final FillSample idle = sample(await capture(tester), rect);
+      final CanvasShot idleShot = await capture(tester);
+      final FillSample idle = sample(idleShot, rect);
+      expectNoStroke(idleShot, rect, idle.fill, label: '$tone · 列表搜索框（未聚焦）');
 
       await tester.tap(find.byType(TextField).first);
       await tester.pumpAndSettle();
-      final FillSample focused = sample(await capture(tester), rect);
+      final CanvasShot focusedShot = await capture(tester);
+      final FillSample focused = sample(focusedShot, rect);
+      expectNoStroke(focusedShot, rect, focused.fill,
+          label: '$tone · 列表搜索框（聚焦）');
 
       expect(focused.rect, rect, reason: '聚焦后格子尺寸变了，说明布局被牵动');
       expect(idle.fill, WispColors.field(tester.element(box)),
@@ -234,7 +302,10 @@ void main() {
       await tester.tap(find.byTooltip('搜索这段对话'));
       await tester.pumpAndSettle();
       final Finder bar = find.byKey(const ValueKey<String>('chat-search-bar'));
-      final FillSample shown = sample(await capture(tester), tester.getRect(bar));
+      final CanvasShot shot = await capture(tester);
+      final FillSample shown = sample(shot, tester.getRect(bar));
+      expectNoStroke(shot, tester.getRect(bar), shown.fill,
+          label: '$tone · 会话内搜索框');
 
       expect(_near(shown.fill, header, 6), isFalse,
           reason: '搜索框刷出来和头栏同色，等于看不见');
