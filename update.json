@@ -1,11 +1,11 @@
 {
-  "version": "2.5.15",
-  "notes": "会话列顶上的搜索框，点进去不再反而变浅——它的底本来就比输入框深一档，聚焦色却借了输入框那一档，浅色下是从 #EEEEEE 变成 #F0F0F0，越聚焦越亮，看着像没点中。会话里的搜索框也补上了聚焦反馈：以前只有光标在闪、框一点没变。三个输入框现在收成同一条规矩，落在令牌层：聚焦 = 比自己的底更显眼（浅色更深、深色更亮），差多少也定死在同一档。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.15/wisp-windows-x64-2.5.15-setup.exe",
+  "version": "2.5.16",
+  "notes": "上一版把「聚焦要比底更显眼」改对了，可那句话只写在注释里。现在它变成会红的用例：每个聚焦色都要在令牌表里登记自己的底，方向或档差不对，测试当场点名是哪一对；新加聚焦色忘了登记也会被扫出来。三个输入框另各量一遍——浅色和深色下分别取真实渲染出来的填充色，验「聚焦后确实比原来的底更显眼」。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-windows-x64-2.5.16-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.15/wisp-windows-x64-2.5.15-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.15/wisp-macos-2.5.15.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.15/wisp-linux-x64-2.5.15.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.15/wisp-android-2.5.15.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-windows-x64-2.5.16-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-macos-2.5.16.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-linux-x64-2.5.16.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.16/wisp-android-2.5.16.apk"
   }
 }

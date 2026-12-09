@@ -609,6 +609,7 @@ class _MessagesPageState extends State<MessagesPage> {
                   child: FocusTraversalOrder(
                     order: const NumericFocusOrder(1),
                     child: DecoratedBox(
+                    key: const ValueKey<String>('list-search-box'),
                     decoration: BoxDecoration(
                       color: _searchFocus.hasFocus
                           ? WispColors.fieldFocused(context)

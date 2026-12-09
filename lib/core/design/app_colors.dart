@@ -63,6 +63,8 @@ class WispColors {
   // 搜索框聚焦：比 lightField 深一档（每通道 −10，和 inputField→sunken 同档差）。
   static const Color lightFieldFocus = Color(0xFFE4E4E4);
   static const Color lightInputField = Color(0xFFFAFAFA);
+  // 输入框聚焦（浅色）：比 lightInputField 深一档，和 lightFieldFocus 同档差。
+  static const Color lightSunken = Color(0xFFF0F0F0);
   // 稿内文字是纯黑 + alpha：85%（正文）/65%（行内时间）/45%（摘要、占位、气泡时间）。
   static const Color lightText = Color(0xD9000000);
   static const Color lightTextSecondary = Color(0xA6000000);
@@ -87,6 +89,8 @@ class WispColors {
   // 搜索框聚焦：深色下往上提一档（每通道 +10），道理同 lightFieldFocus。
   static const Color darkFieldFocus = Color(0xFF292929);
   static const Color darkInputField = Color(0xFF191919);
+  // 输入框聚焦（深色）：比 darkInputField 亮一档，和 lightSunken 同档差。
+  static const Color darkSunken = Color(0xFF232323);
   static const Color darkText = Color(0xD9FFFFFF);
   static const Color darkTextSecondary = Color(0xA6FFFFFF);
   static const Color darkLine = Color(0xFF303030);
@@ -214,7 +218,7 @@ class WispColors {
 
   /// 输入框聚焦：在 [inputField] 上再压一档。
   static Color sunken(BuildContext context) =>
-      _dark(context) ? const Color(0xFF232323) : const Color(0xFFF0F0F0);
+      _dark(context) ? WispColors.darkSunken : WispColors.lightSunken;
 
   /// 搜索框聚焦：[field] 再压一档，和 [sunken] 同一档差（每通道 10）。
   ///
@@ -223,6 +227,10 @@ class WispColors {
   /// （#FAFAFA → #F0F0F0 变暗）方向相反。同一件事两个方向，用户会当成
   /// "没聚焦上"。口径统一成一句：聚焦色一律比自己的底更显眼——
   /// 浅色更深、深色更亮，差多少都是同一档。
+  ///
+  /// 这句话不靠注释守，靠 [relativePairs]：每个聚焦色都要在那张表里登记自己的
+  /// 底，`test/focus_fill_direction_test.dart` 会逐对验方向与档差，并扫本文件
+  /// 揪出没登记的聚焦色。加新聚焦色时忘了登记，测试直接红。
   static Color fieldFocused(BuildContext context) =>
       _dark(context) ? WispColors.darkFieldFocus : WispColors.lightFieldFocus;
 
@@ -248,4 +256,29 @@ class WispColors {
 
   static Color bg(BuildContext context) =>
       _dark(context) ? WispColors.darkBg : WispColors.lightBg;
+
+  /// 所有"相对色"的对照表：每个聚焦色挂靠它自己的那个底。
+  ///
+  /// 这张表是给人看的语义、也是给测试的输入：`focus_fill_direction_test` 会
+  /// 逐对验"方向对、档差一致"，并扫 app_colors.dart 里所有 `…Focus` / `…Sunken`
+  /// 常量，只要有没登记的就在这里红。想加聚焦色，必须先回答"它压在哪个底上"。
+  static const List<WispColorPair> relativePairs = <WispColorPair>[
+    WispColorPair('lightField', lightField, 'lightFieldFocus', lightFieldFocus),
+    WispColorPair('darkField', darkField, 'darkFieldFocus', darkFieldFocus),
+    WispColorPair('lightInputField', lightInputField, 'lightSunken', lightSunken),
+    WispColorPair('darkInputField', darkInputField, 'darkSunken', darkSunken),
+  ];
+}
+
+/// 一对"底色 → 聚焦色"，用来把相对色的方向写成可测的数据。
+class WispColorPair {
+  const WispColorPair(this.baseName, this.base, this.focusName, this.focus);
+
+  final String baseName;
+  final Color base;
+  final String focusName;
+  final Color focus;
+
+  @override
+  String toString() => '$baseName → $focusName';
 }

@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.15';
+  static const String currentVersion = '2.5.16';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.16', changes: <String>[
+      '上一版把「聚焦要比底更显眼」改对了，可那句话只写在注释里。现在它变成会红的用例：每个聚焦色都必须在令牌表里登记自己的底，方向或档差不对，测试当场点名是哪一对',
+      '新加聚焦色忘了登记也逃不掉：用例会扫一遍令牌文件，凡是名字叫「…Focus」「…Sunken」的颜色都必须回答「它压在哪个底上」，漏一个就红',
+      '三个输入框也各自被量了一遍：浅色和深色下分别取真实渲染出来的填充色，验「聚焦后确实比原来的底更显眼」。上一版那种「借了邻近令牌、越聚焦越亮」的写法，这回在用例层面就被拦下',
+    ]),
     WispReleaseEntry(version: '2.5.15', changes: <String>[
       '会话列顶上的搜索框，点进去不再反而变浅：它的底本来就比输入框深一档，聚焦色却借了输入框那一档，浅色下点进去是从 #EEEEEE 变成 #F0F0F0——越聚焦越亮，看着像没点中。现在聚焦一律比自己的底更深一档',
       '会话里的搜索框补上聚焦反馈：以前点进去只有光标在闪，框一点没变，看不出字是打进搜索框还是下面的输入框。现在聚焦时挂一层底，焦点一走就撤，两个框不会同时亮着',
