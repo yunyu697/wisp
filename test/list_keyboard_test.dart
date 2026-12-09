@@ -133,16 +133,11 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '记录');
     await tester.pumpAndSettle();
 
-    // 搜索框之后还有清除按钮等可聚焦物，按到行为止。
-    for (int i = 0; i < 8; i++) {
-      if (FocusManager.instance.primaryFocus?.debugLabel == 'conversation-row') {
-        break;
-      }
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-    }
+    // 一次 Tab 就该进列表：新增钮排在搜索框前面，中间没有别的落脚点。
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
     final FocusNode? first = FocusManager.instance.primaryFocus;
-    expect(first?.debugLabel, 'conversation-row', reason: 'Tab 该能落到结果行');
+    expect(first?.debugLabel, 'conversation-row', reason: 'Tab 一下就到第一行');
     // 焦点本身得有画面反馈：没监听 hasFocus 时这条带子根本不会重画。
     expect(
       find.descendant(
@@ -175,13 +170,26 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '记录');
     await tester.pumpAndSettle();
-    for (int i = 0; i < 8; i++) {
-      if (FocusManager.instance.primaryFocus?.debugLabel == 'conversation-row') {
-        break;
-      }
+    // 4 条结果：连按 Tab 应当逐行往下走，到底才离开列表。
+    for (int i = 0; i < 4; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'conversation-row',
+          reason: '第 ${i + 1} 次 Tab 还该在行里');
     }
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus?.debugLabel,
+        isNot('conversation-row'), reason: '走到最后一行，再按 Tab 才离开列表');
+
+    // 回到第一行用 Enter 打开（Shift+Tab 退 4 次到首行）。
+    for (int i = 0; i < 4; i++) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+    }
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'conversation-row');
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(find.byType(ChatPage), findsOneWidget, reason: 'Enter 打开焦点所在那行');

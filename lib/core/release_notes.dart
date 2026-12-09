@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.8';
+  static const String currentVersion = '2.5.9';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.9', changes: <String>[
+      '一次 Tab 就进列表：以前从搜索框按 Tab，先落到标题行右边那个「＋」，第二下才进第一行。现在列表的 Tab 顺序是「＋」→ 搜索框 → 第一行 → 第二行…，往前退才轮得到「＋」',
+      '搜索框外面那层只管接 Esc 的壳以前也能抢焦点，Tab 会在这里多停一格看不见的空位；改成不参与焦点，Esc 照旧有效',
+      '行的顺序照旧是眼睛看到的顺序（置顶 → 保留 → 未保留 → 已归档），走到最后一行再按 Tab 才离开列表，不会中途跳出去',
+    ]),
     WispReleaseEntry(version: '2.5.8', changes: <String>[
       '补上键盘走到哪一行的画面反馈：2.5.7 的行内焦点只改了逻辑没改画面——焦点状态在构建时读了一次就再没人通知，行底那条带子始终不重画，等于摸黑按 ↑↓。现在焦点一变就重画，落到哪行哪行亮',
     ]),

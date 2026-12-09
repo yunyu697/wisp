@@ -1,11 +1,11 @@
 {
-  "version": "2.5.8",
-  "notes": "补上键盘走到哪一行的画面反馈：2.5.7 的行内焦点只改了逻辑没改画面，焦点状态在构建时读一次就再没人通知，行底那条带子始终不重画，等于摸黑按 ↑↓。现在焦点一变就重画，落到哪行哪行亮。其余同 2.5.7：换词回顶、Esc 两级清词、回车进第一条结果。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.8/wisp-windows-x64-2.5.8-setup.exe",
+  "version": "2.5.9",
+  "notes": "一次 Tab 就进列表：以前从搜索框按 Tab，先落到标题行右边那个「＋」，第二下才进第一行。现在顺序是「＋」→ 搜索框 → 第一行 → 第二行…，往前退才轮得到「＋」；搜索框外面那层只管接 Esc 的壳不再抢焦点，Tab 不会在中间多停一格看不见的空位；行的顺序照旧是眼睛看到的顺序，走到最后一行再按 Tab 才离开列表。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.9/wisp-windows-x64-2.5.9-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.8/wisp-windows-x64-2.5.8-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.8/wisp-macos-2.5.8.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.8/wisp-linux-x64-2.5.8.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.8/wisp-android-2.5.8.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.9/wisp-windows-x64-2.5.9-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.9/wisp-macos-2.5.9.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.9/wisp-linux-x64-2.5.9.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.9/wisp-android-2.5.9.apk"
   }
 }

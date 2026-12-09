@@ -483,7 +483,12 @@ class _MessagesPageState extends State<MessagesPage> {
       ),
       child: SafeArea(
         top: false,
-        child: Column(
+        // Tab 的先后由这里说了算：新增(0) → 搜索框(1) → 行(2,3,…)。
+        // 不排序的话，键盘用户从搜索框按一下 Tab 会先落到标题行那个「+」，
+        // 第二下才进列表——列表才是他要去的地方。
+        child: FocusTraversalGroup(
+          policy: OrderedTraversalPolicy(),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             // 稿：列内上边 27，标题 23 Bold（`Messages` 116×16，左 19），
@@ -519,16 +524,20 @@ class _MessagesPageState extends State<MessagesPage> {
                     top: -4,
                     child: Tooltip(
                       message: '新消息',
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(6),
-                        onTap: () => _pickDevice(context, state),
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Icon(
-                            WispIcons.plus,
-                            size: 16,
-                            color: WispColors.secondaryText(context),
+                      child: FocusTraversalOrder(
+                        // 排 0：Tab 从搜索框往前退才轮到它，往后直接进列表。
+                        order: const NumericFocusOrder(0),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => _pickDevice(context, state),
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: Icon(
+                              WispIcons.plus,
+                              size: 16,
+                              color: WispColors.secondaryText(context),
+                            ),
                           ),
                         ),
                       ),
@@ -546,8 +555,14 @@ class _MessagesPageState extends State<MessagesPage> {
                 height: AntMetrics.listSearch,
                 child: Focus(
                   // 搜索框自己不处理 Esc，按键会冒到这一层。
+                  // 这层只为冒泡存在：能拿焦点的话，Tab 会在搜索框后面多停
+                  // 一格看不见的空位。
+                  canRequestFocus: false,
+                  skipTraversal: true,
                   onKeyEvent: _onSearchFieldKey,
-                  child: DecoratedBox(
+                  child: FocusTraversalOrder(
+                    order: const NumericFocusOrder(1),
+                    child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: _searchFocus.hasFocus
                           ? WispColors.sunken(context)
@@ -602,6 +617,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     ),
                   ),
                 ),
+                ),
               ),
             ),
             const SizedBox(height: AntMetrics.listSearchToSort),
@@ -649,14 +665,17 @@ class _MessagesPageState extends State<MessagesPage> {
                       // 没有任何分组标题。分组只体现在行的明暗上，不再插标题行。
                       padding: const EdgeInsets.only(bottom: 16),
                       children: <Widget>[
-                        ..._rows(context, state, kept, rowHeight),
-                        ..._rows(context, state, unkept, rowHeight),
+                        ..._rows(context, state, kept, rowHeight, startOrder: 2),
+                        ..._rows(context, state, unkept, rowHeight,
+                            startOrder: 2 + kept.length),
                         ..._rows(context, state, archived, rowHeight,
+                            startOrder: 2 + kept.length + unkept.length,
                             faint: true),
                       ],
                     ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -668,15 +687,18 @@ class _MessagesPageState extends State<MessagesPage> {
     Conversation conversation,
     double rowHeight, {
     bool faint = false,
+    int order = 2,
   }) {
     final WispDevice? device = state.deviceForConversation(conversation);
     final Contact? contact = state.contactOf(conversation.peerKey);
     final bool selected = _selectedKey == conversation.peerKey;
     final _SearchHit? hit = _searchHit(conversation, _query.trim().toLowerCase());
-    return Opacity(
-      opacity: faint ? 0.8 : 1,
-      child: WispDropTarget(
-        peerKey: conversation.peerKey,
+    return FocusTraversalOrder(
+      order: NumericFocusOrder(order.toDouble()),
+      child: Opacity(
+        opacity: faint ? 0.8 : 1,
+        child: WispDropTarget(
+          peerKey: conversation.peerKey,
         child: ConversationRow(
           conversation: conversation,
           kind: device?.kind ?? DeviceKind.unknown,
@@ -702,6 +724,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     conversation,
                     initialQuery: hit == null ? '' : _query.trim(),
                   )),
+        ),
         ),
       ),
     );
@@ -746,10 +769,12 @@ class _MessagesPageState extends State<MessagesPage> {
     List<Conversation> items,
     double height, {
     bool faint = false,
+    int startOrder = 2,
   }) {
     final List<Widget> out = <Widget>[];
     for (int i = 0; i < items.length; i++) {
-      out.add(_row(context, state, items[i], height, faint: faint));
+      out.add(_row(context, state, items[i], height,
+          faint: faint, order: startOrder + i));
       if (i != items.length - 1) {
         out.add(const SizedBox(height: AntMetrics.listRowGap));
       }
