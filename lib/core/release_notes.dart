@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.5.18';
+  static const String currentVersion = '2.5.19';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.5.19', changes: <String>[
+      '「关于 · 键盘走查」正式包也能打开了。上一版把它关在调试构建里，可真正做验收的人拿的是正式包——等于谁都打不开',
+      '每条前面多了一个圈：点一下记「过」，再点取消。进度存在设置里，关掉弹层、重启应用都还在，不用每次从头看一遍',
+      '设置行显示的是进度（「3 / 11」）而不是固定的条数；11 条全部过完会提示改版后清单会变、建议回来重过',
+    ]),
     WispReleaseEntry(version: '2.5.18', changes: <String>[
       '修「点了图标没反应」：开着静默启动、或者把窗口收进托盘之后，再点一次图标本该把窗口叫回来，实际什么都不会发生。原因是这两种状态下窗口「存在但不可见」，而旧的唤回逻辑只处理了「最小化」',
       '三种看不见的形态现在分开处理：最小化就还原，收进托盘或静默启动就重新显示，然后再置前。置前对着一个看不见的窗口是不会有效果的',

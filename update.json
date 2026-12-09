@@ -1,11 +1,11 @@
 {
-  "version": "2.5.18",
-  "notes": "修一个「点了图标没反应」的坑：开着静默启动、或者把窗口收进托盘之后，再点一次图标本该把窗口叫回来，但这两种状态下窗口是「存在但不可见」，旧代码只处理了「最小化」，于是它对着一个看不见的窗口做置前，什么也没发生，第二个进程随即退出。现在三种看不见的形态都分开了：最小化还原、托盘隐藏与静默启动重新显示，然后才置前。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.18/wisp-windows-x64-2.5.18-setup.exe",
+  "version": "2.5.19",
+  "notes": "「关于 · 键盘走查」正式包也能打开了——上一版把它关在调试构建里，可真正做验收的人拿的是正式包。清单每条前面多了一个圈，点一下记「过」，再点取消；进度存在设置里，关掉弹层、重启应用都还在。设置行显示的是进度（「3 / 11」）而不是固定条数，11 条全过完会提示清单会随改版变化、建议回来重过。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-windows-x64-2.5.19-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.18/wisp-windows-x64-2.5.18-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.18/wisp-macos-2.5.18.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.18/wisp-linux-x64-2.5.18.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.18/wisp-android-2.5.18.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-windows-x64-2.5.19-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-macos-2.5.19.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-linux-x64-2.5.19.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.19/wisp-android-2.5.19.apk"
   }
 }

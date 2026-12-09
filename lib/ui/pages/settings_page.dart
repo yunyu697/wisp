@@ -633,15 +633,16 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
           value: '共 ${WispReleaseNotes.entries.length} 个版本',
           onTap: () => _showReleaseNotes(context),
         ),
-        // 只在调试构建出现：正式包里不该多一个"给人做验收"的入口。
-        if (WispDebugFlags.keyboardWalkthrough)
-          _SettingRow(
-            icon: WispIcons.rows,
-            title: '键盘走查',
-            value: '${wispKeyboardWalkthrough.length} 条',
-            subtitle: '按清单逐项过一遍：焦点、搜索、快捷键',
-            onTap: () => _showKeyboardWalkthrough(context),
-          ),
+        // 正式包也露出：真正做验收的人手里是正式包，藏进调试构建等于没人能打开。
+        // 值给进度而不是条数——条数是固定的，进度才是"还差几条"。
+        _SettingRow(
+          icon: WispIcons.rows,
+          title: '键盘走查',
+          value:
+              '${walkthroughDoneCount(state.settings.walkthroughMask)} / ${wispKeyboardWalkthrough.length}',
+          subtitle: '按清单逐项过一遍：焦点、搜索、快捷键',
+          onTap: () => _showKeyboardWalkthrough(context, state),
+        ),
         _SettingRow(
           icon: WispIcons.clock,
           title: '自动检查更新',
@@ -1127,66 +1128,142 @@ void _showReleaseNotes(BuildContext context) {
 ///
 /// 每条只给三样东西——在哪儿、做什么、该看到什么。不给"感觉一下"这种
 /// 判不了的措辞，否则走查完还是说不清哪条没过。
-void _showKeyboardWalkthrough(BuildContext context) {
+///
+/// 每条前面的圈点一下记「过」，再点取消；进度落在设置里，关掉弹层、
+/// 重启应用都还在。走查是一次跨好几次打开的动作，不记住进度就只能
+/// 回回从头看，等于没做。
+void _showKeyboardWalkthrough(BuildContext context, AppState state) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     constraints: const BoxConstraints(maxWidth: 520),
-    builder: (BuildContext sheetContext) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(sheetContext).size.height * 0.8,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 2),
-              child: Text(
-                '键盘走查',
-                style: Theme.of(sheetContext).textTheme.headlineMedium,
-              ),
+    builder: (BuildContext sheetContext) => StatefulBuilder(
+      builder: (BuildContext sheetContext, StateSetter setSheetState) {
+        final int mask = state.settings.walkthroughMask;
+        final int done = walkthroughDoneCount(mask);
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.8,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: Text(
-                '共 ${wispKeyboardWalkthrough.length} 条，从上往下一条条做；每条都要看到「该看到」那行写的事实',
-                style: Theme.of(sheetContext).textTheme.bodySmall,
-              ),
-            ),
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(20, 2, 20, 16),
-                itemCount: wispKeyboardWalkthrough.length,
-                separatorBuilder: (BuildContext _, int __) =>
-                    const SizedBox(height: 10),
-                itemBuilder: (BuildContext itemContext, int index) {
-                  final WispWalkthroughStep step =
-                      wispKeyboardWalkthrough[index];
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 2),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: <Widget>[
                       Text(
-                        '${index + 1}. ${step.area} · ${step.action}',
-                        style: Theme.of(itemContext).textTheme.bodyMedium,
+                        '键盘走查',
+                        style: Theme.of(sheetContext).textTheme.headlineMedium,
                       ),
-                      const SizedBox(height: 2),
+                      const Spacer(),
                       Text(
-                        step.expectation,
-                        style: Theme.of(itemContext).textTheme.bodySmall,
+                        '已过 $done / ${wispKeyboardWalkthrough.length}',
+                        style: Theme.of(sheetContext).textTheme.bodySmall,
                       ),
                     ],
-                  );
-                },
-              ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: Text(
+                    done == wispKeyboardWalkthrough.length
+                        ? '全部过完了。改版后清单会变，回来重新过一遍'
+                        : '共 ${wispKeyboardWalkthrough.length} 条，从上往下一条条做；'
+                            '每条都要看到「该看到」那行写的事实，过了就点行前的圈',
+                    style: Theme.of(sheetContext).textTheme.bodySmall,
+                  ),
+                ),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(20, 2, 20, 16),
+                    itemCount: wispKeyboardWalkthrough.length,
+                    separatorBuilder: (BuildContext _, int __) =>
+                        const SizedBox(height: 10),
+                    itemBuilder: (BuildContext itemContext, int index) {
+                      final WispWalkthroughStep step =
+                          wispKeyboardWalkthrough[index];
+                      final bool stepDone = walkthroughStepDone(mask, index);
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(AntMetrics.radius),
+                        onTap: () async {
+                          await state.setWalkthroughStep(index, !stepDone);
+                          setSheetState(() {});
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              _WalkthroughTick(done: stepDone),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      '${index + 1}. ${step.area} · ${step.action}',
+                                      style: Theme.of(itemContext)
+                                          .textTheme
+                                          .bodyMedium,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      step.expectation,
+                                      style: Theme.of(itemContext)
+                                          .textTheme
+                                          .bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     ),
   );
+}
+
+/// 走查条目前的圆圈：过了是实心打勾，没过是空心。只压底色不描边，
+/// 和输入框聚焦那条口径一致。
+class _WalkthroughTick extends StatelessWidget {
+  const _WalkthroughTick({required this.done});
+
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent = Theme.of(context).colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: done ? accent : Colors.transparent,
+          border: done ? null : Border.all(color: Theme.of(context).dividerColor),
+        ),
+        child: done
+            ? Icon(WispIcons.check, size: 12, color: Colors.white)
+            : null,
+      ),
+    );
+  }
 }
 
 /// 选择周期扫描的间隔。

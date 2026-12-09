@@ -53,6 +53,7 @@ class WispSettings {
     this.installAsService = false,
     this.updateCheckHours = WispUpdateCadence.defaultHours,
     this.lastUpdateCheckMs = 0,
+    this.walkthroughMask = 0,
   });
 
   final String alias;
@@ -135,6 +136,13 @@ class WispSettings {
   /// 上次自动检查的毫秒时间戳，0 = 从未检查过。手动检查也会刷新它。
   final int lastUpdateCheckMs;
 
+  /// 键盘走查进度：按位存，第 i 位为 1 表示清单第 i+1 条已经过。
+  ///
+  /// 为什么存位而不是列表：清单条目是代码里的常量，顺序会随改版变；
+  /// 存"第几条过了"比存"哪条文本过了"更省也更稳。判断与读写统一走
+  /// `core/debug_walkthrough.dart` 里的几个纯函数，不在这里再写一份位运算。
+  final int walkthroughMask;
+
   /// 是否设了识别用户名。
   bool get hasUsername => username.trim().isNotEmpty;
 
@@ -189,6 +197,7 @@ class WispSettings {
     bool? installAsService,
     int? updateCheckHours,
     int? lastUpdateCheckMs,
+    int? walkthroughMask,
   }) =>
       WispSettings(
         alias: alias ?? this.alias,
@@ -221,6 +230,7 @@ class WispSettings {
         installAsService: installAsService ?? this.installAsService,
         updateCheckHours: updateCheckHours ?? this.updateCheckHours,
         lastUpdateCheckMs: lastUpdateCheckMs ?? this.lastUpdateCheckMs,
+        walkthroughMask: walkthroughMask ?? this.walkthroughMask,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -253,6 +263,7 @@ class WispSettings {
         'installAsService': installAsService,
         'updateCheckHours': updateCheckHours,
         'lastUpdateCheckMs': lastUpdateCheckMs,
+        'walkthroughMask': walkthroughMask,
       };
 
   factory WispSettings.fromJson(Map<String, dynamic> json) => WispSettings(
@@ -304,6 +315,7 @@ class WispSettings {
         updateCheckHours:
             (json['updateCheckHours'] as num?)?.toInt() ?? WispUpdateCadence.defaultHours,
         lastUpdateCheckMs: (json['lastUpdateCheckMs'] as num?)?.toInt() ?? 0,
+        walkthroughMask: (json['walkthroughMask'] as num?)?.toInt() ?? 0,
       );
 
   static WispSettings defaults() => WispSettings(

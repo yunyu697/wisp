@@ -1,13 +1,15 @@
-import 'package:flutter/foundation.dart';
-
 /// 键盘走查清单：把 2.5.7~2.5.16 这一串"焦点 / 搜索 / 快捷键"的行为写成
-/// 一条条可执行的检查，由人（或调试构建里的引导页）逐项过一遍。
+/// 一条条可执行的检查，由人逐项过一遍。
 ///
 /// 为什么要有这份东西：这些行为一直只有 widget 用例在守，用例能证明"焦点
 /// 落在哪个节点上"，证明不了"人看着有没有反馈"。真机走查的判据必须写在
 /// 清单里，否则每次走查都是即兴发挥，走完也说不清漏没漏。
 ///
-/// 只在调试构建露出（见 [WispDebugFlags]）：正式包里不该多一个这样的入口。
+/// 2.5.17 时它只在调试构建出现；2.5.19 改成正式包也能打开——真正做验收的
+/// 人用的是正式包，藏在调试构建里等于谁都打不开。既然要出现在正式包里，
+/// 就得能记住"哪条过了"，否则每次打开都从零看一遍，走查做不下去。
+library;
+
 class WispWalkthroughStep {
   const WispWalkthroughStep({
     required this.area,
@@ -85,12 +87,35 @@ const List<WispWalkthroughStep> wispKeyboardWalkthrough =
   ),
 ];
 
-/// 调试开关：只在调试构建里为 true。
-///
-/// 做成可变静态而不是直接用 `kDebugMode`，是为了让用例能翻成 false，
-/// 验证"正式包里这个入口确实不出现"。
-class WispDebugFlags {
-  const WispDebugFlags._();
+// ---------------------------------------------------------------------------
+// 进度：按位存。第 index 位为 1 表示第 index+1 条已经过。
+//
+// 位运算只写这一份，界面、状态、用例都调这里——否则"哪一位对应第几条"
+// 迟早会在三处写出三种错法。
+// ---------------------------------------------------------------------------
 
-  static bool keyboardWalkthrough = kDebugMode;
+/// 把第 [index] 条标成过（[done] 为真）或没过。
+int walkthroughMaskWith(int mask, int index, bool done) {
+  if (index < 0 || index >= wispKeyboardWalkthrough.length) return mask;
+  final int bit = 1 << index;
+  return done ? (mask | bit) : (mask & ~bit);
 }
+
+/// 第 [index] 条过没过。
+bool walkthroughStepDone(int mask, int index) {
+  if (index < 0 || index >= wispKeyboardWalkthrough.length) return false;
+  return (mask & (1 << index)) != 0;
+}
+
+/// 过了几条。清单长度固定，直接按长度数，忽略高位上的脏数据。
+int walkthroughDoneCount(int mask) {
+  int count = 0;
+  for (int i = 0; i < wispKeyboardWalkthrough.length; i++) {
+    if (walkthroughStepDone(mask, i)) count++;
+  }
+  return count;
+}
+
+/// 全过了没有。
+bool walkthroughAllDone(int mask) =>
+    walkthroughDoneCount(mask) == wispKeyboardWalkthrough.length;

@@ -5,29 +5,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wisp/core/debug_walkthrough.dart';
 import 'package:wisp/core/design/app_theme.dart';
+import 'package:wisp/services/settings_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/settings_page.dart';
 
-/// 「键盘走查」入口只在调试构建出现，且清单要能完整看全。
+/// 「键盘走查」：清单要完整、入口正式包也开、勾选能记住。
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     TestWidgetsFlutterBinding.ensureInitialized();
   });
 
-  tearDown(() {
-    // 开关是可变静态，翻回去免得影响后面的用例。
-    WispDebugFlags.keyboardWalkthrough = true;
-  });
-
-  Future<void> pumpSettings(WidgetTester tester) async {
+  Future<AppState> pumpSettings(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(900, 900);
     addTearDown(tester.view.reset);
 
+    final AppState state = AppState();
     await tester.pumpWidget(
       ChangeNotifierProvider<AppState>.value(
-        value: AppState(),
+        value: state,
         child: MaterialApp(
           theme: WispTheme.light(),
           home: const Scaffold(body: SettingsPage()),
@@ -35,6 +32,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    return state;
   }
 
   test('清单本身：每条都写了"在哪儿、做什么、该看到什么"', () {
@@ -49,24 +47,50 @@ void main() {
     }
   });
 
-  testWidgets('调试构建下「关于」里有「键盘走查」入口', (WidgetTester tester) async {
-    WispDebugFlags.keyboardWalkthrough = true;
+  test('进度位：置位、清位、越界不动、计数按清单长度算', () {
+    int mask = 0;
+    expect(walkthroughDoneCount(mask), 0);
+
+    mask = walkthroughMaskWith(mask, 0, true);
+    mask = walkthroughMaskWith(mask, 2, true);
+    expect(mask, 0x5);
+    expect(walkthroughStepDone(mask, 0), isTrue);
+    expect(walkthroughStepDone(mask, 1), isFalse);
+    expect(walkthroughDoneCount(mask), 2);
+
+    mask = walkthroughMaskWith(mask, 2, false);
+    expect(walkthroughStepDone(mask, 2), isFalse);
+    expect(walkthroughDoneCount(mask), 1);
+
+    // 越界不能改到别的位，也不能抛。
+    expect(walkthroughMaskWith(mask, -1, true), mask);
+    expect(walkthroughMaskWith(mask, wispKeyboardWalkthrough.length, true),
+        mask);
+    expect(walkthroughStepDone(mask, 99), isFalse);
+
+    // 高位脏数据不该被数进来。
+    expect(walkthroughDoneCount(0xFFFF), wispKeyboardWalkthrough.length);
+    expect(walkthroughAllDone(0xFFFF), isTrue);
+  });
+
+  test('进度写进设置：JSON 往返不丢', () {
+    final WispSettings base = WispSettings.defaults();
+    final WispSettings withMask = base.copyWith(walkthroughMask: 0x2A);
+    final WispSettings back = WispSettings.fromJson(withMask.toJson());
+    expect(back.walkthroughMask, 0x2A);
+    // 老配置没有这个键，要退回 0 而不是崩。
+    final Map<String, dynamic> legacy = base.toJson()..remove('walkthroughMask');
+    expect(WispSettings.fromJson(legacy).walkthroughMask, 0);
+  });
+
+  testWidgets('「关于」里有「键盘走查」入口，值显示的是进度', (WidgetTester tester) async {
     await pumpSettings(tester);
 
     expect(find.text('键盘走查'), findsOneWidget);
-    expect(find.text('${wispKeyboardWalkthrough.length} 条'), findsOneWidget);
-  });
-
-  testWidgets('正式构建（开关关掉）不出现这个入口', (WidgetTester tester) async {
-    WispDebugFlags.keyboardWalkthrough = false;
-    await pumpSettings(tester);
-
-    expect(find.text('键盘走查'), findsNothing);
-    expect(find.text('更新日志'), findsOneWidget, reason: '关掉走查不该把整组都带走');
+    expect(find.text('0 / ${wispKeyboardWalkthrough.length}'), findsOneWidget);
   });
 
   testWidgets('点开能看全每一条：编号、在哪儿、该看到什么', (WidgetTester tester) async {
-    WispDebugFlags.keyboardWalkthrough = true;
     await pumpSettings(tester);
 
     // 「关于」在设置页靠下，先滚到入口可见再点（off-screen 的点会被判成
@@ -76,11 +100,39 @@ void main() {
     await tester.tap(find.text('键盘走查'));
     await tester.pumpAndSettle();
 
-    expect(find.text('共 ${wispKeyboardWalkthrough.length} 条，从上往下一条条做；每条都要看到「该看到」那行写的事实'),
-        findsOneWidget);
-    // 第一条和最后一条都要能看到（列表是滚动的，先断言首条在屏上）。
+    expect(find.text('已过 0 / ${wispKeyboardWalkthrough.length}'), findsOneWidget);
     final WispWalkthroughStep first = wispKeyboardWalkthrough.first;
     expect(find.text('1. ${first.area} · ${first.action}'), findsOneWidget);
     expect(find.text(first.expectation), findsOneWidget);
+  });
+
+  testWidgets('勾一条就记一条：弹层里的进度、设置里的位、行上的值都跟着走',
+      (WidgetTester tester) async {
+    final AppState state = await pumpSettings(tester);
+
+    await tester.ensureVisible(find.text('键盘走查'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('键盘走查'));
+    await tester.pumpAndSettle();
+
+    final WispWalkthroughStep first = wispKeyboardWalkthrough.first;
+    await tester.tap(find.text('1. ${first.area} · ${first.action}'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('已过 1 / ${wispKeyboardWalkthrough.length}'), findsOneWidget);
+    expect(state.settings.walkthroughMask, 1);
+
+    // 点第二下取消，退回 0。
+    await tester.tap(find.text('1. ${first.area} · ${first.action}'));
+    await tester.pumpAndSettle();
+    expect(find.text('已过 0 / ${wispKeyboardWalkthrough.length}'), findsOneWidget);
+    expect(state.settings.walkthroughMask, 0);
+
+    // 再勾一条，关掉弹层后设置行的值要能反映出来。
+    await tester.tap(find.text('1. ${first.area} · ${first.action}'));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('键盘走查').last)).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('1 / ${wispKeyboardWalkthrough.length}'), findsOneWidget);
   });
 }

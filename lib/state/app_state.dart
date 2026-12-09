@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/constants.dart';
+import '../core/debug_walkthrough.dart';
 import '../core/username_scope.dart';
 import '../core/utils/format.dart';
 import '../core/utils/pickers.dart';
@@ -597,6 +598,13 @@ class AppState extends ChangeNotifier {
   /// 窗口正开着，把它藏起来只会莫名其妙。
   Future<void> setSilentStart(bool value) =>
       updateSettings(settings.copyWith(silentStart: value));
+
+  /// 键盘走查的第 [index] 条过没过。位运算只写一份，见 [walkthroughMaskWith]。
+  Future<void> setWalkthroughStep(int index, bool done) {
+    final int next = walkthroughMaskWith(settings.walkthroughMask, index, done);
+    if (next == settings.walkthroughMask) return Future<void>.value();
+    return updateSettings(settings.copyWith(walkthroughMask: next));
+  }
 
   /// 接收策略三态：真正生效的是 [WispSettings.receivePolicy]，
   /// 遗留的 autoAccept 布尔只跟着同步，供旧数据兼容。
