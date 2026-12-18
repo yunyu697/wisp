@@ -1,0 +1,731 @@
+@Tags(<String>['audit'])
+library;
+
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:wisp/core/design/app_colors.dart';
+import 'package:wisp/core/design/app_theme.dart';
+import 'package:wisp/models/contact.dart';
+import 'package:wisp/models/device.dart';
+import 'package:wisp/models/message.dart';
+import 'package:wisp/models/transfer.dart';
+import 'package:wisp/services/receiver_service.dart';
+import 'package:wisp/services/settings_service.dart';
+import 'package:wisp/state/app_state.dart';
+import 'package:wisp/ui/shell/home_shell.dart';
+
+import 'support/test_fonts.dart';
+
+/// 界面自检探针（ui-feature-audit / DPP §7.13）。
+///
+/// 只采数、不改产品。判据：
+///   J1 文本字号（正文 ≥11 / 标签 9.5–10.5 记档 / <9.5 红）
+///   J2 命中区（桌面 <24、手机档 <32 红；DPP §7.14 R4 + §7.4 SP5）
+///   J3 文本截断（只统计，不判红；给「满或长」态做依据）
+///   J4 可点件之间 ≤4 的间距（DPP §7.10 K7）
+///   J5 图标在按钮盒里的居中（偏差 >0.75 红；DPP §7.6 判定 B）
+///   J6 哑控件（可点、无文字、无 tooltip、无 Semantics 标签）
+///   J7 框架异常（RenderFlex 溢出等，来自 takeException）
+///   J8 令牌对比度（WCAG AA 4.5，DPP §7.14 R2）
+/// 跑法：flutter test test/ui_audit_probe_test.dart -r expanded
+/// 产物：design/render-audit/2.5.27/ui-audit-probe.json
+void main() {
+  late String fontFamily;
+
+  const List<String> pages = <String>[
+    'messages',
+    'messages-search',
+    'messages-empty',
+    'chat',
+    'chat-search',
+    'contacts',
+    'history',
+    'settings',
+  ];
+  const List<String> overlays = <String>[
+    'send-sheet',
+    'incoming',
+    'inspector',
+  ];
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    fontFamily = await loadTestFonts();
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
+  /// 每个场景用独立 key 重挂整棵树。
+  ///
+  /// 不这么做的话 `pumpWidget` 会复用同一份 Element/State：上一场景留在
+  /// 列表搜索框里的文字会被带进下一场景，点会话就自动进了聊天搜索态，
+  /// 采到的就不是该场景的界面。
+  Widget host(AppState state, bool dark, {String tag = ''}) =>
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          key: ValueKey<String>('probe-$tag'),
+          debugShowCheckedModeBanner: false,
+          theme: dark
+              ? WispTheme.dark(fontFamily: fontFamily)
+              : WispTheme.light(fontFamily: fontFamily),
+          home: const HomeShell(),
+        ),
+      );
+
+  AppState seeded({bool empty = false}) {
+    final AppState state = AppState()
+      ..settings = const WispSettings(
+        alias: 'Tyler 的 MacBook',
+        fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
+        deviceKind: DeviceKind.desktop,
+      );
+    if (empty) return state;
+    final List<List<String>> devices = <List<String>>[
+      <String>['Travis Barker', '192.168.1.31'],
+      <String>['客厅的 Mac mini', '192.168.1.24'],
+      <String>['Tyler 的 iPhone', '192.168.1.30'],
+    ];
+    for (int i = 0; i < devices.length; i++) {
+      final WispDevice device = WispDevice(
+        alias: devices[i][0],
+        ip: devices[i][1],
+        fingerprint: String.fromCharCode(97 + i) * 32,
+        kind: i == 0 ? DeviceKind.mobile : DeviceKind.desktop,
+      );
+      state.acceptDeviceForTest(device);
+      state.contacts.add(Contact(
+        id: device.key,
+        alias: device.alias,
+        kind: device.kind,
+        state: ContactState.kept,
+      ));
+      state.seedConversationForTest(Conversation(
+        peerKey: device.key,
+        peerAlias: device.alias,
+        peerIp: device.ip,
+        messages: <ChatMessage>[
+          ChatMessage(
+            id: 'm-$i',
+            direction: MessageDirection.incoming,
+            text: i == 0
+                ? 'Hey! Just finished the new backpack design.'
+                : '收到，我这边已经跑起来了',
+            time: DateTime(2026, 12, 2, 10 + i),
+          ),
+        ],
+      ));
+    }
+    state.history.addAll(<TransferRecord>[
+      TransferRecord(
+        id: 'r1',
+        peerAlias: 'Travis Barker',
+        direction: TransferDirection.outgoing,
+        fileNames: <String>['backpack-design-final-v3.png'],
+        bytes: 3 * 1024 * 1024,
+        time: DateTime(2026, 12, 17, 15, 42),
+        success: true,
+      ),
+      TransferRecord(
+        id: 'r2',
+        peerAlias: '客厅的 Mac mini',
+        direction: TransferDirection.incoming,
+        fileNames: <String>['会议记录.pdf', 'invoice-2026-12.xlsx'],
+        bytes: 512 * 1024,
+        time: DateTime(2026, 12, 16, 9, 5),
+        success: true,
+      ),
+    ]);
+    for (final String word in <String>['backpack', 'invoice']) {
+      state.rememberSearch(word);
+    }
+    return state;
+  }
+
+  Future<void> shot(
+    WidgetTester tester,
+    String scene,
+    String width,
+    String theme,
+    AppState state,
+    Future<void> Function(AppState) act,
+  ) async {
+    await tester.pumpWidget(host(state, theme == 'dark',
+        tag: '$scene-$width-$theme'));
+    await tester.pumpAndSettle();
+    try {
+      await act(state);
+      await tester.pumpAndSettle();
+    } catch (e) {
+      _issue('scene-failed', scene, e.toString().split('\n').first);
+    }
+    final Object? ex = tester.takeException();
+    if (ex != null) {
+      _issue('J7-framework', scene,
+          ex.toString().split('\n').take(3).join(' / ').replaceAll('  ', ' '));
+    }
+    census(tester, scene, width, theme);
+  }
+
+  /// 触发场景；找不到目标时把树里现有 tooltip 打出来，避免「静默没进去」。
+  /// 手机档底栏没有 tooltip，按可见标签文字兜底。
+  Future<void> tapTip(WidgetTester tester, String tip, String scene) async {
+    final Finder f = find.byTooltip(tip);
+    if (f.evaluate().isEmpty) {
+      final Finder byText = find.text(tip);
+      if (byText.evaluate().isNotEmpty) {
+        await tester.tap(byText.first);
+        await tester.pumpAndSettle();
+        return;
+      }
+      final List<String> all = <String>[];
+      for (final Element e in find.byType(Tooltip).evaluate()) {
+        final String m = (e.widget as Tooltip).message ?? '';
+        if (m.isNotEmpty && !all.contains(m)) all.add(m);
+      }
+      _issue('probe-miss', scene,
+          'tooltip "$tip" 缺失；树里有：${all.join("/")}；'
+          'chatPage=${find.byWidgetPredicate((Widget w) => w.runtimeType.toString() == 'ChatPage').evaluate().length} '
+          'fields=${find.byType(TextField).evaluate().length} '
+          'back=${find.byTooltip('返回会话列表').evaluate().length}');
+      return;
+    }
+    await tester.tap(f.first);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapText(WidgetTester tester, String text, String scene) async {
+    final Finder f = find.text(text);
+    if (f.evaluate().isEmpty) {
+      _issue('probe-miss', scene, 'text "$text" 缺失');
+      return;
+    }
+    await tester.tap(f.first);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> actPage(WidgetTester tester, String scene, AppState state) async {
+    switch (scene) {
+      case 'messages':
+        break;
+      case 'messages-search':
+        await tester.enterText(find.byType(TextField).first, 'backpack');
+        break;
+      case 'messages-empty':
+        break;
+      case 'chat':
+        await tapText(tester, 'Travis Barker', scene);
+        break;
+      case 'chat-search':
+        await tapText(tester, 'Travis Barker', scene);
+        await tapTip(tester, '搜索这段对话', scene);
+        await tester.enterText(find.byType(TextField).first, 'backpack');
+        break;
+      case 'contacts':
+        await tapTip(tester, '联系人', scene);
+        break;
+      case 'history':
+        await tapTip(tester, '文件', scene);
+        break;
+      case 'settings':
+        await tapTip(tester, '设置', scene);
+        break;
+    }
+  }
+
+  Future<void> actOverlay(
+      WidgetTester tester, String scene, AppState state) async {
+    switch (scene) {
+      case 'send-sheet':
+        state.addFiles(<TransferFile>[
+          TransferFile(
+              id: 'f1', name: 'backpack.png', size: 2048, path: 'C:/a.png'),
+        ]);
+        state.composeTick++;
+        state.notifyListeners();
+        break;
+      case 'incoming':
+        state.handleIncomingRequest(IncomingRequest(
+          sender: WispDevice(
+            alias: '客厅的 Mac mini',
+            ip: '192.168.1.24',
+            fingerprint: 'b' * 32,
+            kind: DeviceKind.desktop,
+          ),
+          files: <TransferFile>[
+            TransferFile(
+                id: 'i1', name: 'backpack.png', size: 2048, path: null),
+          ],
+        ));
+        break;
+      case 'inspector':
+        await tapText(tester, 'Travis Barker', scene);
+        await tapTip(tester, '联系人资料', scene);
+        break;
+    }
+  }
+
+  for (final String theme in <String>['light', 'dark']) {
+    for (final List<Object> w in <List<Object>>[
+      <Object>['1440', const Size(1440, 900)],
+      <Object>['1024', const Size(1024, 768)],
+      <Object>['420', const Size(420, 900)],
+    ]) {
+      final String widthName = w[0] as String;
+      final Size size = w[1] as Size;
+
+      testWidgets('$widthName/$theme 页面普查', (WidgetTester tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = size;
+        try {
+          for (final String scene in pages) {
+            await shot(tester, scene, widthName, theme,
+                seeded(empty: scene == 'messages-empty'),
+                (AppState state) => actPage(tester, scene, state));
+          }
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+          tester.view.reset();
+        }
+      }, timeout: const Timeout(Duration(minutes: 8)));
+    }
+  }
+
+  for (final String theme in <String>['light', 'dark']) {
+    for (final List<Object> w in <List<Object>>[
+      <Object>['1440', const Size(1440, 900)],
+      <Object>['420', const Size(420, 900)],
+    ]) {
+      final String widthName = w[0] as String;
+      final Size size = w[1] as Size;
+
+      testWidgets('$widthName/$theme 弹层普查', (WidgetTester tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = size;
+        try {
+          for (final String scene in overlays) {
+            await shot(tester, scene, widthName, theme, seeded(),
+                (AppState state) => actOverlay(tester, scene, state));
+          }
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+          tester.view.reset();
+        }
+      }, timeout: const Timeout(Duration(minutes: 8)));
+    }
+  }
+
+  // 真手机形态：420 宽 + android 平台，壳层会换成底栏；上一轮只跑了
+  // windows override 的「窄桌面」，手机档其实没覆盖。
+  for (final String theme in <String>['light', 'dark']) {
+    testWidgets('420p/$theme 手机普查', (WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(420, 900);
+      try {
+        for (final String scene in pages) {
+          await shot(tester, scene, '420p', theme,
+              seeded(empty: scene == 'messages-empty'),
+              (AppState state) => actPage(tester, scene, state));
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        tester.view.reset();
+      }
+    }, timeout: const Timeout(Duration(minutes: 8)));
+  }
+
+  testWidgets('令牌对比度（WCAG AA）', (WidgetTester tester) async {
+    final List<Map<String, Object?>> rows = <Map<String, Object?>>[];
+    void pair(String name, Color fg, Color bg, String theme) {
+      final double ratio = contrastRatio(fg, bg);
+      rows.add(<String, Object?>{
+        'theme': theme,
+        'pair': name,
+        'ratio': double.parse(ratio.toStringAsFixed(2)),
+        'pass': ratio >= 4.5,
+      });
+      if (ratio < 4.5) {
+        debugPrint('CONTRAST|$theme|$name|${ratio.toStringAsFixed(2)}|FAIL');
+      }
+    }
+
+    const Color tertiaryLight = Color(0x73000000);
+    const Color tertiaryDark = Color(0x73FFFFFF);
+    pair('text/surface', WispColors.lightText, WispColors.lightSurface, 'light');
+    pair('text/bubble', WispColors.lightText, WispColors.lightBubble, 'light');
+    pair('secondary/surface', WispColors.lightTextSecondary,
+        WispColors.lightSurface, 'light');
+    pair('secondary/bubble', WispColors.lightTextSecondary,
+        WispColors.lightBubble, 'light');
+    pair('tertiary/surface', tertiaryLight, WispColors.lightSurface, 'light');
+    pair('tertiary/bubble', tertiaryLight, WispColors.lightBubble, 'light');
+    pair('tertiary/field', tertiaryLight, WispColors.lightField, 'light');
+    pair('accent/surface', WispColors.accentGreen, WispColors.lightSurface, 'light');
+    pair('accent/field', WispColors.accentGreen, WispColors.lightField, 'light');
+    pair('accent/chrome', WispColors.accentGreen, WispColors.lightChrome, 'light');
+    pair('onAccent/accent', Colors.white, WispColors.accentGreen, 'light');
+    pair('link/surface', WispColors.linkBlue, WispColors.lightSurface, 'light');
+
+    pair('text/surface', WispColors.darkText, WispColors.darkSurface, 'dark');
+    pair('text/bubble', WispColors.darkText, WispColors.darkBubble, 'dark');
+    pair('secondary/surface', WispColors.darkTextSecondary,
+        WispColors.darkSurface, 'dark');
+    pair('secondary/bubble', WispColors.darkTextSecondary,
+        WispColors.darkBubble, 'dark');
+    pair('tertiary/surface', tertiaryDark, WispColors.darkSurface, 'dark');
+    pair('tertiary/bubble', tertiaryDark, WispColors.darkBubble, 'dark');
+    pair('tertiary/field', tertiaryDark, WispColors.darkField, 'dark');
+    pair('accent/surface', WispColors.accentGreen, WispColors.darkSurface, 'dark');
+    pair('accent/chrome', WispColors.accentGreen, WispColors.darkChrome, 'dark');
+    pair('onAccent/accent', Colors.white, WispColors.accentGreen, 'dark');
+
+    _report['contrast'] = rows;
+    flush();
+  });
+}
+
+// ---------------------------------------------------------------- census
+
+final Map<String, dynamic> _report = <String, dynamic>{
+  'version': '2.5.27',
+  'commit': '8225d4d',
+  'standard': 'DPP-1.0 1.38.1',
+  'runs': <Map<String, Object?>>[],
+};
+
+List<Map<String, Object?>> get _runs =>
+    _report['runs'] as List<Map<String, Object?>>;
+
+const Set<String> _interactive = <String>{
+  'InkWell',
+  'GestureDetector',
+  'IconButton',
+  'TextButton',
+  'FilledButton',
+  'OutlinedButton',
+  'ElevatedButton',
+  'MenuItemButton',
+  'Checkbox',
+  'Switch',
+  'PopupMenuButton<String>',
+  'ListTile',
+};
+
+void census(
+    WidgetTester tester, String scene, String width, String theme) {
+  // 根取 MaterialApp：弹层与抽屉挂在 Navigator 的 Overlay 上，不在 HomeShell 子树里。
+  final Finder rootFinder = find.byType(MaterialApp);
+  if (rootFinder.evaluate().isEmpty) {
+    _issue('scene-empty', scene, 'no MaterialApp');
+    return;
+  }
+  final Element root = rootFinder.evaluate().first;
+  final Size view = tester.view.physicalSize;
+  final Rect screen = Rect.fromLTWH(0, 0, view.width, view.height);
+
+  int elements = 0;
+  int texts = 0;
+  int interactive = 0;
+  int covered = 0;
+  int trunc = 0;
+  final List<String> smallTap = <String>[];
+  final List<String> smallFont = <String>[];
+  final List<String> unlabeled = <String>[];
+  final List<String> centerOff = <String>[];
+  final List<String> gapZero = <String>[];
+
+  void walk(Element e, bool inHit) {
+    final Widget w = e.widget;
+    if (w is Offstage && w.offstage) return;
+    if (w is Visibility && !w.visible) return;
+    final bool hitHere = _interactive.contains(w.runtimeType.toString());
+
+    final RenderObject? ro = e.renderObject;
+    if (ro is RenderBox && ro.hasSize && ro.attached && !ro.size.isEmpty) {
+      final Rect rect = ro.localToGlobal(Offset.zero) & ro.size;
+      if (rect.overlaps(screen) && rect.width > 1 && rect.height > 1) {
+        final String type = w.runtimeType.toString();
+        final bool isGlyph = ro is RenderParagraph &&
+            (ro.text.style?.fontFamily == 'WispIcons' ||
+                ro.text.style?.fontFamily == 'MaterialIcons');
+        final bool isText = ro is RenderParagraph && !isGlyph;
+        final bool isHit = hitHere && !inHit;
+        final bool isPainted =
+            w is DecoratedBox || w is Image || w is CustomPaint || isGlyph;
+        if (isText || isHit || isPainted) elements++;
+
+        if (isText) {
+          texts++;
+          covered++;
+          final RenderParagraph p = ro;
+          final String t = p.text.toPlainText().trim();
+          final double? fs = p.text.style?.fontSize;
+          if (fs != null && fs < 11 && t.isNotEmpty) {
+            smallFont.add('${_clip(t)}@${fs.toStringAsFixed(1)}');
+          }
+          if (p.didExceedMaxLines) trunc++;
+        }
+
+        if (isHit) {
+          interactive++;
+          covered++;
+          final double shortSide =
+              rect.width < rect.height ? rect.width : rect.height;
+          final bool touch = width.endsWith('p');
+          final String size =
+              '${rect.width.toStringAsFixed(1)}×${rect.height.toStringAsFixed(1)}';
+          if (touch ? shortSide < 32 : shortSide < 24) {
+            smallTap.add('$type $size ${_clip(labelOf(e))}');
+          }
+          final String label = labelOf(e);
+          if (label.isEmpty) {
+            unlabeled.add('$type $size');
+          }
+          if (rect.width >= 18 &&
+              rect.width <= 48 &&
+              rect.height >= 18 &&
+              rect.height <= 48) {
+            RenderParagraph? glyph;
+            void findGlyph(Element c) {
+              final RenderObject? cro = c.renderObject;
+              if (cro is RenderParagraph) {
+                final String fam = cro.text.style?.fontFamily ?? '';
+                if (fam == 'WispIcons' || fam == 'MaterialIcons') {
+                  glyph ??= cro;
+                }
+              }
+              c.visitChildElements(findGlyph);
+            }
+
+            e.visitChildElements(findGlyph);
+            final RenderParagraph? g = glyph;
+            if (g != null && g.hasSize) {
+              final Rect gr = g.localToGlobal(Offset.zero) & g.size;
+              final double dx = gr.center.dx - rect.center.dx;
+              final double dy = gr.center.dy - rect.center.dy;
+              if (dx.abs() > 0.75 || dy.abs() > 0.75) {
+                centerOff.add(
+                    '$type $size dx=${dx.toStringAsFixed(2)} dy=${dy.toStringAsFixed(2)} ${_clip(label)}');
+              }
+            }
+          }
+        }
+
+        if (w is Flex) {
+          final List<Element> kidEls = <Element>[];
+          e.visitChildElements(kidEls.add);
+          final double parentSpan = w.direction == Axis.horizontal
+              ? ro.size.width
+              : ro.size.height;
+          Rect? prev;
+          String prevLabel = '';
+          for (final Element kid in kidEls) {
+            final Rect? hit = hitRectOf(kid);
+            if (hit == null) continue;
+            // 整宽行按列表语义接合（分隔线/同族行）豁免，只判「岛状可点件」。
+            final double span =
+                w.direction == Axis.horizontal ? hit.width : hit.height;
+            if (prev != null && span < parentSpan * 0.6) {
+              final double gap = w.direction == Axis.horizontal
+                  ? hit.left - prev.right
+                  : hit.top - prev.bottom;
+              if (gap <= 4 && gap > -1) {
+                gapZero.add(
+                    '${w.direction.name} gap=${gap.toStringAsFixed(1)} ${_clip(prevLabel)}|${_clip(labelOf(kid))}');
+              }
+            }
+            prev = hit;
+            prevLabel = labelOf(kid);
+          }
+        }
+      }
+    }
+    e.visitChildElements((Element c) => walk(c, inHit || hitHere));
+  }
+
+  walk(root, false);
+
+  final String at = '$scene@$width';
+  for (final String s in smallTap) {
+    _issue('J2-tapSmall', at, s);
+  }
+  for (final String s in smallFont) {
+    _issue('J1-fontSmall', at, s);
+  }
+  for (final String s in unlabeled) {
+    _issue('J6-unlabeled', at, s);
+  }
+  for (final String s in centerOff) {
+    _issue('J5-centerOff', at, s);
+  }
+  for (final String s in gapZero) {
+    _issue('J4-gapZero', at, s);
+  }
+  final int chatPages = find
+      .byWidgetPredicate((Widget w) => w.runtimeType.toString() == 'ChatPage')
+      .evaluate()
+      .length;
+  final List<String> hints = <String>[];
+  for (final Element e in find.byType(TextField).evaluate()) {
+    final String h = (e.widget as TextField).decoration?.hintText ?? '-';
+    if (!hints.contains(h)) hints.add(h);
+  }
+  debugPrint('TIPS|$scene|$width|$theme|chatPage=$chatPages'
+      '|fields=${hints.join(",")}'
+      '|${_tooltips()}');
+  debugPrint('CENSUS|$scene|$width|$theme|elements=$elements|texts=$texts'
+      '|interactive=$interactive|covered=$covered|tapSmall=${smallTap.length}'
+      '|fontSmall=${smallFont.length}|trunc=$trunc|unlabeled=${unlabeled.length}'
+      '|centerOff=${centerOff.length}|gapZero=${gapZero.length}');
+  _runs.add(<String, Object?>{
+    'scene': scene,
+    'width': width,
+    'theme': theme,
+    'elements': elements,
+    'texts': texts,
+    'interactive': interactive,
+    'covered': covered,
+    'tapSmall': smallTap.length,
+    'fontSmall': smallFont.length,
+    'trunc': trunc,
+    'unlabeled': unlabeled.length,
+    'centerOff': centerOff.length,
+    'gapZero': gapZero.length,
+  });
+  flush();
+}
+
+String _clip(String s) {
+  final String one = s.replaceAll('\n', ' ').trim();
+  return one.length > 16 ? one.substring(0, 16) : one;
+}
+
+String _tooltips() {
+  final List<String> all = <String>[];
+  for (final Element e in find.byType(Tooltip).evaluate()) {
+    final String m = (e.widget as Tooltip).message ?? '';
+    if (m.isNotEmpty && !all.contains(m)) all.add(m);
+  }
+  return all.join('/');
+}
+
+void _issue(String kind, String scene, String detail) {
+  debugPrint('ISSUE|$kind|$scene|$detail');
+}
+
+String labelOf(Element e) {
+  final StringBuffer buf = StringBuffer();
+  void add(String s) {
+    final String t = s.trim();
+    if (t.isEmpty || buf.toString().contains(t)) return;
+    buf.write(t);
+  }
+
+  void walk(Element c, bool inText) {
+    final Widget w = c.widget;
+    if (w is Text && !inText) add(w.data ?? '');
+    if (w is RichText && !inText) add(w.text.toPlainText());
+    if (w is Tooltip) add(w.message ?? '');
+    if (w is Semantics && (w.properties.label ?? '').isNotEmpty) {
+      add(w.properties.label ?? '');
+    }
+    final bool textish = inText || w is Text || w is RichText;
+    c.visitChildElements((Element d) => walk(d, textish));
+  }
+
+  e.visitChildElements((Element c) => walk(c, false));
+  return buf.toString().trim();
+}
+
+bool hasInteractive(Element e) {
+  bool found = false;
+  void walk(Element c) {
+    if (found) return;
+    if (_interactive.contains(c.widget.runtimeType.toString())) {
+      found = true;
+      return;
+    }
+    c.visitChildElements(walk);
+  }
+
+  walk(e);
+  return found;
+}
+
+/// 这个子块「整块就是一个可点件」时返回它的热区矩形；否则返回 null。
+///
+/// 用来把「整宽列表行」与「岛状按钮」分开：前者的 0 间距属列表语义接合，
+/// 后者的 0 间距才是 K7 要报的未论证间距。
+Rect? hitRectOf(Element child) {
+  final RenderObject? cro = child.renderObject;
+  if (cro is! RenderBox || !cro.hasSize || cro.size.isEmpty) return null;
+  final Rect outer = cro.localToGlobal(Offset.zero) & cro.size;
+  if (_interactive.contains(child.widget.runtimeType.toString())) return outer;
+  Rect? hit;
+  void walk(Element d) {
+    if (hit != null) return;
+    if (_interactive.contains(d.widget.runtimeType.toString())) {
+      final RenderObject? dro = d.renderObject;
+      if (dro is RenderBox && dro.hasSize) {
+        final Rect r = dro.localToGlobal(Offset.zero) & dro.size;
+        if ((r.width - outer.width).abs() <= 1.5 &&
+            (r.height - outer.height).abs() <= 1.5) {
+          hit = r;
+        }
+      }
+    }
+    d.visitChildElements(walk);
+  }
+
+  child.visitChildElements(walk);
+  return hit;
+}
+
+void flush() {
+  try {
+    final Directory dir = Directory('design/render-audit/2.5.27');
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    File('${dir.path}/ui-audit-probe.json').writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(_report),
+    );
+  } catch (e) {
+    debugPrint('FLUSH-FAILED|$e');
+  }
+}
+
+double contrastRatio(Color a, Color b) {
+  final double la = _relLum(_over(a, b));
+  final double lb = _relLum(b);
+  final double hi = la > lb ? la : lb;
+  final double lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+Color _over(Color fg, Color bg) {
+  final double a = fg.a;
+  return Color.from(
+    alpha: 1,
+    red: fg.r * a + bg.r * (1 - a),
+    green: fg.g * a + bg.g * (1 - a),
+    blue: fg.b * a + bg.b * (1 - a),
+  );
+}
+
+double _relLum(Color c) {
+  double ch(double v) => v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+}
