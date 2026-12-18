@@ -1292,7 +1292,7 @@ class _WalkthroughTick extends StatelessWidget {
           border: done ? null : Border.all(color: Theme.of(context).dividerColor),
         ),
         child: done
-            ? Icon(WispIcons.check, size: 12, color: Colors.white)
+            ? Icon(WispIcons.check, size: 12, color: WispColors.onAccent(context))
             : null,
       ),
     );

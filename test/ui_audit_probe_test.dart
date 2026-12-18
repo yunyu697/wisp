@@ -368,8 +368,12 @@ void main() {
       }
     }
 
-    const Color tertiaryLight = Color(0x73000000);
-    const Color tertiaryDark = Color(0x73FFFFFF);
+    // 三级文字、强调色、链接蓝都按主题取两支：探针读的就是令牌里的那两支，
+    // 不另写一份副本，否则改了令牌这里还在测旧值。
+    const Color tertiaryLight =
+        Color.fromRGBO(0, 0, 0, WispColors.lightTertiaryOpacity);
+    const Color tertiaryDark =
+        Color.fromRGBO(255, 255, 255, WispColors.darkTertiaryOpacity);
     pair('text/surface', WispColors.lightText, WispColors.lightSurface, 'light');
     pair('text/bubble', WispColors.lightText, WispColors.lightBubble, 'light');
     pair('secondary/surface', WispColors.lightTextSecondary,
@@ -379,11 +383,17 @@ void main() {
     pair('tertiary/surface', tertiaryLight, WispColors.lightSurface, 'light');
     pair('tertiary/bubble', tertiaryLight, WispColors.lightBubble, 'light');
     pair('tertiary/field', tertiaryLight, WispColors.lightField, 'light');
-    pair('accent/surface', WispColors.accentGreen, WispColors.lightSurface, 'light');
-    pair('accent/field', WispColors.accentGreen, WispColors.lightField, 'light');
-    pair('accent/chrome', WispColors.accentGreen, WispColors.lightChrome, 'light');
-    pair('onAccent/accent', Colors.white, WispColors.accentGreen, 'light');
-    pair('link/surface', WispColors.linkBlue, WispColors.lightSurface, 'light');
+    pair('accent/surface', WispColors.accentGreenLight, WispColors.lightSurface,
+        'light');
+    pair('accent/field', WispColors.accentGreenLight, WispColors.lightField,
+        'light');
+    pair('accent/chrome', WispColors.accentGreenLight, WispColors.lightChrome,
+        'light');
+    pair('onAccent/accent', WispColors.onAccentLight, WispColors.accentGreenLight,
+        'light');
+    pair('link/surface', WispColors.linkBlueLight, WispColors.lightSurface,
+        'light');
+    pair('link/field', WispColors.linkBlueLight, WispColors.lightField, 'light');
 
     pair('text/surface', WispColors.darkText, WispColors.darkSurface, 'dark');
     pair('text/bubble', WispColors.darkText, WispColors.darkBubble, 'dark');
@@ -394,9 +404,13 @@ void main() {
     pair('tertiary/surface', tertiaryDark, WispColors.darkSurface, 'dark');
     pair('tertiary/bubble', tertiaryDark, WispColors.darkBubble, 'dark');
     pair('tertiary/field', tertiaryDark, WispColors.darkField, 'dark');
-    pair('accent/surface', WispColors.accentGreen, WispColors.darkSurface, 'dark');
-    pair('accent/chrome', WispColors.accentGreen, WispColors.darkChrome, 'dark');
-    pair('onAccent/accent', Colors.white, WispColors.accentGreen, 'dark');
+    pair('accent/surface', WispColors.accentGreenDark, WispColors.darkSurface,
+        'dark');
+    pair('accent/chrome', WispColors.accentGreenDark, WispColors.darkChrome,
+        'dark');
+    pair('onAccent/accent', WispColors.onAccentDark, WispColors.accentGreenDark,
+        'dark');
+    pair('link/surface', WispColors.linkBlueDark, WispColors.darkSurface, 'dark');
 
     _report['contrast'] = rows;
     flush();

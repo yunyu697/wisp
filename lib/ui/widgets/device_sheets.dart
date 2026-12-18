@@ -101,12 +101,12 @@ class _ManualConnectSheetState extends State<ManualConnectSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                   ),
                   child: _busy
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 14,
                           height: 14,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: WispColors.onAccent(context),
                           ),
                         )
                       : const Text('连接'),

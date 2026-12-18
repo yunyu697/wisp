@@ -1366,8 +1366,8 @@ class _UnreadDot extends StatelessWidget {
         count > 99 ? '99+' : '$count',
         maxLines: 1,
         softWrap: false,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: WispColors.onAccent(context),
           fontSize: 10,
           height: 1,
           fontWeight: FontWeight.w500,

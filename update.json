@@ -1,11 +1,11 @@
 {
-  "version": "2.5.28",
-  "notes": "界面自查收口的一版：手机档设置分类页签、发送、清空、会话标题「+」都按到 32；A–Z 索引条回到 24 高 / 10.5 字号 / 触屏 32 宽；「最新 ▾」可点区桌面 24、触屏 32；空态与资料浮层的动作间距 4→8，联系人行「发消息」与「⋯」中间留 6；「免确认接收」开关补了语义标签。界面语言没变，改的都是按不准和点不准。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-windows-x64-2.5.28-setup.exe",
+  "version": "2.5.29",
+  "notes": "界面自查最后一条未关闭项关掉：11 组文字对比度低于 WCAG AA 4.5。三级文字（摘要、占位、气泡时间）45% → 浅色 56% / 深色 52%；强调绿按主题拆两支，浅色 #197A45（白字压它 5.37），深色 #4FC97F 配深墨字（9.06）；链接蓝浅色 #1B6FA8（5.40）、深色 #5CB6EA（7.89）。做法是改令牌值，不登记设计偏离；自检探针的对比度表改成直接读令牌。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-windows-x64-2.5.29-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-windows-x64-2.5.28-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-macos-2.5.28.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-linux-x64-2.5.28.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-android-2.5.28.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-windows-x64-2.5.29-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-macos-2.5.29.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-linux-x64-2.5.29.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-android-2.5.29.apk"
   }
 }

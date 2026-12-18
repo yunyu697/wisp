@@ -205,11 +205,17 @@ void main() {
     expect(x, isNull,
         reason: '$label：第 $x 列整列同一个非填充色，格子里被描了一圈边。'
             '主题的 enabledBorder 会盖掉 widget 侧的 border: none');
-    expect(spotColor(shot, rect, WispColors.accentGreen,
-            fromX: rect.left.round() + 2,
-            toX: rect.left.round() + 44),
-        isFalse,
-        reason: '$label：格子里出现了主色像素——聚焦描边没关掉');
+    // 强调色 WA-23 后分浅/深两支，两支都不许出现在格子里。
+    for (final Color accent in <Color>[
+      WispColors.accentGreenLight,
+      WispColors.accentGreenDark,
+    ]) {
+      expect(spotColor(shot, rect, accent,
+              fromX: rect.left.round() + 2,
+              toX: rect.left.round() + 44),
+          isFalse,
+          reason: '$label：格子里出现了主色像素——聚焦描边没关掉');
+    }
   }
 
   /// 同一条口径：浅色下聚焦更深、深色下聚焦更亮，三通道同向且至少一档。

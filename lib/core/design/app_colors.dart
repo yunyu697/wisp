@@ -7,21 +7,43 @@ import 'package:flutter/material.dart';
 ///
 /// 这个文件里没有「主色」这个概念。稿子也不给主色：它只给出一组色值，
 /// 谁用哪个色由组件自己的角色决定——
-///   强调（选中项、图标、发送文字、未读徽标、在线态、已读勾） #27AE60
-///   链接（Newest、消息里的 URL）                              #2D9CDB
+///   强调（选中项、图标、发送文字、未读徽标、在线态、已读勾） #27AE60 → 见下方 WA-23
+///   链接（Newest、消息里的 URL）                              #2D9CDB → 见下方 WA-23
 ///   成功 / 警告 / 危险（稿内调色板 #02 Colors）                #5FCF65 / #F8CE52 / #F96057
+///
+/// **WA-23（2026-12-18）**：稿给的强调绿与链接蓝当文字色都过不了 WCAG AA
+/// （白字压 #27AE60 只有 2.87，绿字压白也是 2.87；#2D9CDB 压白 3.05）。
+/// 处置口径是**改 token 值、不登记 §8 偏离**——这不是审美取舍，是读不出来：
+/// 色相不变，按主题改明度，浅色压深一档、深色提亮一档，白字/绿字两个方向都过 4.5。
 /// 2.5.0 之前那套「青绿是品牌主色」的说法在这里失效：界面不再有主色，
 /// 只有稿子给出的这几个角色色。图标文件里的青绿是应用图标资产，不属于界面令牌。
 class WispColors {
   const WispColors._();
 
   // ---- 稿件角色色 ----
-  /// 强调色（稿内 `Green 2` = #27AE60，`Frame 19` 选中项、`Send message`、
-  /// `Online`、未读徽标、已读双勾都填它）。
-  static const Color accentGreen = Color(0xFF27AE60);
-  static const Color accentGreenHover = Color(0xFF3DBE73);
-  static const Color accentGreenActive = Color(0xFF1F8F4E);
-  static const Color linkBlue = Color(0xFF2D9CDB);
+  /// 派生种子：稿内 `Green 2` = #27AE60。只喂 `ColorScheme.fromSeed`，
+  /// 不再直接画到界面上（白字压它只有 2.87）。
+  static const Color accentGreenSeed = Color(0xFF27AE60);
+
+  /// 强调色 · 浅色支：把 #27AE60 压深到白字压它 5.37、它压白 5.37、
+  /// 它压 #EEEEEE 4.63。色相不动，只改明度。
+  static const Color accentGreenLight = Color(0xFF197A45);
+  static const Color accentGreenLightHover = Color(0xFF1C8248);
+  static const Color accentGreenLightActive = Color(0xFF15683B);
+
+  /// 强调色 · 深色支：深底上要往上提，压 #181818 8.45、压 #242426 7.37。
+  /// 反过来白字压它就只剩 1.9，所以深色下它的字色是深墨（见 [onAccentDark]）。
+  static const Color accentGreenDark = Color(0xFF4FC97F);
+  static const Color accentGreenDarkHover = Color(0xFF6BD693);
+  static const Color accentGreenDarkActive = Color(0xFF3FBF70);
+
+  /// 链接色：浅色压深一档（压白 5.40、压 #EEEEEE 4.66），深色提亮（压 #181818 7.89）。
+  static const Color linkBlueLight = Color(0xFF1B6FA8);
+  static const Color linkBlueDark = Color(0xFF5CB6EA);
+
+  /// 压强调底的字色：浅色纯白，深色用深墨（亮绿药丸上白字读不出来）。
+  static const Color onAccentLight = Color(0xFFFFFFFF);
+  static const Color onAccentDark = Color(0xFF101010);
 
   // ---- 应用图标资产色（不在界面里使用）----
   static const Color teal = Color(0xFF0E7C86);
@@ -107,17 +129,28 @@ class WispColors {
   static bool _dark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  /// 强调色（稿 #27AE60）。界面上所有「被选中 / 正在进行 / 已读」都用它。
-  static Color accent(BuildContext context) => WispColors.accentGreen;
+  /// 强调色。界面上所有「被选中 / 正在进行 / 已读」都用它。
+  ///
+  /// WA-23 之后按主题给两支：浅色深绿（白字/绿字都过 4.5），深色亮绿
+  /// （深底上过 4.5）。调用侧不用判断主题，拿它就对了。
+  static Color accent(BuildContext context) =>
+      _dark(context) ? WispColors.accentGreenDark : WispColors.accentGreenLight;
 
-  static Color accentHover(BuildContext context) => WispColors.accentGreenHover;
+  static Color accentHover(BuildContext context) => _dark(context)
+      ? WispColors.accentGreenDarkHover
+      : WispColors.accentGreenLightHover;
 
-  static Color accentActive(BuildContext context) => WispColors.accentGreenActive;
+  static Color accentActive(BuildContext context) => _dark(context)
+      ? WispColors.accentGreenDarkActive
+      : WispColors.accentGreenLightActive;
 
-  static Color onAccent(BuildContext context) => Colors.white;
+  /// 压在 [accent] 上的字与图标。深色下强调色是亮绿，白字在这里只有 1.9。
+  static Color onAccent(BuildContext context) =>
+      _dark(context) ? WispColors.onAccentDark : WispColors.onAccentLight;
 
-  /// 链接色（稿 #2D9CDB）：`Newest`、消息里的 URL。
-  static Color link(BuildContext context) => WispColors.linkBlue;
+  /// 链接色：`Newest`、消息里的 URL。
+  static Color link(BuildContext context) =>
+      _dark(context) ? WispColors.linkBlueDark : WispColors.linkBlueLight;
 
   static Color successOf(BuildContext context) =>
       _dark(context) ? WispColors.darkSuccess : WispColors.lightSuccess;
@@ -131,10 +164,17 @@ class WispColors {
   static Color secondaryText(BuildContext context) =>
       _dark(context) ? WispColors.darkTextSecondary : WispColors.lightTextSecondary;
 
-  /// 三级文字：稿的黑 45%（摘要、占位符、气泡时间）。
+  /// 三级文字的透明度：稿是黑/白 45%，压在 #F4F4F7 上只有 4.30、压在
+  /// #EEEEEE 上 4.41，都过不了 4.5。浅色取 0.56（压白 4.95、压 #EEEEEE 4.73），
+  /// 深色取 0.52（压 #242426 5.24、压 #181818 5.56）。仍是「黑/白 + alpha」，
+  /// 只是把一档透明度的值提上来，不引入新色相。
+  static const double lightTertiaryOpacity = 0.56;
+  static const double darkTertiaryOpacity = 0.52;
+
+  /// 三级文字：摘要、占位符、气泡时间。
   static Color tertiaryText(BuildContext context) => _dark(context)
-      ? Colors.white.withValues(alpha: 0.45)
-      : Colors.black.withValues(alpha: 0.45);
+      ? Colors.white.withValues(alpha: darkTertiaryOpacity)
+      : Colors.black.withValues(alpha: lightTertiaryOpacity);
 
   /// 四级文字：稿的黑 25%。
   static Color quaternaryText(BuildContext context) => _dark(context)

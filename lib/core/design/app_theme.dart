@@ -58,12 +58,13 @@ class WispTheme {
   static ThemeData _build(Brightness brightness, [String? fontFamily]) {
     final bool isDark = brightness == Brightness.dark;
     final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: WispColors.accentGreen,
+      seedColor: WispColors.accentGreenSeed,
       brightness: brightness,
     ).copyWith(
-      primary: WispColors.accentGreen,
-      onPrimary: Colors.white,
-      secondary: WispColors.linkBlue,
+      // WA-23：主色按主题给两支（浅色深绿 / 深色亮绿），压在上面的字也跟着换。
+      primary: isDark ? WispColors.accentGreenDark : WispColors.accentGreenLight,
+      onPrimary: isDark ? WispColors.onAccentDark : WispColors.onAccentLight,
+      secondary: isDark ? WispColors.linkBlueDark : WispColors.linkBlueLight,
       surface: isDark ? WispColors.darkSurface : WispColors.lightSurface,
       onSurface: isDark ? WispColors.darkText : WispColors.lightText,
       onSurfaceVariant:
@@ -83,7 +84,11 @@ class WispTheme {
         isDark ? WispColors.darkSurface : WispColors.lightSurface;
     final Color line = isDark ? WispColors.darkLine : WispColors.lightLine;
     final Color border = isDark ? WispColors.darkBorder : WispColors.lightBorder;
-    final Color accent = WispColors.accentGreen;
+    final Color accent =
+        isDark ? WispColors.accentGreenDark : WispColors.accentGreenLight;
+    // 压在这个强调色上的字：浅色白、深色深墨（深色下底是亮绿）。
+    final Color inkOnAccent =
+        isDark ? WispColors.onAccentDark : WispColors.onAccentLight;
 
     TextStyle t(double size, FontWeight w, {double? height, double? spacing}) => TextStyle(
           fontSize: size,
@@ -173,7 +178,7 @@ class WispTheme {
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           padding: const EdgeInsets.symmetric(horizontal: 15),
           backgroundColor: accent,
-          foregroundColor: isDark ? const Color(0xFF06170F) : Colors.white,
+          foregroundColor: inkOnAccent,
           disabledBackgroundColor: isDark ? const Color(0xFF2A2A2A) : Colors.black.withValues(alpha: 0.04),
           disabledForegroundColor: Colors.black.withValues(alpha: 0.25),
           elevation: 0,
@@ -241,7 +246,9 @@ class WispTheme {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-          if (states.contains(WidgetState.selected)) return Colors.white;
+          // 选中的滑块压在强调轨上：浅色轨是深绿、滑块纯白；深色轨是亮绿、
+          // 滑块改深墨，否则白滑块落在亮绿上只差 1.9，看不出开关是开是关。
+          if (states.contains(WidgetState.selected)) return inkOnAccent;
           return isDark ? const Color(0xFF6E6E6E) : Colors.white;
         }),
         trackColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {

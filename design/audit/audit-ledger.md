@@ -100,7 +100,7 @@
 | WA-20 | 2026-12-18 | 聊天 / 窄窗口 | 布局 | ~~P1~~ | withdrawn | 420 宽下输入条 Row 横向溢出 120px，头部搜索条溢出 85px | `chat_page.dart:1882`、`chat_page.dart:883`；Flutter 报 `overflowed by 120 / 85 pixels`；探针 `J7-framework|chat` |
 | WA-21 | 2026-12-18 | 设置 / 窄窗口 | 布局 | ~~P1~~ | withdrawn | 420 宽下设置行横向溢出，单次运行 24 处，最大 92px | `settings_page.dart:2466`（`_SettingRow` 主 Row），连带 `1469/1627/2135/2225`；探针 `J7-framework|settings` |
 | WA-22 | 2026-12-18 | 会话列表 / 排序行 | 触控 | P2 | fixed | 「最新 ▾」可点区 43.5×16，低于桌面 24 命中区；外层 `SizedBox(height:16)` 卡死高度 | `messages_page.dart:320-372`；探针 `InkWell 43.5×16.0 最新` |
-| WA-23 | 2026-12-18 | 全站 / 令牌 | 呈现 | P2 | open | 11 组低于 WCAG AA 4.5：浅色 tertiary 3.36/3.31/3.28、accent 2.87/2.48/2.75、白字压绿 2.87、link 3.05；深色 tertiary 4.30/4.41、白字压绿 2.87 | `app_colors.dart`；探针 contrast 组 `CONTRAST|...|FAIL` |
+| WA-23 | 2026-12-18 | 全站 / 令牌 | 呈现 | P2 | fixed（2.5.29） | 11 组低于 WCAG AA 4.5：浅色 tertiary 3.36/3.31/3.28、accent 2.87/2.48/2.75、白字压绿 2.87、link 3.05；深色 tertiary 4.30/4.41、白字压绿 2.87 | `app_colors.dart`；探针 contrast 组 `CONTRAST|...|FAIL` |
 | WA-24 | 2026-12-18 | 聊天 / 资料浮层 | 语义 | P3 | fixed | 「免确认接收」Switch 无文本/语义标签，读屏只念「开关」 | `contact_inspector.dart:305-312`；探针 `J6-unlabeled|inspector@1440 Switch 60.0×40.0` |
 | WA-25 | 2026-12-18 | 手机档 / 多处 | 触控/语义 | P2 | fixed | 底栏标签 10px；设置分类行 28.5×48；文件筛选 chip 高 28；「清空」40×30；搜索清除键 22×22 且无标签——全部低于触屏 32 | 探针 `@420p` 读数（`J1/J2/J6` 三类） |
 | WA-26 | 2026-12-18 | 会话列表 / 空态 | 布局 | P3 | fixed | 「选择设备」与「重新扫描附近」两枚次级按钮间距 4px，紧贴 | `messages_page.dart` 空态行；探针 `J4-gapZero|messages@1440 vertical gap=4.0` |
@@ -149,3 +149,29 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-18 19:54 | Wisp 2.5.28 界面自查修复轮 | WA-20、WA-21 置 withdrawn（不可达档位伪读数）；WA-19、22、24、25、26、27 置 fixed；新增 WA-28、WA-29（均 fixed）；WA-23 保持 open |
+### WA-23 收口与新增条目（2.5.29 令牌轮，2026-12-18 20:30–21:30）
+
+| ID | 首次发现 | 页面/路由 | 类型 | 等级 | 状态 | 摘要 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WA-30 | 2026-12-18 | 全站 / 语义色 | 呈现 | P3 | open | 与 WA-23 同族但没进对比度表：`danger` 当文字 3.07、白字压它 3.07（浅）；`danger` 深色支白字压它 2.28；`success` 当文字 1.98、`warning` 1.51。口径未定——语义色要不要像强调色那样拆成「文字支 / 填充支」 | `app_colors.dart` `success/warning/danger/lightDanger/darkDanger`；本轮手算，未进探针（进表前先定口径，否则探针恒红） |
+
+### 复验记录（2.5.29 令牌轮）
+
+- **WA-23 fixed。** 11 组全部过 4.5，做法是改令牌值、不登记 §8 偏离（用户 2026-12-18「按建议做」拍板）。
+  - 三级文字：`tertiaryText` 45% → 浅色 `lightTertiaryOpacity 0.56` / 深色 `darkTertiaryOpacity 0.52`。复采：浅色压白 **4.94**、压气泡 **4.82**、压 `#EEEEEE` **4.75**；深色压 `#181818` **5.57**、压气泡 **5.23**、压 `#1F1F1F` **5.40**。
+  - 强调色按主题拆两支：浅色 `accentGreenLight #197A45`（压白 5.37 / 压 `#EEEEEE` **4.63** / 压 `#FAFAFA` 5.14 / 白字压它 5.37）；深色 `accentGreenDark #4FC97F`（压 `#181818` 8.45 / 压 `#FAFAFA` 8.77）；压在上面的字 `onAccent` 深色改深墨 `#101010`（**9.06**），浅色仍白。
+  - 链接蓝：浅色 `#1B6FA8`（压白 5.40 / 压 `#EEEEEE` **4.66**），深色 `#5CB6EA`（压 `#181818` 7.89）。
+  - 稿内 `#27AE60` / `#2D9CDB` 没有删，降为 `accentGreenSeed`（只喂 `ColorScheme.fromSeed`，不落界面）与文档记载值；`wisp_tokens.dart` 是 `design/ant-contract.json` 生成的死代码（`lib` 里无人引用），本轮不动。
+  - 调用点侧改了三处「白字压绿」：会话未读数徽标（`messages_page.dart`）、设置页勾选圈（`settings_page.dart`）、连接弹层的 loading 圈（`device_sheets.dart`），全部改读 `onAccent(context)`；主题侧 `FilledButton.foregroundColor` 与 `Switch` 选中滑块同口径，深色下不再出现白滑块压亮绿（1.9）。
+  - 探针侧：对比度表原来自己抄了一份 `0x73000000 / 0x73FFFFFF` 与固定 `accentGreen`，改令牌它还在测旧值；现改为读 `lightTertiaryOpacity / darkTertiaryOpacity` 与两支令牌本体，对表 22 → 24 组（补 `light link/field`、`dark link/surface`）。复采 **24/24 过、`CONTRAST|...|FAIL` 零条**。
+- **连带修的两处断言**（不是新缺陷，是旧断言把「白字」写死了）：
+  - `bottom_nav_test.dart` 断言选中标签等于 `#27AE60` → 改为 `accentGreenLight`。
+  - `pixel_state_gate_test.dart` 未读胶囊门原来按「红通道 > 150」判字比底亮，深色支现在是亮绿底配深墨字，红通道本身只有 79 → 改为量胶囊内**亮度差 > 120**，极性相反也能量。
+  - `pixel_fill_gate_test.dart` 搜索框禁主色描边，改为浅/深两支都禁。
+- 验证：`flutter analyze` No issues found；探针 13 组全过、`J1/J2/J3/J5/J6/J7` 零条（`J4-gapZero` 164 条为既有豁免族、`EXEMPT|J2-tapSmall` 16 条为索引条豁免）；全量 `flutter test` **538 过 / 0 败**；`test/goldens/*` 31 张因色值位移全部重录（含 `15-release-notes.png`、底栏明暗两张、检查更新弹层），本机 `.shots/` 四张重录。
+
+### 变更记录（2.5.29 令牌轮）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-18 20:49 | Wisp 2.5.29 令牌轮（WA-23 收口） | WA-23 置 fixed；新增 WA-30（语义色文字支/填充支口径待定，open）；探针对表 22→24 组 |

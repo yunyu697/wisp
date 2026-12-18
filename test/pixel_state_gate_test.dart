@@ -374,21 +374,31 @@ void main() {
       expect((box.right - (rowWidth - 25)).abs(), lessThanOrEqualTo(2),
           reason: '$tone：胶囊右沿在 ${box.right}，应当在 ${rowWidth - 25}');
 
-      // 数字必须比底色亮：底和字同色就等于没字。主色 #27AE60 的红通道是 39，
-      // 白字任何一笔都会把它顶到 150 以上。
+      // 数字必须和底色分得开：底和字同色就等于没字。
+      // WA-23 之后两支的极性相反——浅色是深绿底配白字（取最亮处），
+      // 深色是亮绿底配深墨字（取最暗处），所以这里量的是「胶囊内亮暗差」，
+      // 不预设字比底亮。
       int brightest = 0;
+      int darkest = 255;
       for (int y = box.top.scaled(shot.scale);
           y <= box.bottom.scaled(shot.scale) - 1;
           y++) {
         for (int x = box.left.scaled(shot.scale);
             x <= box.right.scaled(shot.scale) - 1;
             x++) {
-          final int r = (Color(shot.at(x, y)).r * 255).round();
-          if (r > brightest) brightest = r;
+          final Color c = Color(shot.at(x, y));
+          // 按亮度比，不按红通道：深色支的底是亮绿，红通道本身就只有 79。
+          final int l = (0.2126 * (c.r * 255).round() +
+                  0.7152 * (c.g * 255).round() +
+                  0.0722 * (c.b * 255).round())
+              .round();
+          if (l > brightest) brightest = l;
+          if (l < darkest) darkest = l;
         }
       }
-      expect(brightest, greaterThan(150),
-          reason: '$tone：胶囊最亮像素只有 $brightest，数字被底色吃掉了');
+      expect(brightest - darkest, greaterThan(120),
+          reason: '$tone：胶囊里最亮 $brightest、最暗 $darkest，'
+              '字和底色分不开');
     });
   }
 }
