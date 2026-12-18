@@ -102,7 +102,9 @@ class _HistoryPageState extends State<HistoryPage> {
                     onPressed: () => _confirmClear(context, state),
                     style: TextButton.styleFrom(
                       foregroundColor: WispColors.secondaryText(context),
-                      minimumSize: const Size(0, 30),
+                      // 触屏（窄屏单栏）给到 32：30 差 2 像素也仍然是「点不准」，
+                      // 而 32 是 DPP §7.4 的触屏下限。桌面保持 30 的紧凑感。
+                      minimumSize: Size(0, wide ? 30 : 32),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -123,7 +125,9 @@ class _HistoryPageState extends State<HistoryPage> {
             alignment: Alignment.centerLeft,
             child: SizedBox(
               width: wide ? 296 : double.infinity,
-              height: 32,
+              // 容器 32 + 内边距 2×2 时里面只剩 28，触屏按不够 32；
+              // 触屏把外层抬到 36，内格正好 32（WA-25）。
+              height: wide ? 32 : 36,
               child: Container(
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(

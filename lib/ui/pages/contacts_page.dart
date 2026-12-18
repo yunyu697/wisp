@@ -678,8 +678,18 @@ class _ContactsPageState extends State<ContactsPage> {
   }
 
   Widget _indexBar(BuildContext context, List<String> letters) {
+    // 格子的口径跟会话栏同一套常量：28 宽、[AntMetrics.indexBarRow] 高一格、
+    // 字母 10.5。2.5.27 界面自查发现这里被改回 18 高 / 10px，等于把 WA-17
+    // 当年修的尺寸又丢了一次——所以这次直接读常量，不再写字面量。
+    //
+    // 高度为什么不到触屏的 32：26 个字母 × 32 = 832，比窄手机的可用高度还高，
+    // 索引条是「一条连续的字母带」，按列表语义接合，不按 26 个独立按钮算
+    // （DPP §4.5 豁免口径：同族接合 + 命中区本身达标）。宽度在移动端放宽到 32。
+    final bool touch = !isWideLayout(context);
+    final double slot = touch ? 32 : AntMetrics.indexBar;
     return SizedBox(
-      width: AntMetrics.indexBar,
+      key: const ValueKey<String>('index-bar'),
+      width: slot,
       child: Column(
         // 顶部对齐：只有几个字母时居中会飘在列表中间，看着像漏画的装饰。
         mainAxisAlignment: MainAxisAlignment.start,
@@ -689,14 +699,14 @@ class _ContactsPageState extends State<ContactsPage> {
             InkWell(
               onTap: () => _jumpTo(letter),
               child: SizedBox(
-                height: 18,
-                width: AntMetrics.indexBar,
+                height: AntMetrics.indexBarRow,
+                width: slot,
                 child: Center(
                   child: Text(
                     letter,
                     style: TextStyle(
-                      fontSize: 10,
-                      height: 16 / 10,
+                      fontSize: 10.5,
+                      height: 16 / 10.5,
                       fontWeight: FontWeight.w400,
                       color: WispColors.tertiaryText(context),
                     ),
@@ -842,12 +852,13 @@ class _ContactsPageState extends State<ContactsPage> {
                     const SizedBox(width: 6),
                     // 桌面联系人栏就是微信通讯录：行内不塞按钮，发消息走资料面板 / 右键菜单。
                     // 手机上单栏列表没有资料面板，才保留行内文字入口。
-                    if (!isWideLayout(context))
+                    if (!isWideLayout(context)) ...<Widget>[
                       TextButton(
                         onPressed: () => _openConversation(state, contact),
                         style: TextButton.styleFrom(
                           foregroundColor: WispColors.accent(context),
-                          minimumSize: const Size(0, 28),
+                          // 28 → 32：手机上「发消息」是行内主入口，28 高按不准。
+                          minimumSize: const Size(0, 32),
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
@@ -856,6 +867,10 @@ class _ContactsPageState extends State<ContactsPage> {
                           style: TextStyle(fontSize: 12),
                         ),
                       ),
+                      // 两枚动作之间留 6：贴着 0 间距时「发消息」和「⋯」会连成
+                      // 一片，误触代价是把人拉进会话（WA-29）。
+                      const SizedBox(width: 6),
+                    ],
                     SizedBox(
                       width: 44,
                       height: 44,

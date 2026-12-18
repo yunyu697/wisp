@@ -280,7 +280,12 @@ void main() {
     for (final List<Object> w in <List<Object>>[
       <Object>['1440', const Size(1440, 900)],
       <Object>['1024', const Size(1024, 768)],
-      <Object>['420', const Size(420, 900)],
+      // 窄桌面取 900×600，而不是随手写个 420：三个桌面平台的窗口都锁了
+      // 最小 900×600（windows/runner/flutter_window.cpp 的 kMinWindowWidth、
+      // macos MainFlutterWindow 的 contentMinSize、linux my_application.cc 的
+      // geometry.min_width），900 以下在真机上根本拖不出来。早先这里写 420，
+      // 采到的是「三栏被压成 29px 的聊天区」这种造不出来的状态，白记两条 P1。
+      <Object>['900', const Size(900, 600)],
     ]) {
       final String widthName = w[0] as String;
       final Size size = w[1] as Size;
@@ -306,7 +311,7 @@ void main() {
   for (final String theme in <String>['light', 'dark']) {
     for (final List<Object> w in <List<Object>>[
       <Object>['1440', const Size(1440, 900)],
-      <Object>['420', const Size(420, 900)],
+      <Object>['900', const Size(900, 600)],
     ]) {
       final String widthName = w[0] as String;
       final Size size = w[1] as Size;
@@ -444,7 +449,9 @@ void census(
   int trunc = 0;
   final List<String> smallTap = <String>[];
   final List<String> smallFont = <String>[];
+  final List<String> labelFont = <String>[];
   final List<String> unlabeled = <String>[];
+  final List<String> exemptTap = <String>[];
   final List<String> centerOff = <String>[];
   final List<String> gapZero = <String>[];
 
@@ -474,13 +481,20 @@ void census(
           final RenderParagraph p = ro;
           final String t = p.text.toPlainText().trim();
           final double? fs = p.text.style?.fontSize;
-          if (fs != null && fs < 11 && t.isNotEmpty) {
-            smallFont.add('${_clip(t)}@${fs.toStringAsFixed(1)}');
+          // DPP §7.4 的正文下限是 11，但标签自成一档（9.5–10.5，入表即可，
+          // 不必等于缺陷）。早先把两者并成「<11 就红」，底栏「会话/文件」
+          // 这类标签和索引字母全被当成小字正文误报；这里分开记。
+          if (fs != null && fs > 0 && t.isNotEmpty) {
+            if (fs < 9.5) {
+              smallFont.add('${_clip(t)}@${fs.toStringAsFixed(1)}');
+            } else if (fs < 11) {
+              labelFont.add('${_clip(t)}@${fs.toStringAsFixed(1)}');
+            }
           }
           if (p.didExceedMaxLines) trunc++;
         }
 
-        if (isHit) {
+        if (isHit && !inSelectionChrome(e)) {
           interactive++;
           covered++;
           final double shortSide =
@@ -488,17 +502,25 @@ void census(
           final bool touch = width.endsWith('p');
           final String size =
               '${rect.width.toStringAsFixed(1)}×${rect.height.toStringAsFixed(1)}';
-          if (touch ? shortSide < 32 : shortSide < 24) {
+          // A–Z 索引条是「一条连续的字母带」：26 个字母 × 触屏 32 会比窄手机
+          // 的可用高度还高，按列表语义接合处理（DPP §4.5 豁免）。它在产品里
+          // 挂了 Key('index-bar')，这里据此跳过，并记一条豁免而不是装作没看见。
+          if (inIndexBar(e)) {
+            exemptTap.add('$type $size ${_clip(labelOf(e))}');
+          } else if (touch ? shortSide < 32 : shortSide < 24) {
             smallTap.add('$type $size ${_clip(labelOf(e))}');
           }
           final String label = labelOf(e);
           if (label.isEmpty) {
-            unlabeled.add('$type $size');
+            unlabeled.add('$type $size ← ${pathOf(e)}');
           }
+          // J5 只对「盒子里只有一个字形」的图标按钮成立：文字 + 尾部小箭头
+          // （排序「最新 ▾」）本来就不是居中的图标，按字形中心判会永远偏 17.75。
           if (rect.width >= 18 &&
               rect.width <= 48 &&
               rect.height >= 18 &&
-              rect.height <= 48) {
+              rect.height <= 48 &&
+              !hasPlainText(e)) {
             RenderParagraph? glyph;
             void findGlyph(Element c) {
               final RenderObject? cro = c.renderObject;
@@ -562,6 +584,12 @@ void census(
   final String at = '$scene@$width';
   for (final String s in smallTap) {
     _issue('J2-tapSmall', at, s);
+  }
+  for (final String s in exemptTap) {
+    debugPrint('EXEMPT|J2-tapSmall|$at|$s');
+  }
+  for (final String s in labelFont) {
+    debugPrint('LABEL|$at|$s');
   }
   for (final String s in smallFont) {
     _issue('J1-fontSmall', at, s);
@@ -627,6 +655,77 @@ void _issue(String kind, String scene, String detail) {
   debugPrint('ISSUE|$kind|$scene|$detail');
 }
 
+/// 往上数几层，把祖先链拼出来——「无标签」这类判定光报类型和尺寸
+/// 根本定位不到是哪颗控件（同一屏能有好几个 22×22 的 GestureDetector）。
+String pathOf(Element e) {
+  final List<String> out = <String>[];
+  e.visitAncestorElements((Element a) {
+    out.add(a.widget.runtimeType.toString());
+    return out.length < 10;
+  });
+  return out.join('←');
+}
+
+/// 是否处在 A–Z 索引条里（产品侧挂了 `Key('index-bar')`）。
+bool inIndexBar(Element e) {
+  bool found = false;
+  bool up(Element a) {
+    if (found) return false;
+    final Key? k = a.widget.key;
+    if (k is ValueKey<String> && k.value.startsWith('index-bar')) {
+      found = true;
+      return false;
+    }
+    return true;
+  }
+
+  e.visitAncestorElements(up);
+  return found;
+}
+
+/// 是不是框架自己画的文本选择件（22×22 的句柄、放大镜等）。
+///
+/// 这些不是产品控件：用户碰不到第二个 22×22 的「按钮」，它们只在选中文字时
+/// 浮出来，拿来判命中区、判有没有标签都是误判（2.5.27 第二轮实测）。
+bool inSelectionChrome(Element e) {
+  bool found = false;
+  bool up(Element a) {
+    final String t = a.widget.runtimeType.toString();
+    if (t.contains('SelectionHandle') ||
+        t.contains('SelectionOverlay') ||
+        t.contains('Magnifier')) {
+      found = true;
+      return false;
+    }
+    return true;
+  }
+
+  e.visitAncestorElements(up);
+  return found;
+}
+
+/// 子树里有没有「真文字」（排除图标字形）。
+bool hasPlainText(Element e) {
+  bool found = false;
+  void walk(Element c) {
+    if (found) return;
+    final RenderObject? ro = c.renderObject;
+    if (ro is RenderParagraph) {
+      final String fam = ro.text.style?.fontFamily ?? '';
+      if (fam != 'WispIcons' && fam != 'MaterialIcons') {
+        if (ro.text.toPlainText().trim().isNotEmpty) {
+          found = true;
+          return;
+        }
+      }
+    }
+    c.visitChildElements(walk);
+  }
+
+  e.visitChildElements(walk);
+  return found;
+}
+
 String labelOf(Element e) {
   final StringBuffer buf = StringBuffer();
   void add(String s) {
@@ -634,6 +733,19 @@ String labelOf(Element e) {
     if (t.isEmpty || buf.toString().contains(t)) return;
     buf.write(t);
   }
+
+  // 自己的语义标签取最近的祖先：`Switch` 外面包一层 `Semantics(label:)` 时，
+  // 标签挂在父级，只往下找死活找不到，会把有标签的开关误报成「无标签」。
+  int up = 0;
+  e.visitAncestorElements((Element a) {
+    final Widget w = a.widget;
+    if (w is Semantics && (w.properties.label ?? '').isNotEmpty) {
+      add(w.properties.label ?? '');
+      return false;
+    }
+    up++;
+    return up < 4;
+  });
 
   void walk(Element c, bool inText) {
     final Widget w = c.widget;

@@ -99,7 +99,9 @@ class EmptyState extends StatelessWidget {
                 action!,
               ],
               if (secondary != null && !tight) ...<Widget>[
-                const SizedBox(height: 4),
+                // 两个操作之间留 8：4 太挤，主次两个按钮会像在同一条里，
+                // 且命中区贴在一起容易点错（2.5.27 界面自查 WA-26）。
+                const SizedBox(height: 8),
                 secondary!,
               ],
             ],

@@ -96,15 +96,15 @@
 
 | ID | 首次发现 | 页面/路由 | 类型 | 等级 | 状态 | 摘要 | 证据 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| WA-19 | 2026-12-18 | 联系人 / A–Z 索引 | 触控/展示 | P2 | open | 索引格 28×18、字母 10px，WA-17 修的 28×24 与 10.5px 被改回；`AntMetrics.indexBarRow=24` 常量无人使用 | `contacts_page.dart:680-707` 硬编码 `height: 18`、`fontSize: 10`；`ant_metrics.dart:79`；探针 `contacts@1440/1024/420/420p` 全档 28.0×18.0 + `K@10.0`/`T@10.0` |
-| WA-20 | 2026-12-18 | 聊天 / 窄窗口 | 布局 | P1 | open | 420 宽下输入条 Row 横向溢出 120px，头部搜索条溢出 85px | `chat_page.dart:1882`、`chat_page.dart:883`；Flutter 报 `overflowed by 120 / 85 pixels`；探针 `J7-framework|chat` |
-| WA-21 | 2026-12-18 | 设置 / 窄窗口 | 布局 | P1 | open | 420 宽下设置行横向溢出，单次运行 24 处，最大 92px | `settings_page.dart:2466`（`_SettingRow` 主 Row），连带 `1469/1627/2135/2225`；探针 `J7-framework|settings` |
-| WA-22 | 2026-12-18 | 会话列表 / 排序行 | 触控 | P2 | open | 「最新 ▾」可点区 43.5×16，低于桌面 24 命中区；外层 `SizedBox(height:16)` 卡死高度 | `messages_page.dart:320-372`；探针 `InkWell 43.5×16.0 最新` |
+| WA-19 | 2026-12-18 | 联系人 / A–Z 索引 | 触控/展示 | P2 | fixed | 索引格 28×18、字母 10px，WA-17 修的 28×24 与 10.5px 被改回；`AntMetrics.indexBarRow=24` 常量无人使用 | `contacts_page.dart:680-707` 硬编码 `height: 18`、`fontSize: 10`；`ant_metrics.dart:79`；探针 `contacts@1440/1024/420/420p` 全档 28.0×18.0 + `K@10.0`/`T@10.0` |
+| WA-20 | 2026-12-18 | 聊天 / 窄窗口 | 布局 | ~~P1~~ | withdrawn | 420 宽下输入条 Row 横向溢出 120px，头部搜索条溢出 85px | `chat_page.dart:1882`、`chat_page.dart:883`；Flutter 报 `overflowed by 120 / 85 pixels`；探针 `J7-framework|chat` |
+| WA-21 | 2026-12-18 | 设置 / 窄窗口 | 布局 | ~~P1~~ | withdrawn | 420 宽下设置行横向溢出，单次运行 24 处，最大 92px | `settings_page.dart:2466`（`_SettingRow` 主 Row），连带 `1469/1627/2135/2225`；探针 `J7-framework|settings` |
+| WA-22 | 2026-12-18 | 会话列表 / 排序行 | 触控 | P2 | fixed | 「最新 ▾」可点区 43.5×16，低于桌面 24 命中区；外层 `SizedBox(height:16)` 卡死高度 | `messages_page.dart:320-372`；探针 `InkWell 43.5×16.0 最新` |
 | WA-23 | 2026-12-18 | 全站 / 令牌 | 呈现 | P2 | open | 11 组低于 WCAG AA 4.5：浅色 tertiary 3.36/3.31/3.28、accent 2.87/2.48/2.75、白字压绿 2.87、link 3.05；深色 tertiary 4.30/4.41、白字压绿 2.87 | `app_colors.dart`；探针 contrast 组 `CONTRAST|...|FAIL` |
-| WA-24 | 2026-12-18 | 聊天 / 资料浮层 | 语义 | P3 | open | 「免确认接收」Switch 无文本/语义标签，读屏只念「开关」 | `contact_inspector.dart:305-312`；探针 `J6-unlabeled|inspector@1440 Switch 60.0×40.0` |
-| WA-25 | 2026-12-18 | 手机档 / 多处 | 触控/语义 | P2 | open | 底栏标签 10px；设置分类行 28.5×48；文件筛选 chip 高 28；「清空」40×30；搜索清除键 22×22 且无标签——全部低于触屏 32 | 探针 `@420p` 读数（`J1/J2/J6` 三类） |
-| WA-26 | 2026-12-18 | 会话列表 / 空态 | 布局 | P3 | open | 「选择设备」与「重新扫描附近」两枚次级按钮间距 4px，紧贴 | `messages_page.dart` 空态行；探针 `J4-gapZero|messages@1440 vertical gap=4.0` |
-| WA-27 | 2026-12-18 | 壳层 / 像素门 | 验证基线 | P2 | open | 本机像素基准 `.shots\`（已 gitignore）停在 2026-12-09，2.5.21～2.5.27 的壳层改动未重录：全量 `flutter test` 534 过 4 败，`shot_compare_test` 的 shell-1112x690 / -dark / 1440x900 / 390x844 四张全差 0.14%–0.24%（1852/1852/1852/717px） | `.gitignore:35`、`.shots` 最后写入 2026-12-09 16:25、`test\shot_compare_test.dart` |
+| WA-24 | 2026-12-18 | 聊天 / 资料浮层 | 语义 | P3 | fixed | 「免确认接收」Switch 无文本/语义标签，读屏只念「开关」 | `contact_inspector.dart:305-312`；探针 `J6-unlabeled|inspector@1440 Switch 60.0×40.0` |
+| WA-25 | 2026-12-18 | 手机档 / 多处 | 触控/语义 | P2 | fixed | 底栏标签 10px；设置分类行 28.5×48；文件筛选 chip 高 28；「清空」40×30；搜索清除键 22×22 且无标签——全部低于触屏 32 | 探针 `@420p` 读数（`J1/J2/J6` 三类） |
+| WA-26 | 2026-12-18 | 会话列表 / 空态 | 布局 | P3 | fixed | 「选择设备」与「重新扫描附近」两枚次级按钮间距 4px，紧贴 | `messages_page.dart` 空态行；探针 `J4-gapZero|messages@1440 vertical gap=4.0` |
+| WA-27 | 2026-12-18 | 壳层 / 像素门 | 验证基线 | P2 | fixed | 本机像素基准 `.shots\`（已 gitignore）停在 2026-12-09，2.5.21～2.5.27 的壳层改动未重录：全量 `flutter test` 534 过 4 败，`shot_compare_test` 的 shell-1112x690 / -dark / 1440x900 / 390x844 四张全差 0.14%–0.24%（1852/1852/1852/717px） | `.gitignore:35`、`.shots` 最后写入 2026-12-09 16:25、`test\shot_compare_test.dart` |
 
 ### 台账复核（2.5.27 实测）
 
@@ -129,3 +129,23 @@
 | --- | --- | --- |
 | 2026-12-18 | Wisp 2.5.27 界面自查（只查不修） | 新增 WA-19～WA-26；WA-17 记回归；WA-08/WA-09 复核 |
 | 2026-12-18 18:52 | Wisp 2.5.27 界面自查（探针清零＋全量回归） | 新增 WA-27（.shots 像素基准过期）；探针 analyze 清零、13 组复跑全过 |
+| WA-28 | 2026-12-18 | 聊天 / 资料浮层 | 布局 | P3 | fixed | 底部「给 X 发文件」与「删除这段对话」间距 4px，破坏性动作贴着常规动作 | `contact_inspector.dart` 底部按钮列；复验：4→8 |
+| WA-29 | 2026-12-18 | 联系人 / 行内动作 | 触控 | P3 | fixed | 手机档「发消息」与「⋯」横向 0 间距，两枚不同语义动作连成一片；「发消息」高 28 | `contacts_page.dart:856-892`；复验：中间加 6、发消息 28→32 |
+
+### 复验记录（2.5.28 修复轮，2026-12-18 19:00–20:00）
+
+- **WA-20 / WA-21 撤回（withdrawn）。** 两条 P1 的溢出读数只出现在探针自造的 420×900 桌面档，而三平台最小窗口都锁 900×600（`windows/runner/flutter_window.cpp:123` `kMinWindowWidth = 900`、`macos/Runner/MainFlutterWindow.swift:19` `contentMinSize`、`linux/runner/my_application.cc:60` `geometry.min_width`）。420 宽桌面真机拖不出来，采到的是「三栏压成 29px 聊天区」的不可达状态。探针窄桌面档改 900×600 后 `J7-framework` 归零，不复现。**教训：造窄档位前先核平台最小窗口，别自己造一个不存在的前端状态。**
+- **WA-19 fixed。** 索引条 `height: 18→AntMetrics.indexBarRow(24)`、字号 `10→10.5`、触屏宽 `28→32`，外层挂 `Key('index-bar')` 供探针按列表语义豁免（26 字母 ×32 = 832 超窄手机可用高度）。复验：`EXEMPT|J2-tapSmall|contacts 28×24（桌面）/32×24（手机）`，字母 10.5 入 J1 标签档。
+- **WA-22 fixed。** 排序行热区 `16→24`（桌面）/`32`（触屏）。复验：`InkWell 43.5×24.0`，J2 达标；J5 曾把它误判居中（`dx=17.75`），按「文字 + 尾部箭头不是图标按钮」给 J5 加 `hasPlainText` 前置，判据侧修掉。
+- **WA-23 open。** 对比度 11 组仍低于 4.5，处置方式（提 token / 登记 §8 偏离）待用户拍板，本轮未动色。
+- **WA-24 fixed。** `Switch` 外裹 `Semantics(label: '免确认接收')`；探针 `labelOf` 改为同时读 4 层祖先的 `Semantics`（原来只扫子孙，把有标签的开关误报成无标签）。复验：`J6-unlabeled` 归零。
+- **WA-25 fixed。** 设置分类页签左右各 +4（28.5→36.5）、文件「清空」30→32、聊天「发送」`minWidth: 32`、标题行「+」24→32、历史分段 36（内格 32）。底栏 10px 标签按 J1 标签档（9.5–10.5）合规，不算缺陷。
+- **WA-26 / WA-28 fixed。** `empty_state.dart` 4→8、`contact_inspector.dart` 底部 4→8。
+- **WA-27 fixed。** 代码定稿后重录：`test/goldens/*` + `15-release-notes.png`（版本升 2.5.28）、本机 `.shots/` 四张（2026-12-18 19:57）。重录前差异 3.18% / 3.19% / 1.88% / 0.35%（24416 / 24452 / 24416 / 1151px）。`.shots/` 是否转入库仍待拍板。
+- 验证：`flutter analyze`（全项目）No issues found；探针 13 组全过、`J1/J2/J5/J6/J7` 零条；全量 `flutter test` **538 过 / 0 败**。
+
+### 变更记录（2.5.28 修复轮）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-18 19:54 | Wisp 2.5.28 界面自查修复轮 | WA-20、WA-21 置 withdrawn（不可达档位伪读数）；WA-19、22、24、25、26、27 置 fixed；新增 WA-28、WA-29（均 fixed）；WA-23 保持 open |

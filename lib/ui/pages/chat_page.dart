@@ -1978,18 +1978,23 @@ _settleAfterSend();
       onTap: enabled ? _send : null,
       child: SizedBox(
         height: AntMetrics.inputHeight,
-        child: Center(
-          child: Tooltip(
-            message: '发送',
-            child: Text(
-              '发送',
-              style: TextStyle(
-                fontSize: 14,
-                height: 17 / 14,
-                fontWeight: FontWeight.w500,
-                color: enabled
-                    ? WispColors.accent(context)
-                    : WispColors.quaternaryText(context),
+        // 「发送」两个字的宽度只有 28.5，触屏上小于 32 的命中区点着发飘；
+        // 撑到 32 只是左右各松 2，字的位置不动（WA-25）。
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 32),
+          child: Center(
+            child: Tooltip(
+              message: '发送',
+              child: Text(
+                '发送',
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 17 / 14,
+                  fontWeight: FontWeight.w500,
+                  color: enabled
+                      ? WispColors.accent(context)
+                      : WispColors.quaternaryText(context),
+                ),
               ),
             ),
           ),

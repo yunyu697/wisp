@@ -152,8 +152,11 @@ class SettingsPage extends StatefulWidget {
                     key: ValueKey<String>('settings-cat-$index'),
                     selected: active,
                     button: true,
+                    // 「本机」「网络」这类两个字的分类，命中区原先只有文字本身宽
+                    // （实测 28.5），触屏按不准。左右各补 4，宽度过 32（WA-25）。
                     child: Container(
                       alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
                         border: Border(
                           bottom: BorderSide(

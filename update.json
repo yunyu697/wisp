@@ -1,11 +1,11 @@
 {
-  "version": "2.5.27",
-  "notes": "那个 × 归像素门管了：悬停时右侧 22 宽必须真的有字形像素，方向也要对（浅色下比底暗、深色下比底亮）；没悬停时必须是纯底，指针移开要真的回到底色。词行补上回车与 Space 激活，行里的 InkWell 交出焦点，一行只留一个 Tab 落点。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-windows-x64-2.5.27-setup.exe",
+  "version": "2.5.28",
+  "notes": "界面自查收口的一版：手机档设置分类页签、发送、清空、会话标题「+」都按到 32；A–Z 索引条回到 24 高 / 10.5 字号 / 触屏 32 宽；「最新 ▾」可点区桌面 24、触屏 32；空态与资料浮层的动作间距 4→8，联系人行「发消息」与「⋯」中间留 6；「免确认接收」开关补了语义标签。界面语言没变，改的都是按不准和点不准。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-windows-x64-2.5.28-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-windows-x64-2.5.27-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-macos-2.5.27.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-linux-x64-2.5.27.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.27/wisp-android-2.5.27.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-windows-x64-2.5.28-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-macos-2.5.28.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-linux-x64-2.5.28.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.28/wisp-android-2.5.28.apk"
   }
 }

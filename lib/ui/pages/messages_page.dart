@@ -317,12 +317,16 @@ class _MessagesPageState extends State<MessagesPage> {
 
   /// 排序行（稿：`Sort by` 12px 65% 在 x=33、`Newest` 14px #2D9CDB 在 x=77）。
   /// 稿里它是静态的，这里做成可选的真控件——一个不能点的「Newest」就是假 UI。
+  ///
+  /// 行高就是命中区：稿的 16 只够放字，点起来细如发丝（实测 43.5×16）。
+  /// 桌面提到 24、触屏 32（DPP §7.4 命中区下限），字仍居中，视觉上不多一块。
   Widget _sortRow(BuildContext context) {
     final Color link = WispColors.link(context);
+    final double rowHeight = isWideLayout(context) ? 24 : 32;
     return Padding(
       padding: const EdgeInsets.only(left: 33, right: 25),
       child: SizedBox(
-        height: 16,
+        height: rowHeight,
         child: Row(
           children: <Widget>[
             Text(
@@ -349,20 +353,23 @@ class _MessagesPageState extends State<MessagesPage> {
                     child: Text(option.label),
                   ),
               ],
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    _sort.label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 16 / 14,
-                      color: link,
+              child: SizedBox(
+                height: rowHeight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      _sort.label,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 16 / 14,
+                        color: link,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 7),
-                  Icon(WispIcons.caretDown, size: 8, color: link),
-                ],
+                    const SizedBox(width: 7),
+                    Icon(WispIcons.caretDown, size: 8, color: link),
+                  ],
+                ),
               ),
             ),
           ],
@@ -587,8 +594,10 @@ class _MessagesPageState extends State<MessagesPage> {
                           borderRadius: BorderRadius.circular(6),
                           onTap: () => _pickDevice(context, state),
                           child: SizedBox(
-                            width: 24,
-                            height: 24,
+                            // 桌面 24 够用；触屏 24 是「手指点不准」的典型尺寸，
+                            // 单独抬到 32（WA-25），图标本身不变。
+                            width: isWideLayout(context) ? 24 : 32,
+                            height: isWideLayout(context) ? 24 : 32,
                             child: Icon(
                               WispIcons.plus,
                               size: 16,

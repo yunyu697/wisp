@@ -158,7 +158,9 @@ class ContactInspector extends StatelessWidget {
             ),
           ],
           if (conversation != null) ...<Widget>[
-            const SizedBox(height: 4),
+            // 间隔 8：4 会让「给某人发文件」和「删除这段对话」两个满宽动作
+            // 的命中区几乎接上，破坏性动作不该挨得这么近（WA-28）。
+            const SizedBox(height: 8),
             // 破坏性动作跟卡同宽、无底色，只靠红字 + 图标；之前是 fit-content
             // 的浅底块，在等宽卡中间像一块贴纸。满宽之后它是「一列卡的收尾行」。
             SizedBox(
@@ -306,12 +308,17 @@ class ContactInspector extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Switch(
-              value: trusted,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              onChanged: hasIdentity
-                  ? (bool _) => state.toggleTrusted(fingerprint)
-                  : null,
+            // 读屏软件念到这颗开关时只有「开关、关闭」，听不出它管的是什么；
+            // 左侧的标题只是排版上的邻居，不会被算进开关的名字里（WA-24）。
+            Semantics(
+              label: '免确认接收',
+              child: Switch(
+                value: trusted,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: hasIdentity
+                    ? (bool _) => state.toggleTrusted(fingerprint)
+                    : null,
+              ),
             ),
           ],
         ),
