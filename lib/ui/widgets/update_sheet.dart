@@ -191,8 +191,8 @@ class _UpdateSheetState extends State<UpdateSheet> {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: <Widget>[
-            const Icon(WispIcons.cloudSlash,
-                size: 18, color: WispColors.warning),
+            Icon(WispIcons.cloudSlash,
+                size: 18, color: WispColors.warningOf(context)),
             const SizedBox(width: 8),
             const Expanded(child: Text('连不上更新源，检查网络后重试')),
             TextButton(onPressed: _retry, child: const Text('重试')),
@@ -209,7 +209,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
         child: Row(
           children: <Widget>[
             Icon(WispIcons.checkCircle,
-                size: 18, color: WispColors.success),
+                size: 18, color: WispColors.successOf(context)),
             const SizedBox(width: 8),
             Expanded(child: Text('已是最新版本（v${info.latestVersion}）')),
           ],
@@ -734,7 +734,7 @@ class WispUpdateResultCard extends StatelessWidget {
                   ? WispIcons.warningCircle
                   : WispIcons.checkCircle,
               size: 18,
-              color: failed ? WispColors.warning : WispColors.success,
+              color: failed ? WispColors.warningOf(context) : WispColors.successOf(context),
             ),
             const SizedBox(width: 8),
             Expanded(

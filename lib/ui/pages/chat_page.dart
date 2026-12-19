@@ -505,7 +505,10 @@ _settleAfterSend();
                 Navigator.of(context).maybePop();
               }
             },
-            child: const Text('删除', style: TextStyle(color: WispColors.danger)),
+            child: Text(
+              '删除',
+              style: TextStyle(color: WispColors.dangerOf(context)),
+            ),
           ),
         ],
       ),
@@ -1495,7 +1498,7 @@ _settleAfterSend();
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           fontSize: 12,
                           height: 1.35,
-                          color: WispColors.danger,
+                          color: WispColors.dangerOf(context),
                         ),
                   ),
                 ],
@@ -1865,7 +1868,7 @@ _settleAfterSend();
                   child: Row(
                     children: <Widget>[
                       Icon(WispIcons.cloudSlash,
-                          size: 16, color: WispColors.warning),
+                          size: 16, color: WispColors.warningOf(context)),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(

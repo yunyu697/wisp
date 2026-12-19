@@ -118,7 +118,7 @@ class _ManualConnectSheetState extends State<ManualConnectSheet> {
             const SizedBox(height: 10),
             Text(
               _error!,
-              style: const TextStyle(color: WispColors.danger, fontSize: 12),
+              style: TextStyle(color: WispColors.dangerOf(context), fontSize: 12),
             ),
           ],
         ],
@@ -211,7 +211,8 @@ class PresenceDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = online ? WispColors.success : WispColors.secondaryText(context);
+    final Color color =
+        online ? WispColors.successOf(context) : WispColors.secondaryText(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[

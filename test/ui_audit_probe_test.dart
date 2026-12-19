@@ -394,6 +394,27 @@ void main() {
     pair('link/surface', WispColors.linkBlueLight, WispColors.lightSurface,
         'light');
     pair('link/field', WispColors.linkBlueLight, WispColors.lightField, 'light');
+    // 语义色文字支（WA-30）：状态字、告警图标压三种面，外加填充支上的墨色。
+    pair('danger/surface', WispColors.lightDangerText, WispColors.lightSurface,
+        'light');
+    pair('danger/bubble', WispColors.lightDangerText, WispColors.lightBubble,
+        'light');
+    pair('danger/field', WispColors.lightDangerText, WispColors.lightField,
+        'light');
+    pair('success/surface', WispColors.lightSuccessText, WispColors.lightSurface,
+        'light');
+    pair('success/bubble', WispColors.lightSuccessText, WispColors.lightBubble,
+        'light');
+    pair('success/field', WispColors.lightSuccessText, WispColors.lightField,
+        'light');
+    pair('warning/surface', WispColors.lightWarnText, WispColors.lightSurface,
+        'light');
+    pair('warning/bubble', WispColors.lightWarnText, WispColors.lightBubble,
+        'light');
+    pair('warning/field', WispColors.lightWarnText, WispColors.lightField,
+        'light');
+    pair('onDanger/dangerFill', WispColors.onDangerLight,
+        WispColors.lightDangerFill, 'light');
 
     pair('text/surface', WispColors.darkText, WispColors.darkSurface, 'dark');
     pair('text/bubble', WispColors.darkText, WispColors.darkBubble, 'dark');
@@ -411,6 +432,21 @@ void main() {
     pair('onAccent/accent', WispColors.onAccentDark, WispColors.accentGreenDark,
         'dark');
     pair('link/surface', WispColors.linkBlueDark, WispColors.darkSurface, 'dark');
+    pair('danger/surface', WispColors.darkDangerText, WispColors.darkSurface,
+        'dark');
+    pair('danger/bubble', WispColors.darkDangerText, WispColors.darkBubble, 'dark');
+    pair('danger/field', WispColors.darkDangerText, WispColors.darkField, 'dark');
+    pair('success/surface', WispColors.darkSuccessText, WispColors.darkSurface,
+        'dark');
+    pair('success/bubble', WispColors.darkSuccessText, WispColors.darkBubble,
+        'dark');
+    pair('success/field', WispColors.darkSuccessText, WispColors.darkField, 'dark');
+    pair('warning/surface', WispColors.darkWarnText, WispColors.darkSurface,
+        'dark');
+    pair('warning/bubble', WispColors.darkWarnText, WispColors.darkBubble, 'dark');
+    pair('warning/field', WispColors.darkWarnText, WispColors.darkField, 'dark');
+    pair('onDanger/dangerFill', WispColors.onDangerDark,
+        WispColors.darkDangerFill, 'dark');
 
     _report['contrast'] = rows;
     flush();
@@ -420,7 +456,7 @@ void main() {
 // ---------------------------------------------------------------- census
 
 final Map<String, dynamic> _report = <String, dynamic>{
-  'version': '2.5.27',
+  'version': '2.5.30',
   'commit': '8225d4d',
   'standard': 'DPP-1.0 1.38.1',
   'runs': <Map<String, Object?>>[],

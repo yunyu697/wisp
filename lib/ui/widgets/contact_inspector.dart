@@ -342,8 +342,8 @@ class ContactInspector extends StatelessWidget {
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: WispColors.dangerOf(context),
-              foregroundColor: Colors.white,
+              backgroundColor: WispColors.dangerFillOf(context),
+              foregroundColor: WispColors.onDangerOf(context),
             ),
             child: const Text('删除'),
           ),

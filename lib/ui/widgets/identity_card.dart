@@ -77,7 +77,9 @@ class IdentityCard extends StatelessWidget {
               _Chip(
                 icon: state.encrypted ? WispIcons.lock : WispIcons.lockOpen,
                 label: state.encrypted ? '加密传输' : '未加密',
-                tint: state.encrypted ? WispColors.success : WispColors.warning,
+                tint: state.encrypted
+                    ? WispColors.successOf(context)
+                    : WispColors.warningOf(context),
               ),
               _Chip(
                 icon: WispIcons.fingerprint,
@@ -112,7 +114,8 @@ class _StatusDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = active ? WispColors.success : WispColors.warning;
+    final Color color =
+        active ? WispColors.successOf(context) : WispColors.warningOf(context);
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0.6, end: 1),
       duration: const Duration(milliseconds: 900),

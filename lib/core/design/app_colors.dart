@@ -64,9 +64,14 @@ class WispColors {
   );
 
   // ---- 语义色（稿 `Internal Only Canvas` 的 #02 Colors 三个色块）----
-  static const Color success = Color(0xFF5FCF65);
-  static const Color warning = Color(0xFFF8CE52);
-  static const Color danger = Color(0xFFF96057);
+  // 稿值 #5FCF65 / #F8CE52 / #F96057 是「色块」，压在白上只有
+  // 1.98 / 1.51 / 3.07，当文字或图标都读不出来。WA-30 起按强调色同口径拆两支：
+  //   文字支：浅色加深、深色提亮，压白/气泡/字段/淡底都过 4.5；
+  //   填充支：只在「有色底 + 压字」时用，配自己的墨色。
+  // 稿值本身不再对外暴露，只作为色相基准记在这里。
+  static const Color successSeed = Color(0xFF5FCF65);
+  static const Color warningSeed = Color(0xFFF8CE52);
+  static const Color dangerSeed = Color(0xFFF96057);
 
   // ---- 浅色：稿 `Frame 2` 的四个面 ----
   //   rail（导航轨 `Rectangle 7`）        #FAFAFA
@@ -119,12 +124,22 @@ class WispColors {
   static const Color darkBorder = Color(0xFF424242);
   static const Color darkAccentSoft = Color(0xFF12301F);
 
-  static const Color lightSuccess = success;
-  static const Color lightWarn = warning;
-  static const Color lightDanger = danger;
-  static const Color darkSuccess = Color(0xFF7BDD80);
-  static const Color darkWarn = Color(0xFFFFDD7A);
-  static const Color darkDanger = Color(0xFFFF8A84);
+  // 语义色两支：文字支（压面/淡底的字与图标）与填充支（有色底 + 压字）。
+  // 浅色：danger 6.54/5.95/5.63（白/气泡/字段）、warning 5.93/5.40/5.11、
+  //       success 6.58/5.99/5.67；压 12% 淡底依次 5.37 / 5.00 / 5.49。
+  // 深色：danger 7.80/6.80、warning 13.42/11.71、success 10.57/9.22（面/气泡）。
+  static const Color lightSuccessText = Color(0xFF186B35);
+  static const Color lightWarnText = Color(0xFF8A5A00);
+  static const Color lightDangerText = Color(0xFFB3261E);
+  static const Color darkSuccessText = Color(0xFF7BDD80);
+  static const Color darkWarnText = Color(0xFFFFDD7A);
+  static const Color darkDangerText = Color(0xFFFF8A84);
+
+  // 填充支：浅色用文字支同一个深红（白字 6.54），深色用亮红 + 深墨（8.35）。
+  static const Color lightDangerFill = lightDangerText;
+  static const Color darkDangerFill = darkDangerText;
+  static const Color onDangerLight = Color(0xFFFFFFFF);
+  static const Color onDangerDark = Color(0xFF101010);
 
   static bool _dark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
@@ -152,14 +167,25 @@ class WispColors {
   static Color link(BuildContext context) =>
       _dark(context) ? WispColors.linkBlueDark : WispColors.linkBlueLight;
 
+  /// 语义色的「文字支」：状态字、告警图标、进度芯片里的字。
+  /// 压面、压 8–14% 淡底都过 4.5，调用侧不用判断主题。
   static Color successOf(BuildContext context) =>
-      _dark(context) ? WispColors.darkSuccess : WispColors.lightSuccess;
+      _dark(context) ? WispColors.darkSuccessText : WispColors.lightSuccessText;
 
   static Color warningOf(BuildContext context) =>
-      _dark(context) ? WispColors.darkWarn : WispColors.lightWarn;
+      _dark(context) ? WispColors.darkWarnText : WispColors.lightWarnText;
 
   static Color dangerOf(BuildContext context) =>
-      _dark(context) ? WispColors.darkDanger : WispColors.lightDanger;
+      _dark(context) ? WispColors.darkDangerText : WispColors.lightDangerText;
+
+  /// 语义色的「填充支」：整块有色底（危险操作按钮）。
+  static Color dangerFillOf(BuildContext context) => _dark(context)
+      ? WispColors.darkDangerFill
+      : WispColors.lightDangerFill;
+
+  /// 压在 [dangerFillOf] 上的字：浅色深红压白字，深色亮红压深墨。
+  static Color onDangerOf(BuildContext context) =>
+      _dark(context) ? WispColors.onDangerDark : WispColors.onDangerLight;
 
   static Color secondaryText(BuildContext context) =>
       _dark(context) ? WispColors.darkTextSecondary : WispColors.lightTextSecondary;

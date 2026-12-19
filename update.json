@@ -1,11 +1,11 @@
 {
-  "version": "2.5.29",
-  "notes": "界面自查最后一条未关闭项关掉：11 组文字对比度低于 WCAG AA 4.5。三级文字（摘要、占位、气泡时间）45% → 浅色 56% / 深色 52%；强调绿按主题拆两支，浅色 #197A45（白字压它 5.37），深色 #4FC97F 配深墨字（9.06）；链接蓝浅色 #1B6FA8（5.40）、深色 #5CB6EA（7.89）。做法是改令牌值，不登记设计偏离；自检探针的对比度表改成直接读令牌。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-windows-x64-2.5.29-setup.exe",
+  "version": "2.5.30",
+  "notes": "语义色拆文字支/填充支：完成、中断、失败、告警原来只当色块，压白仅 1.98 / 1.51 / 3.07。文字支浅色 #B3261E / #8A5A00 / #186B35（6.54 / 5.93 / 6.58），深色 #FF8A84 / #FFDD7A / #7BDD80（7.80 / 13.42 / 10.57）；填充支只给有色底压字，浅色深红配白 6.54、深色亮红配深墨 8.35。探针对表 24 → 44 组。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.30/wisp-windows-x64-2.5.30-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-windows-x64-2.5.29-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-macos-2.5.29.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-linux-x64-2.5.29.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.29/wisp-android-2.5.29.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.30/wisp-windows-x64-2.5.30-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.30/wisp-macos-2.5.30.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.30/wisp-linux-x64-2.5.30.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.30/wisp-android-2.5.30.apk"
   }
 }

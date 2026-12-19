@@ -1785,14 +1785,14 @@ Widget _warningCard(BuildContext context) {
   return Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: WispColors.warning.withValues(alpha: 0.10),
+      color: WispColors.warningOf(context).withValues(alpha: 0.10),
       borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: WispColors.warning.withValues(alpha: 0.35)),
+      border: Border.all(color: WispColors.warningOf(context).withValues(alpha: 0.35)),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(WispIcons.warning, size: 18, color: WispColors.warning),
+        Icon(WispIcons.warning, size: 18, color: WispColors.warningOf(context)),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -2022,7 +2022,7 @@ Future<void> _showAddTrustedDevice(BuildContext context, AppState state) async {
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.5,
-                      color: WispColors.warning,
+                      color: WispColors.warningOf(context),
                     ),
                   ),
                 ),

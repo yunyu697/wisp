@@ -189,8 +189,8 @@ class _RingContent extends StatelessWidget {
         AnimatedSwitcher(
           duration: WispMotion.base,
           child: done
-              ? const Icon(WispIcons.check,
-                  key: ValueKey<bool>(true), size: 24, color: WispColors.success)
+              ? Icon(WispIcons.check,
+                  key: ValueKey<bool>(true), size: 24, color: WispColors.successOf(context))
               : const WispT1Icon(T1Glyph.transfers,
                   key: ValueKey<bool>(false), size: 24),
         ),

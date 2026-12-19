@@ -153,7 +153,7 @@
 
 | ID | 首次发现 | 页面/路由 | 类型 | 等级 | 状态 | 摘要 | 证据 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| WA-30 | 2026-12-18 | 全站 / 语义色 | 呈现 | P3 | open | 与 WA-23 同族但没进对比度表：`danger` 当文字 3.07、白字压它 3.07（浅）；`danger` 深色支白字压它 2.28；`success` 当文字 1.98、`warning` 1.51。口径未定——语义色要不要像强调色那样拆成「文字支 / 填充支」 | `app_colors.dart` `success/warning/danger/lightDanger/darkDanger`；本轮手算，未进探针（进表前先定口径，否则探针恒红） |
+| WA-30 | 2026-12-18 | 全站 / 语义色 | 呈现 | P3 | fixed（2.5.30） | 与 WA-23 同族但没进对比度表：`danger` 当文字 3.07、白字压它 3.07（浅）；`danger` 深色支白字压它 2.28；`success` 当文字 1.98、`warning` 1.51。口径未定——语义色要不要像强调色那样拆成「文字支 / 填充支」 | `app_colors.dart`；2.5.30 拆两支后进探针，contrast 44 组全过 |
 
 ### 复验记录（2.5.29 令牌轮）
 
@@ -175,3 +175,27 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-18 20:49 | Wisp 2.5.29 令牌轮（WA-23 收口） | WA-23 置 fixed；新增 WA-30（语义色文字支/填充支口径待定，open）；探针对表 22→24 组 |
+
+### WA-30 收口（2.5.30 语义色轮，2026-12-19）
+
+口径按强调色同款拆两支（用户 2026-12-19「按建议做」拍板），条目本身见上表 WA-30 行。
+
+#### 复验记录（2.5.30 语义色轮）
+
+- **WA-30 fixed。**
+  - 文字支（浅色）：`lightDangerText #B3261E` / `lightWarnText #8A5A00` / `lightSuccessText #186B35`，压白 **6.54 / 5.93 / 6.58**、压气泡 5.95 / 5.40 / 5.99、压 `#EEEEEE` 5.63 / 5.11 / 5.67、压 12% 淡底 5.37 / 5.00 / 5.49。
+  - 文字支（深色）：`darkDangerText #FF8A84` / `darkWarnText #FFDD7A` / `darkSuccessText #7BDD80`，压 `#181818` **7.80 / 13.42 / 10.57**、压气泡 6.80 / 11.71 / 9.22。
+  - 填充支只给「整块有色底 + 压字」：`lightDangerFill #B3261E` 配白字 **6.54**、`darkDangerFill #FF8A84` 配深墨 `#101010` **8.35**。唯一调用点是资料浮层「删除这段对话」的确认按钮（原来白字压 `#F96057` 3.07）。
+  - 稿内三个色值降为 `successSeed / warningSeed / dangerSeed`（只作色相基准，不落界面）；`lightSuccess/lightWarn/lightDanger/darkSuccess/darkWarn/darkDanger` 六个别名删除，调用点全部改读 `successOf / warningOf / dangerOf`，销毁性填充改读 `dangerFillOf / onDangerOf`。
+  - 探针：对比度表 24 → **44 组**（三种语义色 × 三种面 × 明暗 + 两支填充墨色），复采 **44/44 过、`CONTRAST|...|FAIL` 零条**。
+- **三处口径同时定稿**（2026-12-18 / 19 两轮「按建议做」）：
+  - 对稿替代口径：仓库无稿侧 PNG，DPP §7.7 EV2 记 Blocked，采「合同读数 vs 机侧读数」为替代证据；自拼对照板仍不作证据。
+  - 弹层分母：仍按 27 个界面单元记 11/27，不把 40 余处触发器全开；未覆盖触发器在报告 §6 列名。
+  - `.shots`：继续 gitignore，每轮本机重录，不入库。
+- 验证：`flutter analyze` No issues found；全量 `flutter test` **538 过 / 0 败**；goldens 重录 8 张（`15-release-notes`、`18-contacts`、`25-settings-scrolled-900`、`26-contacts-menu-900`、`27-contacts-desktop`、`28-history-desktop`、`29-history-phone`，`04-settings` 读数未变）；本机 `.shots/` 四张重录。
+
+#### 变更记录（2.5.30 语义色轮）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-19 | Wisp 2.5.30 语义色轮（WA-30 收口） | WA-30 置 fixed；探针对表 24→44 组；对稿替代口径 / 弹层分母 / `.shots` 三处口径写入本表 |

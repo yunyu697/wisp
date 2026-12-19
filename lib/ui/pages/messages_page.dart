@@ -983,9 +983,9 @@ class _MessagesPageState extends State<MessagesPage> {
           child: Text(archived ? '取消归档' : '归档'),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem<String>(
+        PopupMenuItem<String>(
           value: 'delete',
-          child: Text('删除会话', style: TextStyle(color: WispColors.danger)),
+          child: Text('删除会话', style: TextStyle(color: WispColors.dangerOf(context))),
         ),
       ],
     );
@@ -1023,7 +1023,8 @@ class _MessagesPageState extends State<MessagesPage> {
               state.deleteConversation(conversation.peerKey);
               Navigator.of(dialogContext).pop();
             },
-            child: const Text('删除', style: TextStyle(color: WispColors.danger)),
+            child: Text('删除',
+                                style: TextStyle(color: WispColors.dangerOf(context))),
           ),
         ],
       ),

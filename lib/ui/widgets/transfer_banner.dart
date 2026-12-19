@@ -28,7 +28,8 @@ class TransferBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool outgoing = session.direction == TransferDirection.outgoing;
-    final Color tint = outgoing ? WispColors.teal : WispColors.success;
+    final Color tint =
+        outgoing ? WispColors.teal : WispColors.successOf(context);
     final int percent = (session.progress * 100).clamp(0, 100).round();
     final String speed = session.bytesPerSecond > 0
         ? ' · ${Format.bytes(session.bytesPerSecond)}/s'

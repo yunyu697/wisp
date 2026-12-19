@@ -73,7 +73,7 @@ class WispTheme {
           isDark ? WispColors.darkSurfaceAlt : WispColors.lightSurfaceAlt,
       outline: isDark ? WispColors.darkBorder : WispColors.lightBorder,
       outlineVariant: isDark ? WispColors.darkLine : WispColors.lightLine,
-      error: isDark ? WispColors.darkDanger : WispColors.lightDanger,
+      error: isDark ? WispColors.darkDangerText : WispColors.lightDangerText,
     );
 
     final Color text = isDark ? WispColors.darkText : WispColors.lightText;

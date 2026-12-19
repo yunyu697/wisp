@@ -1,5 +1,5 @@
 {
-  "version": "2.5.27",
+  "version": "2.5.30",
   "commit": "8225d4d",
   "standard": "DPP-1.0 1.38.1",
   "runs": [
@@ -1224,6 +1224,66 @@
       "pass": true
     },
     {
+      "theme": "light",
+      "pair": "danger/surface",
+      "ratio": 6.54,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "danger/bubble",
+      "ratio": 5.95,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "danger/field",
+      "ratio": 5.63,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "success/surface",
+      "ratio": 6.58,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "success/bubble",
+      "ratio": 5.99,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "success/field",
+      "ratio": 5.67,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "warning/surface",
+      "ratio": 5.93,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "warning/bubble",
+      "ratio": 5.4,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "warning/field",
+      "ratio": 5.11,
+      "pass": true
+    },
+    {
+      "theme": "light",
+      "pair": "onDanger/dangerFill",
+      "ratio": 6.54,
+      "pass": true
+    },
+    {
       "theme": "dark",
       "pair": "text/surface",
       "ratio": 13.02,
@@ -1287,6 +1347,66 @@
       "theme": "dark",
       "pair": "link/surface",
       "ratio": 7.89,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "danger/surface",
+      "ratio": 7.8,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "danger/bubble",
+      "ratio": 6.8,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "danger/field",
+      "ratio": 7.24,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "success/surface",
+      "ratio": 10.57,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "success/bubble",
+      "ratio": 9.22,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "success/field",
+      "ratio": 9.81,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "warning/surface",
+      "ratio": 13.42,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "warning/bubble",
+      "ratio": 11.71,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "warning/field",
+      "ratio": 12.46,
+      "pass": true
+    },
+    {
+      "theme": "dark",
+      "pair": "onDanger/dangerFill",
+      "ratio": 8.35,
       "pass": true
     }
   ]

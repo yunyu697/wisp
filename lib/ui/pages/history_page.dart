@@ -380,7 +380,10 @@ class _HistoryPageState extends State<HistoryPage> {
               state.clearHistory();
               Navigator.of(dialogContext).pop();
             },
-            child: const Text('清空', style: TextStyle(color: WispColors.danger)),
+            child: Text(
+              '清空',
+              style: TextStyle(color: WispColors.dangerOf(context)),
+            ),
           ),
         ],
       ),
@@ -551,7 +554,7 @@ class _ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color tint = danger ? WispColors.danger : WispColors.accent(context);
+    final Color tint = danger ? WispColors.dangerOf(context) : WispColors.accent(context);
     return Opacity(
       opacity: enabled ? 1 : 0.45,
       child: Material(
