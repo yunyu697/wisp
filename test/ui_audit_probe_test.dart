@@ -357,9 +357,19 @@ void main() {
       ));
       // 「再次发送」的可用性走 File.existsSync，所以要落一个真文件，
       // 否则采到的是「按钮存在但不可点」，等于没验到重发这条路。
-      final File keep =
-          File('${Directory.systemTemp.path}\\wisp-probe-resend-2532.pdf');
-      if (!keep.existsSync()) keep.writeAsStringSync('probe');
+      //
+      // 两条坑：路径分隔符必须走 Platform.pathSeparator（写死 `\` 在 Linux
+      // CI 上会拼成 `/tmp\wisp-...` 这种文件名），且只读临时目录里造不出来
+      // 时退回「不可重发」，不能把整轮普查拖红。
+      String? keepPath;
+      try {
+        final File keep = File(
+            '${Directory.systemTemp.path}${Platform.pathSeparator}wisp-probe-resend-2532.pdf');
+        if (!keep.existsSync()) keep.writeAsStringSync('probe');
+        keepPath = keep.path;
+      } on FileSystemException {
+        keepPath = null;
+      }
       state.history.insertAll(0, <TransferRecord>[
         TransferRecord(
           id: 'rf-1',
@@ -369,7 +379,7 @@ void main() {
           bytes: 8 * 1024 * 1024,
           time: DateTime(2026, 12, 19, 10, 28),
           success: false,
-          paths: <String>[keep.path],
+          paths: keepPath == null ? const <String>[] : <String>[keepPath],
         ),
         TransferRecord(
           id: 'rf-2',

@@ -329,3 +329,16 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-19 | Wisp 2.6.0 错误态补齐 | 新增 WA-34 并置 fixed；探针新增 3 个错误态场景、J10/J11/J12 判据与 ERRSTATE 取证行；版本号进位到 2.6.0 |
+
+### 补记：CI 首轮失败与修法（2.6.0）
+
+首轮 CI（run `50442045761`）在 `Analyze & test` 挂掉，6 条 `PathAccessException`：`Cannot open file, path = '/tmp\wisp-probe-resend-2532.pdf' (errno = 13)`。两个问题叠在一起——
+
+- 探针里为了造「可重发」的样本，用 `'${Directory.systemTemp.path}\\wisp-probe-resend-2532.pdf'` 拼路径：反斜杠在 Linux runner 上不是分隔符，整个 `/tmp\wisp-...` 被当成一个文件名，父目录不存在 → 打不开。
+- 而且这一步没有兜底：造不出文件就直接抛异常，把整轮普查判红——本该是「样本退化」，变成了「功能坏了」。
+
+修法：路径改 `Platform.pathSeparator`；写入包 `try on FileSystemException`，失败时把该记录的 `paths` 置空（「再次发送」变禁用），只降级样本、不判红。修后本机探针 22 组全过，`history-failed` 仍采到 `再次发送`（真文件在 Windows 上造得出来）。跨项目坑见 DT-1042。
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-19 | Wisp 2.6.0 错误态轮（CI 补记） | 探针临时文件路径改 Platform.pathSeparator + FileSystemException 兜底；DT-1042 |
