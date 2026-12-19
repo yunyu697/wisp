@@ -37,6 +37,10 @@ import 'support/test_fonts.dart';
 ///   J6 哑控件（可点、无文字、无 tooltip、无 Semantics 标签）
 ///   J7 框架异常（RenderFlex 溢出等，来自 takeException）
 ///   J8 令牌对比度（WCAG AA 4.5，DPP §7.14 R2）
+///   J9 硬切（`didExceedMaxLines` 且 `overflow==clip` 红）
+///   J10 错误态缺下一步（失败场景里没有重试 / 再次发送入口红）
+///   J11 原始异常泄漏（失败文案里出现 Exception / errno 一类原文红）
+///   J12 失败只靠颜色（失败态里没有任何文字状态红）
 /// 跑法：flutter test test/ui_audit_probe_test.dart -r expanded
 /// 产物：design/render-audit/2.5.27/ui-audit-probe.json
 void main() {
@@ -70,6 +74,13 @@ void main() {
     // 设置页的第三态只能靠滚动拿到：默认首屏看不到「关于 / 协议 / 指纹」，
     // 而那一段正是最容易在窄窗被底边裁掉的地方。
     'settings-scrolled',
+    // 错误态（2.6.0）：空 / 长 / 多三种态都还是「一切正常」，只有失败态会
+    // 把两件事暴露出来——失败说明说没说清、以及用户还能不能接着往下做。
+    // 三页各有一种失败长相：会话行是红色预览、聊天是失败气泡 + 重试、
+    // 文件页是「中断」芯片 + 记录动作里的「再次发送」。
+    'messages-failed',
+    'chat-failed',
+    'history-failed',
   ];
   const List<String> overlays = <String>[
     'send-sheet',
@@ -329,6 +340,60 @@ void main() {
         ));
       }
     }
+    if (variant == 'error') {
+      // 失败态造的是「真失败之后界面上还剩什么」，不是随手给个红字：
+      // 一条出站消息投递失败（带中文原因），三条中断的传输记录（一条源文件
+      // 还在、可重发；两条源文件已不在，只能看不能重发）。
+      final Conversation conv = state.conversations.firstWhere(
+          (Conversation c) => c.peerAlias == 'Travis Barker',
+          orElse: () => state.conversations.first);
+      conv.messages.add(ChatMessage(
+        id: 'm-failed',
+        direction: MessageDirection.outgoing,
+        text: '这版图层我按你说的拆开了，你收一下',
+        time: DateTime(2026, 12, 19, 10, 32),
+        status: MessageStatus.failed,
+        error: '连接超时：对方可能不在同一网段，或者被防火墙挡住了',
+      ));
+      // 「再次发送」的可用性走 File.existsSync，所以要落一个真文件，
+      // 否则采到的是「按钮存在但不可点」，等于没验到重发这条路。
+      final File keep =
+          File('${Directory.systemTemp.path}\\wisp-probe-resend-2532.pdf');
+      if (!keep.existsSync()) keep.writeAsStringSync('probe');
+      state.history.insertAll(0, <TransferRecord>[
+        TransferRecord(
+          id: 'rf-1',
+          peerAlias: 'Travis Barker',
+          direction: TransferDirection.outgoing,
+          fileNames: <String>['季度报告-终稿.pdf'],
+          bytes: 8 * 1024 * 1024,
+          time: DateTime(2026, 12, 19, 10, 28),
+          success: false,
+          paths: <String>[keep.path],
+        ),
+        TransferRecord(
+          id: 'rf-2',
+          peerAlias: '客厅的 Mac mini',
+          direction: TransferDirection.incoming,
+          fileNames: <String>['会议录屏.mp4'],
+          bytes: 96 * 1024 * 1024,
+          time: DateTime(2026, 12, 19, 9, 40),
+          success: false,
+        ),
+        TransferRecord(
+          id: 'rf-3',
+          peerAlias: 'Tyler 的 iPhone',
+          direction: TransferDirection.outgoing,
+          fileNames: <String>[
+            'IMG_20261219_143012.png',
+            'IMG_20261219_143155.png',
+          ],
+          bytes: 12 * 1024 * 1024,
+          time: DateTime(2026, 12, 18, 22, 6),
+          success: false,
+        ),
+      ]);
+    }
     return state;
   }
 
@@ -338,6 +403,7 @@ void main() {
     if (scene.endsWith('-empty')) return seeded(empty: true);
     if (scene.endsWith('-long')) return seeded(variant: 'long');
     if (scene.endsWith('-many')) return seeded(variant: 'many');
+    if (scene.endsWith('-failed')) return seeded(variant: 'error');
     return seeded();
   }
 
@@ -469,6 +535,20 @@ void main() {
         await tapTip(tester, '设置', scene);
         await tester.drag(
             find.byType(CustomScrollView).first, const Offset(0, -2400));
+        await tester.pumpAndSettle();
+        break;
+      // 错误态：三页的「失败长相」各自不同，进入方式也不同。
+      case 'messages-failed':
+        // 会话列表的失败提示是行内红色预览，不用点进去。
+        break;
+      case 'chat-failed':
+        await tapText(tester, 'Travis Barker', scene);
+        break;
+      case 'history-failed':
+        await tapTip(tester, '文件', scene);
+        // 「再次发送」在记录动作里，不进这一层就只能看到「中断」两个字——
+        // 那正是 J10 要判的「有失败没下一步」。
+        await tester.longPress(find.text('季度报告-终稿.pdf').first);
         await tester.pumpAndSettle();
         break;
     }
@@ -831,8 +911,8 @@ void main() {
 // ---------------------------------------------------------------- census
 
 final Map<String, dynamic> _report = <String, dynamic>{
-  'version': '2.5.32',
-  'commit': 'd3f7753',
+  'version': '2.6.0',
+  'commit': '99b746a',
   'standard': 'DPP-1.0 1.38.1',
   'runs': <Map<String, Object?>>[],
 };
@@ -884,6 +964,9 @@ void census(
   // 是可读的省略。超长态如果没有这条判据，「截断只统计不判红」会把这一整类
   // 缺陷报成一条无害的数字。
   final List<String> clipHard = <String>[];
+  // J10/J11 用：这一场景里所有可见文字，判「有没有下一步」和「有没有把
+  // 原始异常甩给用户」都只能对着实际渲染出来的字说话。
+  final List<String> allText = <String>[];
 
   void walk(Element e, bool inHit) {
     final Widget w = e.widget;
@@ -910,6 +993,7 @@ void census(
           covered++;
           final RenderParagraph p = ro;
           final String t = p.text.toPlainText().trim();
+          if (t.isNotEmpty) allText.add(t);
           final double? fs = p.text.style?.fontSize;
           // DPP §7.4 的正文下限是 11，但标签自成一档（9.5–10.5，入表即可，
           // 不必等于缺陷）。早先把两者并成「<11 就红」，底栏「会话/文件」
@@ -1046,6 +1130,64 @@ void census(
   }
   for (final String s in clipHard) {
     _issue('J9-clipHard', at, s);
+  }
+  // J10/J11 错误态：失败之后必须有下一步，且不许把原始异常甩给用户。
+  //
+  // J10 只在「原位就能给出下一步」的两页上判：聊天页的失败气泡本身带
+  // 「发送失败，点这里重试」，文件页的「再次发送」在记录动作里（场景已经
+  // 点开这一层）。会话列表的失败态只给红色预览与说明，下一步是点进会话，
+  // 不按「缺下一步」记——口径写进台账，免得下次把这一页也判红。
+  if (scene.endsWith('-failed')) {
+    const List<String> nextWords = <String>['重试', '重新发送', '再次发送', '重新扫描'];
+    const List<String> rawWords = <String>[
+      'Exception',
+      'SocketException',
+      'TimeoutException',
+      'HandshakeException',
+      'errno',
+      'OS Error',
+    ];
+    final List<String> nextHits = <String>[
+      for (final String t in allText)
+        if (nextWords.any(t.contains)) t,
+    ];
+    final List<String> rawHits = <String>[
+      for (final String t in allText)
+        if (rawWords.any(t.contains)) t,
+    ];
+    final String tips = _tooltips();
+    final bool inPlace = scene == 'chat-failed' || scene == 'history-failed';
+    if (inPlace &&
+        nextHits.isEmpty &&
+        !nextWords.any((String w) => tips.contains(w))) {
+      _issue(
+          'J10-noNextStep',
+          at,
+          '失败态没有任何下一步入口；可见文字=${_clip(allText.join(" / "))}');
+    }
+    for (final String r in rawHits) {
+      _issue('J11-rawError', at, _clip(r));
+    }
+    // J12：失败必须写成字，不能只靠颜色。色觉障碍用户看红字与黑字只差明度，
+    // 一页失败态里若没有任何「失败 / 未送达 / 中断」字样，状态就等于没标。
+    const List<String> stateWords = <String>[
+      '失败',
+      '未送达',
+      '中断',
+      '异常',
+      '超时',
+    ];
+    final List<String> stateHits = <String>[
+      for (final String t in allText)
+        if (stateWords.any(t.contains)) t,
+    ];
+    if (stateHits.isEmpty) {
+      _issue('J12-colorOnlyState', at,
+          '失败态只靠颜色，没有文字状态；可见文字=${_clip(allText.join(" / "))}');
+    }
+    debugPrint('ERRSTATE|$scene|$width|$theme|next=${nextHits.length}'
+        '|raw=${rawHits.length}|state=${stateHits.length}'
+        '|hits=${_clip(nextHits.join(","))}|tips=${_clip(tips)}');
   }
   final int chatPages = find
       .byWidgetPredicate((Widget w) => w.runtimeType.toString() == 'ChatPage')

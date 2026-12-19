@@ -1129,6 +1129,12 @@ class _ConversationRowState extends State<ConversationRow> {
             : (hasDraft
                 ? '[草稿] $draft'
                 : widget.conversation.preview));
+    // 失败不能只靠颜色（WA-34 / 探针 J12）：红字与黑字对色觉障碍用户只差
+    // 明度，摘要是整行唯一的状态位。沿用草稿行的「[草稿] 」句式，前缀放在
+    // 最前面——窄窗里先截消息正文，状态得留住。
+    final bool failedRow = failed && live == null && hit.isEmpty && !hasDraft;
+    final String summaryText =
+        failedRow ? '[发送失败] $summary' : summary;
     final bool active = widget.selected || _hover || _focus.hasFocus;
     // 选中带比行高 18：稿 `Rectangle 11` 337×54 盖住 36 的行，上下各留 9。
     final double bleed = (AntMetrics.listRowSelected - widget.height) / 2;
@@ -1254,7 +1260,7 @@ class _ConversationRowState extends State<ConversationRow> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                summary,
+                                summaryText,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 // 稿：摘要 14 Regular 45%，与名字同字号，靠字重分。
