@@ -1,6 +1,8 @@
 @Tags(<String>['golden'])
 library;
 
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -907,6 +909,89 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(SettingsPage),
         matchesGoldenFile('goldens/25-settings-scrolled-900.png'));
+  });
+
+  // 2.6.5：多附件消息的二级弹层（消息菜单 →「附件操作」→ 逐条文件）。
+  // 造数刻意做成「一个文件在、两个不在」：一张图里同时给出「本机可打开」
+  // （复制 / 打开 / 定位三个钮）与「文件已不在本机」（只剩复制）两种行态。
+  // 这一层此前从没上过屏——普查里没有任何一条消息带 2 个以上附件。
+  AppState bundleState(File kept) {
+    final AppState s = p1State();
+    final Conversation conv = s.conversations.first;
+    conv.messages.add(ChatMessage(
+      id: 'golden-bundle',
+      direction: MessageDirection.incoming,
+      text: '',
+      time: DateTime(2026, 1, 1, 10, 32),
+      attachments: <ChatAttachment>[
+        ChatAttachment(
+          name: '报价-2026Q4.pdf',
+          size: 184000,
+          path: kept.path,
+          mime: 'application/pdf',
+        ),
+        const ChatAttachment(
+            name: '海边.jpg', size: 2483000, path: '', mime: 'image/jpeg'),
+        const ChatAttachment(
+            name: '录音.m4a', size: 942000, path: '', mime: 'audio/mp4'),
+      ],
+    ));
+    s.notifyListeners();
+    return s;
+  }
+
+  Future<void> openAttachmentSheet(
+      WidgetTester tester, AppState s, String alias) async {
+    await tester.pumpWidget(host(const HomeShell(), stateOverride: s));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(alias).first);
+    await tester.pumpAndSettle();
+    final Finder card = find.descendant(
+      of: find.byWidgetPredicate(
+          (Widget w) => w.runtimeType.toString() == 'AttachmentBundle'),
+      matching: find.text('共 3 个文件'),
+    );
+    expect(card, findsWidgets, reason: '折叠附件卡必须在会话里');
+    // 纯附件消息没有气泡，长按入口只能挂在附件卡上（2.6.5 补的就是这条）。
+    await tester.longPress(card.last);
+    await tester.pumpAndSettle();
+    expect(find.text('附件操作'), findsOneWidget,
+        reason: '纯附件消息长按必须开得出菜单');
+    await tester.tap(find.text('附件操作'));
+    await tester.pumpAndSettle();
+    expect(find.text('附件（3）'), findsOneWidget);
+  }
+
+  shadowTest('golden: 附件动作弹层 1440', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final File kept = File(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}wisp-golden-quote.pdf')
+      ..writeAsBytesSync(List<int>.filled(2048, 7));
+    addTearDown(() {
+      if (kept.existsSync()) kept.deleteSync();
+    });
+    final AppState s = bundleState(kept);
+    await openAttachmentSheet(tester, s, s.conversations.first.peerAlias);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/35-attachment-actions-1440.png'));
+  });
+
+  shadowTest('golden: 附件动作弹层 900', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final File kept = File(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}wisp-golden-quote.pdf')
+      ..writeAsBytesSync(List<int>.filled(2048, 7));
+    addTearDown(() {
+      if (kept.existsSync()) kept.deleteSync();
+    });
+    final AppState s = bundleState(kept);
+    await openAttachmentSheet(tester, s, s.conversations.first.peerAlias);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/36-attachment-actions-900.png'));
   });
 
   shadowTest('golden: 联系人指针菜单 900', (WidgetTester tester) async {

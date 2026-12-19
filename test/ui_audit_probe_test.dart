@@ -130,6 +130,10 @@ void main() {
     'sheet-walkthrough',
     'sheet-nic',
     'sheet-nic-8',
+    // 多附件消息的二级入口（2.6.5）：消息菜单里的「附件操作」不是终点，
+    // 点开之后还有一层逐条文件的弹层（复制文件名 / 打开 / 定位），那一层
+    // 从来没上过屏——因为造数里没有任何一条消息带 2 个以上附件。
+    'sheet-attachment-actions',
     // 设置页剩余的选择类（2.6.4）：这张表的每一行都是同一个 `_SettingRow`
     // 骨架，但点开之后落地的表面完全不同——单选列表、危险确认、指纹长串。
     // 「同一骨架」正是最容易只验一行就以为验完的地方，所以逐行各采一遍。
@@ -405,6 +409,50 @@ void main() {
         ],
       ));
     }
+    if (variant == 'bundle') {
+      // 多附件消息：≥2 个文件才会折叠成卡，也只有这时消息菜单里才长出
+      // 「附件操作」这个二级入口。三个附件刻意做成「两个在、一个不在」：
+      // 只有路径真存在的行才会长出「打开文件 / 打开所在文件夹」两个钮，
+      // 缺路径的那行落成「文件已不在本机」——一层弹层里两种行态都采到。
+      final List<ChatAttachment> items = <ChatAttachment>[];
+      try {
+        final Directory dir =
+            Directory.systemTemp.createTempSync('wisp-probe-bundle');
+        for (final String name in <String>['cover.png', 'detail.png']) {
+          final File f = File('${dir.path}${Platform.pathSeparator}$name')
+            ..writeAsBytesSync(_kPng1x1, flush: true);
+          items.add(ChatAttachment(
+            name: name,
+            size: _kPng1x1.length,
+            path: f.path,
+            mime: 'image/png',
+          ));
+        }
+      } on FileSystemException {
+        // 落盘失败也要保住「3 个附件」这个形状：数量变了会退化成单张卡，
+        // 采到的就不是这一层弹层了。
+        items.add(const ChatAttachment(
+            name: 'detail.png', size: 0, path: '', mime: 'image/png'));
+      }
+      items.add(const ChatAttachment(
+        name: '季度复盘-2026Q4.pdf',
+        size: 4 * 1024 * 1024,
+        path: 'C:/Users/Tyler/Desktop/季度复盘-2026Q4.pdf',
+        mime: 'application/pdf',
+      ));
+      final Conversation conv = state.conversations.firstWhere(
+          (Conversation c) => c.peerAlias == 'Travis Barker',
+          orElse: () => state.conversations.first);
+      conv.messages.add(ChatMessage(
+        id: 'm-bundle',
+        direction: MessageDirection.incoming,
+        // 正文留空是这一屏的重点：纯附件消息没有气泡，动作入口只能挂在
+        // 附件卡上——2.6.5 之前触屏上这里根本没有入口。
+        text: '',
+        time: DateTime(2026, 12, 19, 20, 40),
+        attachments: items,
+      ));
+    }
     if (variant == 'error') {
       // 失败态造的是「真失败之后界面上还剩什么」，不是随手给个红字：
       // 一条出站消息投递失败（带中文原因），三条中断的传输记录（一条源文件
@@ -524,6 +572,7 @@ void main() {
     if (scene.endsWith('-many')) return seeded(variant: 'many');
     if (scene.endsWith('-failed')) return seeded(variant: 'error');
     if (scene == 'dlg-attachment-preview') return seeded(variant: 'attachment');
+    if (scene == 'sheet-attachment-actions') return seeded(variant: 'bundle');
     return seeded();
   }
 
@@ -1015,6 +1064,22 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(addTrusted.first);
         await tester.pumpAndSettle();
+      case 'sheet-attachment-actions':
+        // 多附件消息的二级入口：消息菜单里的「附件操作」点开才是这一层。
+        // 走触屏长按（position 为空 → 底部弹层），也正是 2.6.5 补的那条路：
+        // 纯附件消息没有气泡，补之前长按在附件卡上完全没反应，这一层因此
+        // 既上不了屏、也没有任何入口能从界面到达。
+        await tapText(tester, 'Travis Barker', scene);
+        final Finder bundleCount = find.textContaining('共 ');
+        if (bundleCount.evaluate().isEmpty) {
+          _issue('probe-miss', scene, '会话里没有折叠的附件卡');
+          return;
+        }
+        await tester.ensureVisible(bundleCount.last);
+        await tester.pumpAndSettle();
+        await tester.longPress(bundleCount.last);
+        await tester.pumpAndSettle();
+        await tapText(tester, '附件操作', scene);
       case 'dlg-attachment-preview':
         // 附件预览读的是 `Image.file`，造坏文件只会采到「图片坏了」的占位，
         // 所以数据里落了一张真的 1×1 PNG（见 seeded 的 attachment 档）。
@@ -1319,8 +1384,8 @@ void main() {
 // ---------------------------------------------------------------- census
 
 final Map<String, dynamic> _report = <String, dynamic>{
-  'version': '2.6.4',
-  'commit': 'HEAD-2.6.4',
+  'version': '2.6.5',
+  'commit': 'HEAD-2.6.5',
   'standard': 'DPP-1.0 1.38.1',
   'runs': <Map<String, Object?>>[],
 };

@@ -1,11 +1,11 @@
 {
-  "version": "2.6.4",
-  "notes": "界面单元补到 38/40：设置页 6 个弹层/对话框、资料浮层删除确认、附件大图预览、发送页文字弹层全部进普查；新增「弹层场景必须真开出一层」判据，抓出两处点了没反应的静默漏采；补 Pickers.expandFolder 真目录树 3 条用例。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-windows-x64-2.6.4-setup.exe",
+  "version": "2.6.5",
+  "notes": "界面单元补到 40/41（应用界面 40/40）：多附件消息的二级弹层进普查，补的时候修掉纯附件消息在触屏上没有长按入口（五个动作全不可达）；操作系统的目录选择框剔出分母，改由 3 条调用契约用例覆盖。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-windows-x64-2.6.5-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-windows-x64-2.6.4-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-macos-2.6.4.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-linux-x64-2.6.4.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-android-2.6.4.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-windows-x64-2.6.5-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-macos-2.6.5.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-linux-x64-2.6.5.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-android-2.6.5.apk"
   }
 }

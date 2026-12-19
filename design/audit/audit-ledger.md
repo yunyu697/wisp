@@ -600,3 +600,53 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-20 | Wisp 2.6.4 弹层表面补全轮 | 新增 WA-42（弹层场景点了没开无判据，两条静默漏采）并置 fixed；新增判据 `scene-empty`；`LAYER` 的 dialog 计数并入 `Dialog`；`overlaysDeep` 23 → 32、`actOverlayDeep` +9 场景、新增 `seeded(variant: attachment)` 与 `_kPng1x1`；新增 `test/folder_expand_test.dart` 3 条；版本号进位到 2.6.4 |
+
+## 2.6.5 剩余两单元收口轮（2026-12-20）
+
+目标：§6 里最后挂着的两个单元。结论：**一个补上，并在补的时候抓出一处真缺陷；另一个改成「平台原生、不占应用界面分母」，把分母口径一次定死**。
+
+### 附件动作弹层：为什么一直采不到
+
+它不是没做，而是造数里没有一条消息带 2 个以上附件——`AttachmentBundle` 只在 ≥2 个文件时折叠成卡，`_messageActions` 也只在 `attachments.length > 1` 时给出「附件操作」。于是「消息菜单 → 附件操作 → 逐条文件」这第二层从未上过屏。
+
+本轮 `seeded(variant: 'bundle')` 造三个附件：两个真落盘的 1×1 PNG + 一个路径不存在的 PDF。一层弹层里同时给出两种行态——「本机可打开」（复制 / 打开 / 定位三个钮）与「文件已不在本机」（只剩复制）。场景名 `sheet-attachment-actions`，四档宽度 × 明暗都采。
+
+### WA-43 · 纯附件消息在触屏上没有任何动作入口（P2，已 fixed）
+
+`chat_page.dart` 里长按入口只挂在气泡上（`hasText` 分支），附件区只有 `onSecondaryTapDown`。正文为空的纯附件消息没有气泡，于是手机 / 触屏上：
+
+- 「附件操作」「复制文件名」「打开文件」「打开所在文件夹」「删除这条消息」全部不可达；
+- 桌面右键开得出、触屏开不出——同一份功能两套可达性。
+
+这不是探针问题而是产品问题：普查第一次跑到这个场景就点不出「附件操作」。修法是给附件区的 `GestureDetector` 补 `onLongPress`，与气泡同一个回调（`position` 为空即触屏长按 → 底部弹层）。顺手核了全站其余 `onSecondaryTapDown`：联系人行、会话行、设备卡、目标行都有长按对位，只有这一处缺。
+
+### 目录选择对话框：从「未覆盖」改成「不进分母」
+
+`FilePicker.platform.getDirectoryPath` 是操作系统自己的窗口，不是本应用的界面，widget test 拿不到，真机截图也只能拍到系统绘制。口径改成两句：
+
+1. 它**不进应用界面分母**（从 41 里剔出这一项，另记「平台原生 1 项」）；
+2. 应用侧逻辑用调用契约覆盖：`test/folder_pick_test.dart` 3 条——取消返回空清单、选中整棵展开（名字带根目录名）、选择器抛异常时原样上抛不吞成空清单；并断言 `dialogTitle` 真的传成「选择要发送的文件夹」。
+
+第 3 条不是凑数：吞异常会把「对话框起不来」变成「用户没选」，归因错一次，排查就多绕一圈。
+
+### 探针结构（2.6.5 后）
+
+- `overlaysDeep` 32 → 33 项（`sheet-attachment-actions`）；`actOverlayDeep` 新增该 case：进会话 → 长按折叠附件卡（`共 N 个文件` 那行）→ 点「附件操作」。
+- 新增 `seeded(variant: 'bundle')`：两个真 PNG + 一个缺路径 PDF；落盘失败时退化成第二个缺路径文件，保住「3 个附件」的形状（数量一变就退化成单卡，采到的就不是这一层）。
+- `stateFor()` 把 `sheet-attachment-actions` 映射到 `bundle` 档。
+
+### 复验记录（2.6.5）
+
+- `flutter analyze lib test` No issues found。
+- 探针 **27 组全过**、**380 次采样**（2.6.4 为 376，多出 1 场景 × 4 档）。
+- 元素 **36444 / 覆盖 36444 = 100%**；`J1~J14` 全零，只剩 `J4-gapZero` 1408 条（只统计，多出的 24 条全部来自新场景 4 档 × 6）。
+- `EXEMPT`：`J13-decoIcon` 416、`J13-decoGraphic` 32、`J2-tapSmall` 256；`TRUNC` 570 条全 `ellipsis`；`clipHard` 恒 0；`scene-empty` / `probe-miss` / `scene-failed` 全零。
+- 新场景读数（1440 / 900，明暗同值）：元素 126、可点件 20、`trunc` 0、`clipHard` 0；`LAYER` 为 `sheet=1`，第二层真开出来。
+- 新增 golden 两张：`35-attachment-actions-1440.png`、`36-attachment-actions-900.png`，该表面自此有像素基线。
+- `test/folder_pick_test.dart` 3 过 / 0 败。
+
+### 变更记录（2.6.5 剩余两单元收口轮）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-20 | Wisp 2.6.5 剩余两单元收口轮 | 新增 WA-43（纯附件消息触屏无动作入口）并置 fixed；`overlaysDeep` 32 → 33、新增 `seeded(variant: bundle)`；新增 `test/folder_pick_test.dart` 3 条；新增 golden 35 / 36；目录选择对话框改为「平台原生、不进分母」口径；版本号进位到 2.6.5 |

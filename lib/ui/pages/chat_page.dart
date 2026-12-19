@@ -1465,7 +1465,12 @@ _settleAfterSend();
                   ),
                 if (message.hasAttachments) ...<Widget>[
                   if (hasText) const SizedBox(height: 6),
+                  // 附件区必须与气泡一样有长按入口：纯附件消息（正文为空）
+                  // 根本没有气泡，触屏上又只有长按这一条路，缺了它这一整类
+                  // 消息在手机上就只剩「点附件」，复制文件名 / 打开所在文件夹
+                  // / 删除这条消息全部不可达（2.6.5 前的实际状态）。
                   GestureDetector(
+                    onLongPress: () => _showMessageActions(state, message),
                     onSecondaryTapDown: (TapDownDetails d) =>
                         _showMessageActions(state, message,
                             position: d.globalPosition),

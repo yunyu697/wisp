@@ -1,6 +1,6 @@
 {
-  "version": "2.6.4",
-  "commit": "HEAD-2.6.4",
+  "version": "2.6.5",
+  "commit": "HEAD-2.6.5",
   "standard": "DPP-1.0 1.38.1",
   "runs": [
     {
@@ -3291,6 +3291,25 @@
       "orphan": 0
     },
     {
+      "scene": "sheet-attachment-actions",
+      "width": "1440",
+      "theme": "light",
+      "elements": 126,
+      "texts": 106,
+      "interactive": 20,
+      "covered": 126,
+      "tapSmall": 0,
+      "fontSmall": 0,
+      "trunc": 0,
+      "clipHard": 0,
+      "unlabeled": 0,
+      "centerOff": 0,
+      "gapZero": 6,
+      "decor": 32,
+      "icons": 22,
+      "orphan": 0
+    },
+    {
       "scene": "sheet-update-cadence",
       "width": "1440",
       "theme": "light",
@@ -3896,6 +3915,25 @@
       "gapZero": 13,
       "decor": 26,
       "icons": 16,
+      "orphan": 0
+    },
+    {
+      "scene": "sheet-attachment-actions",
+      "width": "900",
+      "theme": "light",
+      "elements": 126,
+      "texts": 106,
+      "interactive": 20,
+      "covered": 126,
+      "tapSmall": 0,
+      "fontSmall": 0,
+      "trunc": 0,
+      "clipHard": 0,
+      "unlabeled": 0,
+      "centerOff": 0,
+      "gapZero": 6,
+      "decor": 32,
+      "icons": 22,
       "orphan": 0
     },
     {
@@ -4507,6 +4545,25 @@
       "orphan": 0
     },
     {
+      "scene": "sheet-attachment-actions",
+      "width": "1440",
+      "theme": "dark",
+      "elements": 126,
+      "texts": 106,
+      "interactive": 20,
+      "covered": 126,
+      "tapSmall": 0,
+      "fontSmall": 0,
+      "trunc": 0,
+      "clipHard": 0,
+      "unlabeled": 0,
+      "centerOff": 0,
+      "gapZero": 6,
+      "decor": 32,
+      "icons": 22,
+      "orphan": 0
+    },
+    {
       "scene": "sheet-update-cadence",
       "width": "1440",
       "theme": "dark",
@@ -5112,6 +5169,25 @@
       "gapZero": 13,
       "decor": 26,
       "icons": 16,
+      "orphan": 0
+    },
+    {
+      "scene": "sheet-attachment-actions",
+      "width": "900",
+      "theme": "dark",
+      "elements": 126,
+      "texts": 106,
+      "interactive": 20,
+      "covered": 126,
+      "tapSmall": 0,
+      "fontSmall": 0,
+      "trunc": 0,
+      "clipHard": 0,
+      "unlabeled": 0,
+      "centerOff": 0,
+      "gapZero": 6,
+      "decor": 32,
+      "icons": 22,
       "orphan": 0
     },
     {
