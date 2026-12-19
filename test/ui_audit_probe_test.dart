@@ -28,6 +28,7 @@ import 'package:wisp/ui/pages/transfer_page.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
 
 import 'support/test_fonts.dart';
+import 'support/gap_family.dart';
 
 /// 界面自检探针（ui-feature-audit / DPP §7.13）。
 ///
@@ -1441,6 +1442,9 @@ void census(
   final List<String> exemptGraphic = <String>[];
   final List<String> centerOff = <String>[];
   final List<String> gapZero = <String>[];
+  // J4 豁免过哪些「岛」：按「族名|首尾标签|岛内兄弟数」去重，报告里的豁免数量
+  // 必须能和分族判据一一对上，否则「豁免」就成了藏红的地方。
+  final Set<String> exemptGap = <String>{};
   // J9：溢出但没有省略号。`didExceedMaxLines` 只说明「被裁了」，裁得体不体面
   // 要看 overflow：clip 是硬切（字被切一半、用户看不出还有内容），ellipsis 才
   // 是可读的省略。超长态如果没有这条判据，「截断只统计不判红」会把这一整类
@@ -1635,28 +1639,77 @@ void census(
         if (w is Flex) {
           final List<Element> kidEls = <Element>[];
           e.visitChildElements(kidEls.add);
-          final double parentSpan = w.direction == Axis.horizontal
-              ? ro.size.width
-              : ro.size.height;
-          Rect? prev;
-          String prevLabel = '';
+          final bool horizontal = w.direction == Axis.horizontal;
+          final double parentSpan =
+              horizontal ? ro.size.width : ro.size.height;
+          final double parentCross =
+              horizontal ? ro.size.height : ro.size.width;
+          final List<Element> hitEls = <Element>[];
+          final List<Rect> hitRects = <Rect>[];
           for (final Element kid in kidEls) {
             final Rect? hit = hitRectOf(kid);
             if (hit == null) continue;
-            // 整宽行按列表语义接合（分隔线/同族行）豁免，只判「岛状可点件」。
-            final double span =
-                w.direction == Axis.horizontal ? hit.width : hit.height;
-            if (prev != null && span < parentSpan * 0.6) {
-              final double gap = w.direction == Axis.horizontal
-                  ? hit.left - prev.right
-                  : hit.top - prev.bottom;
-              if (gap <= 4 && gap > -1) {
-                gapZero.add(
-                    '${w.direction.name} gap=${gap.toStringAsFixed(1)} ${_clip(prevLabel)}|${_clip(labelOf(kid))}');
+            hitEls.add(kid);
+            hitRects.add(hit);
+          }
+          final List<double> spans = <double>[];
+          final List<double> gaps = <double>[];
+          for (int i = 0; i < hitRects.length; i++) {
+            final Rect hit = hitRects[i];
+            spans.add(horizontal ? hit.width : hit.height);
+            gaps.add(i == 0
+                ? 0
+                : (horizontal
+                    ? hit.left - hitRects[i - 1].right
+                    : hit.top - hitRects[i - 1].bottom));
+          }
+          // 只在「彼此贴着的一岛」内部判零间距：整行可点件当一组喂给等宽判据
+          // 会被远端兄弟污染（头部 48 返回键 ↔ 右侧三枚 32 动作簇）。
+          for (final List<int> island in gapIslands(
+            spans: spans,
+            gaps: gaps,
+            parentSpan: parentSpan,
+          )) {
+            final List<double> islandSpans = <double>[];
+            final List<double> islandCrosses = <double>[];
+            final List<bool> islandTappable = <bool>[];
+            final List<bool> islandHasText = <bool>[];
+            final List<String> islandLabels = <String>[];
+            for (final int idx in island) {
+              final Rect hit = hitRects[idx];
+              islandSpans.add(horizontal ? hit.width : hit.height);
+              islandCrosses.add(horizontal ? hit.height : hit.width);
+              islandTappable.add(hasInteractive(hitEls[idx]));
+              islandHasText.add(hasPlainText(hitEls[idx]));
+              islandLabels.add(labelOf(hitEls[idx]));
+            }
+            final String pair =
+                '${_clip(islandLabels.first)}|${_clip(islandLabels.last)}';
+            for (int k = 1; k < island.length; k++) {
+              final double gap = gaps[island[k]];
+              if (gap > 4 || gap <= -1) continue;
+              final String? family = gapFamily(GapFacts(
+                direction: w.direction.name,
+                gap: gap,
+                spans: islandSpans,
+                crosses: islandCrosses,
+                tappable: islandTappable,
+                hasText: islandHasText,
+                labels: islandLabels,
+                parentSpan: parentSpan,
+                parentCross: parentCross,
+              ));
+              final String detail =
+                  '${w.direction.name} gap=${gap.toStringAsFixed(1)} $pair'
+                  '${island.length > 2 ? ' x${island.length}' : ''}';
+              if (family != null) {
+                if (exemptGap.add('$family|$pair|${island.length}')) {
+                  debugPrint('EXEMPT|J4-gapZero|$scene@$width|$family|$detail');
+                }
+              } else {
+                gapZero.add(detail);
               }
             }
-            prev = hit;
-            prevLabel = labelOf(kid);
           }
         }
       }
@@ -1778,6 +1831,7 @@ void census(
       '|fontSmall=${smallFont.length}|trunc=$trunc|clipHard=${clipHard.length}'
       '|unlabeled=${unlabeled.length}'
       '|centerOff=${centerOff.length}|gapZero=${gapZero.length}'
+      '|gapExempt=${exemptGap.length}'
       '|decor=$decor|icons=$icons|orphan=${orphans.length}');
   for (final String o in orphans) {
     debugPrint('ORPHAN|$at|$o');

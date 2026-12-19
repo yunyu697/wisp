@@ -1,11 +1,11 @@
 {
-  "version": "2.6.5",
-  "notes": "界面单元补到 40/41（应用界面 40/40）：多附件消息的二级弹层进普查，补的时候修掉纯附件消息在触屏上没有长按入口（五个动作全不可达）；操作系统的目录选择框剔出分母，改由 3 条调用契约用例覆盖。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-windows-x64-2.6.5-setup.exe",
+  "version": "2.6.6",
+  "notes": "零间距判据从只统计升级为真判定：等分页签/图标钮组/列表行/索引条四族带理由豁免，认不出的判红，全站红 0；新增切岛前置与 18 条控制组。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-windows-x64-2.6.6-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-windows-x64-2.6.5-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-macos-2.6.5.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-linux-x64-2.6.5.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.5/wisp-android-2.6.5.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-windows-x64-2.6.6-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-macos-2.6.6.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-linux-x64-2.6.6.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-android-2.6.6.apk"
   }
 }

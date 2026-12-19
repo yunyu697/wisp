@@ -650,3 +650,39 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-20 | Wisp 2.6.5 剩余两单元收口轮 | 新增 WA-43（纯附件消息触屏无动作入口）并置 fixed；`overlaysDeep` 32 → 33、新增 `seeded(variant: bundle)`；新增 `test/folder_pick_test.dart` 3 条；新增 golden 35 / 36；目录选择对话框改为「平台原生、不进分母」口径；版本号进位到 2.6.5 |
+
+## 2.6.6 · J4 零间距从「只统计」转成真判定（2026-12-20）
+
+### 结论
+
+- `J4-gapZero` 从此是判据，不再是流水：全站零间距 **504 条全部落到四族**（segmented 168 / icon-group 84 / list-rows 236 / index-letters 16），**红 0 条**。J1–J14 十四维全部为真判定。
+- 元素 **36450 / 覆盖 36450 = 100%**、文字 29896、可点件 6554、380 次采样 / 27 组。
+- 新增 WA-44（判据空转）并置 fixed。
+
+### 判据形态
+
+- `test/support/gap_family.dart`：`GapFacts` + `gapFamily()` 四族 + `gapFamilyReasons` 文案表；常量 `gapEqualTolerance = 1.5`、`gapZeroLimit = 2.0`。
+  - 前置：岛内全部整块可点、间距 ≤2（3～4px 一律红）。
+  - `index-letters`：竖直、≥3、标签全是单个 A–Z。
+  - `segmented`：水平、等宽、≥2、首尾铺满父容器（±2）。
+  - `icon-group`：水平、等宽、≥2、全无真文字。
+  - `list-rows`：竖直、每个交叉轴尺寸 ≥0.6×父交叉轴。
+- `gapIslands()`：先切岛（间隙 ∈ (-1,4] 才同岛，整宽兄弟 ≥0.6×父跨度不进岛），再分族。没有这一步会重演 2.6.6 首版的假红：420p 页头 `[48 返回键, 32 搜索, 32 资料, 32 更多]` 被当成一组，报 28 条「不等宽」。
+
+### 控制组
+
+- `test/gap_gate_test.dart` **18 条**：7 正例（事实抄自探针读数）+ 7 反例（同几何不同语义）+ 4 条切岛。判据放宽前必须先补反例。
+
+### 复验记录（2.6.6）
+
+- `flutter analyze lib test` No issues found。
+- 探针 **27 组全过**、380 次采样、2 分 20 秒；`ISSUE|` 行零条；豁免 `EXEMPT|J4-gapZero` 504 条。
+- `CENSUS` 行新增 `gapExempt=`；元素 36450、文字 29896、可点件 6554。
+- 元素比 2.6.5 多 6：逐场景比对后只来自 `sheet-release-notes@900`（89 → 92，明暗各 3），懒加载边界铺满差异，非界面改动。
+- golden `15-release-notes` 重录（图内「共 95 个版本，当前 v2.6.6」）。
+
+### 变更记录（2.6.6）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-20 | Wisp 2.6.6 J4 转正轮 | 新增 WA-44 并置 fixed；新增 `test/support/gap_family.dart`（四族 + 切岛）与 `test/gap_gate_test.dart` 18 条；探针 Flex 分支改为「先切岛再分族」，`CENSUS` 加 `gapExempt=`；版本号进位到 2.6.6 |
