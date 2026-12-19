@@ -1,11 +1,11 @@
 {
-  "version": "2.6.0",
-  "notes": "补错误态：会话列表失败预览 / 聊天失败气泡 / 文件页中断记录三场景进探针，修掉会话列表失败只靠颜色（WA-34），新增三条失败态判据。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.0/wisp-windows-x64-2.6.0-setup.exe",
+  "version": "2.6.1",
+  "notes": "失败原因长短两档、弹层空/多/长三态进探针；元素覆盖率口径改成只算文字/可点件/独立图形（69.0% → 100%），新增图形标签判据 J13。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.1/wisp-windows-x64-2.6.1-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.0/wisp-windows-x64-2.6.0-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.0/wisp-macos-2.6.0.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.0/wisp-linux-x64-2.6.0.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.0/wisp-android-2.6.0.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.1/wisp-windows-x64-2.6.1-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.1/wisp-macos-2.6.1.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.1/wisp-linux-x64-2.6.1.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.1/wisp-android-2.6.1.apk"
   }
 }

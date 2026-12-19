@@ -81,6 +81,10 @@ void main() {
     'messages-failed',
     'chat-failed',
     'history-failed',
+    // 失败原因的长短差别（2.6.1）：超时一句话、权限拒绝 + 磁盘不足两三行。
+    // 长原因最容易在窄窗里把气泡撑出屏幕或被硬切，所以长短各造一条。
+    'messages-failed-long',
+    'chat-failed-long',
   ];
   const List<String> overlays = <String>[
     'send-sheet',
@@ -104,12 +108,16 @@ void main() {
     'menu-contact-row',
     'sheet-history-actions',
     'sheet-device',
+    'sheet-device-long',
     'sheet-target-picker',
+    'sheet-target-picker-empty',
+    'sheet-target-picker-many',
     'sheet-manual-connect',
     'sheet-update',
     'sheet-release-notes',
     'sheet-walkthrough',
     'sheet-nic',
+    'sheet-nic-8',
     // 确认类
     'dlg-conv-delete',
     'dlg-chat-delete',
@@ -404,6 +412,48 @@ void main() {
         ),
       ]);
     }
+    if (variant == 'errorLong') {
+      // 失败原因的长短差别很大：连接超时是一句，权限拒绝 + 磁盘不足就得
+      // 两三行。窄窗下这段说明会不会把气泡撑出屏幕、会不会被硬切，只有
+      // 造一条真长原因才看得见；顺带把超长别名放进同一页，两处折行一起采。
+      const String longAlias =
+          '王梓涵的工作站（设计部-三楼东侧-固定资产 WX-2026-0431，备用机）';
+      final WispDevice dev = WispDevice(
+        alias: longAlias,
+        ip: '192.168.100.201',
+        fingerprint: 'f' * 32,
+        kind: DeviceKind.desktop,
+      );
+      state.acceptDeviceForTest(dev);
+      state.contacts.add(Contact(
+        id: dev.key,
+        alias: longAlias,
+        kind: dev.kind,
+        state: ContactState.kept,
+      ));
+      state.seedConversationForTest(Conversation(
+        peerKey: dev.key,
+        peerAlias: longAlias,
+        peerIp: dev.ip,
+        messages: <ChatMessage>[
+          ChatMessage(
+            id: 'm-ok',
+            direction: MessageDirection.incoming,
+            text: '收到，你发吧',
+            time: DateTime(2026, 12, 19, 10, 2),
+          ),
+          ChatMessage(
+            id: 'm-failed-long',
+            direction: MessageDirection.outgoing,
+            text: '这是第三季度的全套交付物，包含 4 个 PSD、12 张导出的 PNG 和一份说明文档，麻烦你收到后回我一句',
+            time: DateTime(2026, 12, 19, 10, 30),
+            status: MessageStatus.failed,
+            error: '对方拒绝接收：目标设备的接收目录已关闭写入权限（只读挂载），'
+                '并且磁盘剩余空间不足 200 MB，让对方在设置里重新选择接收目录后重试',
+          ),
+        ],
+      ));
+    }
     return state;
   }
 
@@ -411,6 +461,8 @@ void main() {
   /// 用后缀而不是逐个 if，是为了新增状态场景时不必再动这里。
   AppState stateFor(String scene) {
     if (scene.endsWith('-empty')) return seeded(empty: true);
+    // 顺序要紧：`-failed-long` 也以 `-long` 结尾，先判复合后缀。
+    if (scene.endsWith('-failed-long')) return seeded(variant: 'errorLong');
     if (scene.endsWith('-long')) return seeded(variant: 'long');
     if (scene.endsWith('-many')) return seeded(variant: 'many');
     if (scene.endsWith('-failed')) return seeded(variant: 'error');
@@ -551,6 +603,12 @@ void main() {
       case 'messages-failed':
         // 会话列表的失败提示是行内红色预览，不用点进去。
         break;
+      case 'messages-failed-long':
+        // 超长别名 + 超长失败正文，验前缀与省略号谁先让步。
+        break;
+      case 'chat-failed-long':
+        await tapTextLike(tester, '王梓涵', scene);
+        break;
       case 'chat-failed':
         await tapText(tester, 'Travis Barker', scene);
         break;
@@ -644,7 +702,44 @@ void main() {
         await tapTip(tester, '更多', scene);
         await tapText(tester, '设备详情', scene);
       case 'sheet-target-picker':
+      // 弹层状态（2.6.1）：选择器在没有设备 / 有 60 台设备时是两张脸，
+      // 空态要能说清下一步，多态要能滚到最后一行。
+      case 'sheet-target-picker-empty':
+      case 'sheet-target-picker-many':
         await tapTip(tester, '新消息', scene);
+      case 'sheet-device-long':
+        // 超长别名：设备详情里的标题 / 指纹 / IP 三行会不会把卡片撑破。
+        await tapTextLike(tester, '王梓涵', scene);
+        await tapTip(tester, '更多', scene);
+        await tapText(tester, '设备详情', scene);
+      case 'sheet-nic-8':
+        await tapTip(tester, '设置', scene);
+        // 真机多网卡（有线 + Wi-Fi + 三个虚拟网卡 + 两个 VPN）时的滚动。
+        state.interfaces = <NetworkInterfaceInfo>[
+          const NetworkInterfaceInfo(
+              name: '以太网', address: '192.168.1.20', isVirtual: false,
+              isDefault: true),
+          const NetworkInterfaceInfo(
+              name: 'Wi-Fi', address: '192.168.1.88', isVirtual: false),
+          const NetworkInterfaceInfo(
+              name: 'vEthernet (WSL)', address: '172.20.0.1', isVirtual: true),
+          const NetworkInterfaceInfo(
+              name: 'vEthernet (Default Switch)', address: '172.24.112.1',
+              isVirtual: true),
+          const NetworkInterfaceInfo(
+              name: 'VMware Network Adapter VMnet8', address: '192.168.153.1',
+              isVirtual: true),
+          const NetworkInterfaceInfo(
+              name: 'Tailscale', address: '100.101.102.103', isVirtual: true),
+          const NetworkInterfaceInfo(
+              name: 'ZeroTier One [8056c2e21c000001]', address: '10.147.20.31',
+              isVirtual: true),
+          const NetworkInterfaceInfo(
+              name: '蓝牙网络连接', address: '169.254.31.7', isVirtual: true),
+        ];
+        state.notifyListeners();
+        await tester.pumpAndSettle();
+        await tapRow(tester, '网络接口', scene);
       case 'sheet-manual-connect':
         await tapTip(tester, '新消息', scene);
         await tapText(tester, '手动输入 IP 连接', scene);
@@ -770,7 +865,8 @@ void main() {
         tester.view.physicalSize = size;
         try {
           for (final String scene in overlaysDeep) {
-            await shot(tester, scene, widthName, theme, seeded(),
+            // 弹层也按场景后缀造数：`-empty` / `-many` / `-long` 各给一份数据。
+            await shot(tester, scene, widthName, theme, stateFor(scene),
                 (AppState state) => actOverlayDeep(tester, scene, state));
           }
         } finally {
@@ -921,8 +1017,8 @@ void main() {
 // ---------------------------------------------------------------- census
 
 final Map<String, dynamic> _report = <String, dynamic>{
-  'version': '2.6.0',
-  'commit': '99b746a',
+  'version': '2.6.1',
+  'commit': 'HEAD-2.6.1',
   'standard': 'DPP-1.0 1.38.1',
   'runs': <Map<String, Object?>>[],
 };
@@ -962,6 +1058,13 @@ void census(
   int interactive = 0;
   int covered = 0;
   int trunc = 0;
+  // 2.6.1 口径：背景盒不算元素，但要把剔除掉的个数记下来（不然「元素
+  // 从 5322 掉到 3000」看着像是少采了一半）；独立图标/图片单独记一桶。
+  int decor = 0;
+  int icons = 0;
+  final List<String> orphans = <String>[];
+  final List<String> iconList = <String>[];
+  final Set<String> orphanSeen = <String>{};
   final List<String> smallTap = <String>[];
   final List<String> smallFont = <String>[];
   final List<String> labelFont = <String>[];
@@ -994,9 +1097,41 @@ void census(
                 ro.text.style?.fontFamily == 'MaterialIcons');
         final bool isText = ro is RenderParagraph && !isGlyph;
         final bool isHit = hitHere && !inHit;
-        final bool isPainted =
-            w is DecoratedBox || w is Image || w is CustomPaint || isGlyph;
-        if (isText || isHit || isPainted) elements++;
+        // 元素分母的口径（2.6.1）：覆盖率回答的是「这段界面里，有没有哪个
+        // 视觉单元是读屏和肉眼都抓不到的」。能当单元的只有三类——文字、
+        // 可点件、独立图形（图片 / 自绘插画）。两样东西被剔出去：
+        //  · 背景盒（`DecoratedBox`）：每张卡片、每条分隔面都是一个盒子，
+        //    旧口径把 5150 个盒子算成元素，覆盖率被稀释到六成多，而真正要
+        //    问的那件事被淹掉了；
+        //  · 图标字形（`Icon` 渲染出的字形）：图标不是独立单元，它是所在
+        //    按钮/行的图形标签，由 J5 居中、J6 标签、J13 图形标签分别管；
+        //    把它算进分母，等于让每个图标都被问一遍「你自己有没有标签」。
+        if (w is DecoratedBox) decor++;
+        // 输入框边框、滚动条也是 CustomPaint，但它们是控件的壳体不是内容。
+        final bool chromePaint = w is CustomPaint &&
+            (pathOf(e).contains('_Decorator') ||
+                pathOf(e).contains('_BorderContainer') ||
+                pathOf(e).contains('Scrollbar'));
+        if (chromePaint) decor++;
+        if (isGlyph) {
+          icons++;
+          // 不判红，但要能点名：没有语义标签、也不在任何可点件里的图标，
+          // 读屏会直接跳过。清单留给后续补 semanticLabel。
+          if (!inHit) {
+            final String sem = _semanticLabel(e);
+            if (sem.isEmpty &&
+                orphanSeen.add('$scene|icon|${rect.width.toStringAsFixed(0)}×'
+                    '${rect.height.toStringAsFixed(0)}')) {
+              iconList.add('${rect.width.toStringAsFixed(0)}×'
+                  '${rect.height.toStringAsFixed(0)} ← ${pathOf(e)}');
+            }
+          }
+        }
+        final bool isGraphic = w is Image ||
+            (w is CustomPaint && !chromePaint && rect.width >= 24 &&
+                rect.height >= 24);
+        final bool orphan = isGraphic && !inHit && !_hasTextOrHit(e);
+        if (isText || isHit || orphan) elements++;
 
         if (isText) {
           texts++;
@@ -1029,8 +1164,25 @@ void census(
           }
         }
 
-        if (isHit && !inSelectionChrome(e)) {
-          interactive++;
+        // 独立图形（图片 / 自绘插画）：既不在可点件里，也没有文字伴随。
+        // 它能不能被读屏读出来，取决于有没有语义标签——有标签算已覆盖，
+        // 没标签进清单，并且因为它是「内容图形」，J13 直接判红。
+        if (orphan) {
+          final String sem = _semanticLabel(e);
+          if (sem.isNotEmpty) covered++;
+          final String key = '$type ${rect.width.toStringAsFixed(0)}×'
+              '${rect.height.toStringAsFixed(0)}';
+          // 同一张页面里十个头像位长得一模一样，清单里只留一条，否则
+          // 一条真缺陷会被几十条同形项埋掉。
+          if (orphanSeen.add('$scene|$key')) {
+            orphans.add('$key${sem.isEmpty ? '' : ' sem=$sem'} ← ${pathOf(e)}');
+          }
+          if (sem.isEmpty) {
+            _issue('J13-unlabeledGraphic', scene, '$key ${pathOf(e)}');
+          }
+        }
+
+        if (isHit && !inSelectionChrome(e)) {          interactive++;
           covered++;
           final double shortSide =
               rect.width < rect.height ? rect.width : rect.height;
@@ -1147,7 +1299,7 @@ void census(
   // 「发送失败，点这里重试」，文件页的「再次发送」在记录动作里（场景已经
   // 点开这一层）。会话列表的失败态只给红色预览与说明，下一步是点进会话，
   // 不按「缺下一步」记——口径写进台账，免得下次把这一页也判红。
-  if (scene.endsWith('-failed')) {
+  if (scene.endsWith('-failed') || scene.contains('-failed-')) {
     const List<String> nextWords = <String>['重试', '重新发送', '再次发送', '重新扫描'];
     const List<String> rawWords = <String>[
       'Exception',
@@ -1166,7 +1318,8 @@ void census(
         if (rawWords.any(t.contains)) t,
     ];
     final String tips = _tooltips();
-    final bool inPlace = scene == 'chat-failed' || scene == 'history-failed';
+    final bool inPlace =
+        scene.startsWith('chat-failed') || scene.startsWith('history-failed');
     if (inPlace &&
         nextHits.isEmpty &&
         !nextWords.any((String w) => tips.contains(w))) {
@@ -1215,7 +1368,14 @@ void census(
       '|interactive=$interactive|covered=$covered|tapSmall=${smallTap.length}'
       '|fontSmall=${smallFont.length}|trunc=$trunc|clipHard=${clipHard.length}'
       '|unlabeled=${unlabeled.length}'
-      '|centerOff=${centerOff.length}|gapZero=${gapZero.length}');
+      '|centerOff=${centerOff.length}|gapZero=${gapZero.length}'
+      '|decor=$decor|icons=$icons|orphan=${orphans.length}');
+  for (final String o in orphans) {
+    debugPrint('ORPHAN|$at|$o');
+  }
+  for (final String o in iconList) {
+    debugPrint('ICON|$at|$o');
+  }
   // 这一场景到底有没有弹层：对话框 / 菜单 / 弹层的条数。没有这一行，一个
   // 「触发点了但弹层没开」的场景会照常输出一份主界面的读数，看着全绿。
   // 泛型控件的 runtimeType 带尖括号（`PopupMenuItem<String>`），只比基名会
@@ -1245,9 +1405,87 @@ void census(
     'unlabeled': unlabeled.length,
     'centerOff': centerOff.length,
     'gapZero': gapZero.length,
+    'decor': decor,
+    'icons': icons,
+    'orphan': orphans.length,
   });
   flush();
 }
+
+/// 子树里有没有文字或可点件：有的话，这颗图标/图片只是它们的装饰或图标位，
+/// 不该另算一个独立视觉元素。
+bool _hasTextOrHit(Element e) {
+  bool found = false;
+  void scan(Element x) {
+    if (found) return;
+    final Widget w = x.widget;
+    if (w.runtimeType.toString() == 'RenderParagraph') return;
+    if (w is RichText) {
+      final InlineSpan s = w.text;
+      final String fam = s.style?.fontFamily ?? '';
+      if (fam != 'WispIcons' && fam != 'MaterialIcons') found = true;
+      return;
+    }
+    if (isInteractiveType(w.runtimeType.toString())) {
+      found = true;
+      return;
+    }
+    x.visitChildElements(scan);
+  }
+
+  e.visitChildElements(scan);
+  return found;
+}
+
+/// 这颗独立图形的语义标签：自己或祖先上挂的 `Semantics.label`，或 tooltip。
+/// 读屏念得出来才算「已覆盖」，否则进 ORPHAN 清单。
+String _semanticLabel(Element e) {
+  String out = '';
+  void scan(Element x) {
+    if (out.isNotEmpty) return;
+    final Widget w = x.widget;
+    if (w is Semantics) {
+      final String? l = w.properties.label;
+      if (l != null && l.trim().isNotEmpty) {
+        out = l.trim();
+        return;
+      }
+    }
+    if (w is Tooltip &&
+        w.message != null &&
+        w.message!.trim().isNotEmpty) {
+      out = w.message!.trim();
+      return;
+    }
+    x.visitChildElements(scan);
+  }
+
+  scan(e);
+  if (out.isNotEmpty) return out;
+  e.visitAncestorElements((Element a) {
+    final Widget w = a.widget;
+    if (w is Semantics) {
+      final String? l = w.properties.label;
+      if (l != null && l.trim().isNotEmpty) {
+        out = l.trim();
+        return false;
+      }
+    }
+    if (w is Tooltip &&
+        w.message != null &&
+        w.message!.trim().isNotEmpty) {
+      out = w.message!.trim();
+      return false;
+    }
+    return true;
+  });
+  return out;
+}
+
+bool isInteractiveType(String type) =>
+    _interactive.contains(type) ||
+    type.startsWith('PopupMenuButton') ||
+    type.startsWith('PopupMenuItem');
 
 String _clip(String s) {
   final String one = s.replaceAll('\n', ' ').trim();
