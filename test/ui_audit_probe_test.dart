@@ -51,6 +51,25 @@ void main() {
     'contacts',
     'history',
     'settings',
+    // 状态维度（2.5.32）：联系人 / 文件 / 设置此前只有默认态，DPP 要求每页
+    // ≥3 态。三类缺口的失败模式不同，所以分开采而不是挑一个「代表」：
+    // 空态看的是「空说明能不能说清下一步」，超长看的是「省略号与折行有没有
+    // 分工」，超量看的是「列表滚动、计数与索引条在 60 条下还成不成立」。
+    'contacts-empty',
+    'contacts-long',
+    'contacts-many',
+    'history-empty',
+    'history-long',
+    'history-many',
+    'settings-long',
+    // 会话与聊天的超量/超长：会话已有默认/搜索/空三态，聊天只有默认与搜索，
+    // 这两页缺的正好是「60 条会话」「60 条消息」「超长别名 + 无空格长单词」。
+    'messages-many',
+    'chat-long',
+    'chat-many',
+    // 设置页的第三态只能靠滚动拿到：默认首屏看不到「关于 / 协议 / 指纹」，
+    // 而那一段正是最容易在窄窗被底边裁掉的地方。
+    'settings-scrolled',
   ];
   const List<String> overlays = <String>[
     'send-sheet',
@@ -124,7 +143,7 @@ void main() {
         ),
       );
 
-  AppState seeded({bool empty = false}) {
+  AppState seeded({bool empty = false, String variant = 'default'}) {
     final AppState state = AppState()
       ..settings = const WispSettings(
         alias: 'Tyler 的 MacBook',
@@ -190,7 +209,136 @@ void main() {
     for (final String word in <String>['backpack', 'invoice']) {
       state.rememberSearch(word);
     }
+    if (variant == 'long') {
+      // 超长态取「真实世界里最坏的那条」：中文长别名 + 全角括号、无空格的长
+      // 英文文件名、超长中文消息。中文靠折行、英文无空格只能靠省略号，两种
+      // 处理分工不同，所以一种都不能省。
+      const String longAlias =
+          '王梓涵的工作站（设计部-三楼东侧-固定资产 WX-2026-0431，备用机）';
+      const String longFile =
+          'IMG_20261219_143012_edited_final_version_backup_with_very_long_unbroken_token.png';
+      final WispDevice dev = WispDevice(
+        alias: longAlias,
+        ip: '192.168.100.201',
+        fingerprint: 'f' * 32,
+        kind: DeviceKind.desktop,
+      );
+      state.acceptDeviceForTest(dev);
+      state.contacts.add(Contact(
+        id: dev.key,
+        alias: longAlias,
+        kind: dev.kind,
+        state: ContactState.kept,
+      ));
+      state.seedConversationForTest(Conversation(
+        peerKey: dev.key,
+        peerAlias: longAlias,
+        peerIp: dev.ip,
+        messages: <ChatMessage>[
+          ChatMessage(
+            id: 'm-long',
+            direction: MessageDirection.incoming,
+            text: '$longFile 已经放到共享盘了，路径是 D:\\设计部\\2026\\12 月\\交付\\最终版\\，'
+                '另外还有一份同名但带 _v2 后缀的，别拿错。',
+            time: DateTime(2026, 12, 19, 9, 30),
+          ),
+        ],
+      ));
+      state.history
+        ..add(TransferRecord(
+          id: 'r-long',
+          peerAlias: longAlias,
+          direction: TransferDirection.outgoing,
+          fileNames: <String>[longFile],
+          bytes: 148 * 1024 * 1024,
+          time: DateTime(2026, 12, 19, 9, 12),
+          success: true,
+        ))
+        ..add(TransferRecord(
+          id: 'r-long-2',
+          peerAlias: longAlias,
+          direction: TransferDirection.incoming,
+          fileNames: <String>[
+            '2026 年度设计部第三季度复盘会议录屏（含字幕）.mp4',
+            '2026 年度设计部第三季度复盘会议录屏（含字幕）.srt',
+          ],
+          bytes: 3 * 1024 * 1024 * 1024,
+          time: DateTime(2026, 12, 18, 20, 5),
+          success: true,
+        ));
+      state.settings = const WispSettings(
+        alias: 'Tyler 的 MacBook Pro（16 英寸，M4 Max，2026 年公司配发，序列号 C02XK1ZXJGH5）',
+        fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
+        deviceKind: DeviceKind.desktop,
+      );
+    }
+    if (variant == 'many') {
+      // 超量态：60 条，超过一屏的几倍，用来验滚动、计数与 A–Z 索引条是否
+      // 还成立（索引条 26 个字母 × 触屏 32 已超窄手机高度，属已登记豁免）。
+      for (int i = 0; i < 60; i++) {
+        final String alias =
+            '${String.fromCharCode(65 + i % 26)} 号设备-${(i + 1).toString().padLeft(2, '0')}';
+        final WispDevice device = WispDevice(
+          alias: alias,
+          ip: '192.168.20.${i + 1}',
+          fingerprint: 'm$i'.padRight(32, '0'),
+          kind: DeviceKind.desktop,
+        );
+        state.acceptDeviceForTest(device);
+        state.contacts.add(Contact(
+          id: device.key,
+          alias: alias,
+          kind: device.kind,
+          state: ContactState.kept,
+        ));
+        state.seedConversationForTest(Conversation(
+          peerKey: device.key,
+          peerAlias: alias,
+          peerIp: device.ip,
+          messages: <ChatMessage>[
+            // 第一条会话造 60 条消息：聊天页的「超量」是消息条数，不是会话条数。
+            if (i == 0)
+              for (int k = 0; k < 60; k++)
+                ChatMessage(
+                  id: 'mm-0-$k',
+                  direction: k.isEven
+                      ? MessageDirection.incoming
+                      : MessageDirection.outgoing,
+                  text: '第 ${k + 1} 条消息，用来把聊天区撑到需要滚动',
+                  time: DateTime(2026, 12, 19, 8, k % 60),
+                )
+            else
+              ChatMessage(
+                id: 'mm-$i',
+                direction: MessageDirection.incoming,
+                text: '第 ${i + 1} 条消息',
+                time: DateTime(2026, 12, 19, 8, i % 60),
+              ),
+          ],
+        ));
+        state.history.add(TransferRecord(
+          id: 'rm-$i',
+          peerAlias: alias,
+          direction: i.isEven
+              ? TransferDirection.outgoing
+              : TransferDirection.incoming,
+          fileNames: <String>['archive-${i + 1}.zip'],
+          bytes: 1024 * (i + 1),
+          time: DateTime(2026, 12, 19, 8, i % 60),
+          success: i % 7 != 0,
+        ));
+      }
+    }
     return state;
+  }
+
+  /// 场景名后缀决定造数：`-empty` 空态、`-long` 超长、`-many` 超量。
+  /// 用后缀而不是逐个 if，是为了新增状态场景时不必再动这里。
+  AppState stateFor(String scene) {
+    if (scene.endsWith('-empty')) return seeded(empty: true);
+    if (scene.endsWith('-long')) return seeded(variant: 'long');
+    if (scene.endsWith('-many')) return seeded(variant: 'many');
+    return seeded();
   }
 
   Future<void> shot(
@@ -255,6 +403,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// 按前缀找文本并点：长别名在列表行里被省略号截断，`find.text` 只认完整
+  /// 字符串，硬按全名找会静默落空（此前踩过「菜单没开」的同型坑）。
+  Future<void> tapTextLike(
+      WidgetTester tester, String part, String scene) async {
+    final Finder f = find.textContaining(part);
+    if (f.evaluate().isEmpty) {
+      _issue('probe-miss', scene, 'textContaining "$part" 缺失');
+      return;
+    }
+    await tester.tap(f.first);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> actPage(WidgetTester tester, String scene, AppState state) async {
     switch (scene) {
       case 'messages':
@@ -280,6 +441,35 @@ void main() {
         break;
       case 'settings':
         await tapTip(tester, '设置', scene);
+        break;
+      // 状态维度三族：进页方式与默认态一致，差别全在 seeded 的造数上。
+      case 'contacts-empty':
+      case 'contacts-long':
+      case 'contacts-many':
+        await tapTip(tester, '联系人', scene);
+        break;
+      case 'history-empty':
+      case 'history-long':
+      case 'history-many':
+        await tapTip(tester, '文件', scene);
+        break;
+      case 'settings-long':
+        await tapTip(tester, '设置', scene);
+        break;
+      case 'messages-many':
+        break;
+      case 'chat-many':
+        await tapText(tester, 'A 号设备-01', scene);
+        break;
+      case 'chat-long':
+        // 长别名会被列表行省略号截断，按完整文本找会落空，所以按前缀找。
+        await tapTextLike(tester, '王梓涵', scene);
+        break;
+      case 'settings-scrolled':
+        await tapTip(tester, '设置', scene);
+        await tester.drag(
+            find.byType(CustomScrollView).first, const Offset(0, -2400));
+        await tester.pumpAndSettle();
         break;
     }
   }
@@ -438,7 +628,7 @@ void main() {
         try {
           for (final String scene in pages) {
             await shot(tester, scene, widthName, theme,
-                seeded(empty: scene == 'messages-empty'),
+                stateFor(scene),
                 (AppState state) => actPage(tester, scene, state));
           }
         } finally {
@@ -528,7 +718,7 @@ void main() {
       try {
         for (final String scene in pages) {
           await shot(tester, scene, '420p', theme,
-              seeded(empty: scene == 'messages-empty'),
+              stateFor(scene),
               (AppState state) => actPage(tester, scene, state));
         }
       } finally {
@@ -641,7 +831,7 @@ void main() {
 // ---------------------------------------------------------------- census
 
 final Map<String, dynamic> _report = <String, dynamic>{
-  'version': '2.5.31',
+  'version': '2.5.32',
   'commit': 'd3f7753',
   'standard': 'DPP-1.0 1.38.1',
   'runs': <Map<String, Object?>>[],
@@ -689,6 +879,11 @@ void census(
   final List<String> exemptTap = <String>[];
   final List<String> centerOff = <String>[];
   final List<String> gapZero = <String>[];
+  // J9：溢出但没有省略号。`didExceedMaxLines` 只说明「被裁了」，裁得体不体面
+  // 要看 overflow：clip 是硬切（字被切一半、用户看不出还有内容），ellipsis 才
+  // 是可读的省略。超长态如果没有这条判据，「截断只统计不判红」会把这一整类
+  // 缺陷报成一条无害的数字。
+  final List<String> clipHard = <String>[];
 
   void walk(Element e, bool inHit) {
     final Widget w = e.widget;
@@ -726,7 +921,18 @@ void census(
               labelFont.add('${_clip(t)}@${fs.toStringAsFixed(1)}');
             }
           }
-          if (p.didExceedMaxLines) trunc++;
+          if (p.didExceedMaxLines) {
+            trunc++;
+            // 截断只统计不判红（J3），但「哪一条被截、用什么方式截」必须留证：
+            // 超长态下省略号和硬切看起来都是「少几个字」，不留证就只能靠猜。
+            debugPrint('TRUNC|$scene|$width|$theme|${p.overflow.name}|'
+                '${p.size.width.toStringAsFixed(0)}x'
+                '${p.size.height.toStringAsFixed(0)}|${_clip(t)}');
+          }
+          if (p.didExceedMaxLines && p.overflow == TextOverflow.clip) {
+            clipHard.add('${_clip(t)}@${p.size.width.toStringAsFixed(0)}×'
+                '${p.size.height.toStringAsFixed(0)} ${pathOf(e)}');
+          }
         }
 
         if (isHit && !inSelectionChrome(e)) {
@@ -838,6 +1044,9 @@ void census(
   for (final String s in gapZero) {
     _issue('J4-gapZero', at, s);
   }
+  for (final String s in clipHard) {
+    _issue('J9-clipHard', at, s);
+  }
   final int chatPages = find
       .byWidgetPredicate((Widget w) => w.runtimeType.toString() == 'ChatPage')
       .evaluate()
@@ -852,7 +1061,8 @@ void census(
       '|${_tooltips()}');
   debugPrint('CENSUS|$scene|$width|$theme|elements=$elements|texts=$texts'
       '|interactive=$interactive|covered=$covered|tapSmall=${smallTap.length}'
-      '|fontSmall=${smallFont.length}|trunc=$trunc|unlabeled=${unlabeled.length}'
+      '|fontSmall=${smallFont.length}|trunc=$trunc|clipHard=${clipHard.length}'
+      '|unlabeled=${unlabeled.length}'
       '|centerOff=${centerOff.length}|gapZero=${gapZero.length}');
   // 这一场景到底有没有弹层：对话框 / 菜单 / 弹层的条数。没有这一行，一个
   // 「触发点了但弹层没开」的场景会照常输出一份主界面的读数，看着全绿。
@@ -879,6 +1089,7 @@ void census(
     'tapSmall': smallTap.length,
     'fontSmall': smallFont.length,
     'trunc': trunc,
+    'clipHard': clipHard.length,
     'unlabeled': unlabeled.length,
     'centerOff': centerOff.length,
     'gapZero': gapZero.length,

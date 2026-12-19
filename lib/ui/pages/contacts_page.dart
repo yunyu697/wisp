@@ -690,31 +690,46 @@ class _ContactsPageState extends State<ContactsPage> {
     return SizedBox(
       key: const ValueKey<String>('index-bar'),
       width: slot,
-      child: Column(
-        // 顶部对齐：只有几个字母时居中会飘在列表中间，看着像漏画的装饰。
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: <Widget>[
-          const SizedBox(height: 2),
-          for (final String letter in letters)
-            InkWell(
-              onTap: () => _jumpTo(letter),
-              child: SizedBox(
-                height: AntMetrics.indexBarRow,
-                width: slot,
-                child: Center(
-                  child: Text(
-                    letter,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      height: 16 / 10.5,
-                      fontWeight: FontWeight.w400,
-                      color: WispColors.tertiaryText(context),
+      // 26 个字母按固定 24 高排就是 624，比 900×600 窗口给索引条的可用高度
+      // 还高 140px——联系人一多（26 个字母全出现）最后几个字母会被直接顶出
+      // 可视区，Flutter 报 RenderFlex overflowed。2.5.32 超量态补采抓到。
+      //
+      // 索引条本来就按「一条连续的字母带」处理（见下方豁免口径），所以正解
+      // 是让它按可用高度等分压缩，而不是砍字母或加滚动：字母少了（只有
+      // 3 个联系人）时每格仍是 24，不会飘；字母满了就整体压到能放下。
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints c) {
+          final double per = (!c.hasBoundedHeight || c.maxHeight.isInfinite)
+              ? AntMetrics.indexBarRow
+              : ((c.maxHeight - 2) / letters.length)
+                  .clamp(8.0, AntMetrics.indexBarRow);
+          return Column(
+            // 顶部对齐：只有几个字母时居中会飘在列表中间，看着像漏画的装饰。
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: <Widget>[
+              const SizedBox(height: 2),
+              for (final String letter in letters)
+                InkWell(
+                  onTap: () => _jumpTo(letter),
+                  child: SizedBox(
+                    height: per,
+                    width: slot,
+                    child: Center(
+                      child: Text(
+                        letter,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          height: 16 / 10.5,
+                          fontWeight: FontWeight.w400,
+                          color: WispColors.tertiaryText(context),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

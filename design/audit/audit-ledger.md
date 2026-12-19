@@ -232,3 +232,61 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-19 | Wisp 2.5.31 弹层覆盖补采 | 新增 WA-31、WA-32 并置 fixed；覆盖 11/27 → 24/27；探针新增 19 个场景、6 个测试组与 `LAYER|` 行；未覆盖 3 项 / 部分覆盖 1 项写进报告 §6 |
+## 状态维度补齐（2.5.32，2026-12-19）
+
+上一轮把弹层补到 24/27，但覆盖率表里「状态（每页 ≥3 态）」一直写着不达标（会话 3、聊天 2、联系人 1、文件 1、设置 1）。这一轮按空态 / 超长文本 / 超量三种造数把五页都补到 ≥3 态，补采当场抓到一条只在 900×600 出现的溢出。
+
+| ID | 首次发现 | 页面/路由 | 类型 | 等级 | 状态 | 摘要 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WA-33 | 2026-12-19 | 联系人 / A–Z 索引条 | 布局 | P2 | fixed（2.5.32） | 26 个字母全出现时索引条按固定 24/格 排到 **624** 高，900×600 下可用约 **484**，底部溢出 **140px**：Y–Z 与下面一截索引点被顶出可视区，点不到也看不见。1024×768（可用 660+）与 1440×900 不溢出、420p 不出索引条，所以只在最小桌面窗口出现 | `contacts_page.dart` `_indexBar`；探针 `J7-framework|contacts-many@900` 明暗各 1 条（`RenderFlex overflowed by 140 pixels on the bottom`） |
+
+- 修法：`SizedBox` 里套 `LayoutBuilder`，每格高改成 `((maxHeight - 2) / letters.length).clamp(8.0, AntMetrics.indexBarRow)`，无界高度时退回 `indexBarRow`。字母少（≤20）时仍是 24 高、外观零变化；字母铺满 A–Z 时整体压缩到可用高度内，下限 8 保证还点得中。**未改字号、颜色、宽度**。
+- 回归用例：新增 `test/contacts_index_fit_test.dart`（900×600 / 26 字母 / 浅色），断言无异常、索引条矩形 `bottom <= 600`、每格 ≥8。做变异自检：把 `per` 改回常量 `AntMetrics.indexBarRow` → 用例在 `rect.bottom` 断言处必红（exit 1），恢复后通过。
+- 为什么以前照不到：这条索引条的可点区比 J2 的下限还小（每格 24×24 但整条被压出可视区），J2 只判「单个可点件够不够大」，J4 只统计间距，没有任何判据管「整条带子放不放得下」——直到 J7 在 900 档撞上 RenderFlex。
+
+### 状态维度覆盖（本轮实测）
+
+| 页面 | 覆盖的状态 | 态数 |
+| --- | --- | --- |
+| 会话 | `messages` / `messages-search` / `messages-empty` / `messages-many` | 4 |
+| 聊天 | `chat` / `chat-search` / `chat-long` / `chat-many` | 4 |
+| 联系人 | `contacts` / `contacts-empty` / `contacts-long` / `contacts-many` | 4 |
+| 文件 | `history` / `history-empty` / `history-long` / `history-many` | 4 |
+| 设置 | `settings` / `settings-long` / `settings-scrolled` | 3 |
+
+- 造数：`seeded()` 加 `variant`（`default` / `long` / `many`），`stateFor(scene)` 按场景名后缀选。超长态用 66 字设备别名、无空格长文件名（`IMG_20261219_143012_edited_final_version_backup_with_very_long_unbroken_token.png`）、长中文路径消息、多附件记录；超量态铺 60 条设备 / 60 个联系人 / 60 条会话 / 60 条记录，别名循环铺满 A–Z。
+- 探针场景 8 → **19 组**，每组仍走 1440/1024/900 × 明暗 + 420p × 明暗。
+
+### 新增判据 J9（硬切）与 TRUNC 取证行
+
+- **J9-clipHard**：`RenderParagraph.didExceedMaxLines && overflow == TextOverflow.clip` → 红。省略号截断是设计选择，硬切是丢字，两者必须分开。
+- **`TRUNC|scene|width|theme|overflow|wxh|text`**：逐条记「哪条被截、多宽、用什么方式截」，超长态不再靠肉眼判断。
+- 本轮读数：`TRUNC` **270 条，全部 `ellipsis`**；`clipHard` 在全部场景 **恒 0**。
+
+### 固定宽度两处：登记为设计选择（不改布局）
+
+| 位置 | 实测 | 完整值去处 | 判定 |
+| --- | --- | --- | --- |
+| 设置页「设备名称」值列 | `BoxConstraints(maxWidth: 190)` → 190×20，66 字别名显示为省略号 | 「设备名称」编辑对话框可读全文 | 设计选择 |
+| 聊天页头部标题 | 1440 下 `Flexible` 后可用 156×16 | 联系人资料浮层可读全名 | 设计选择 |
+
+两处都是摘要位、截断方式都是省略号（`TRUNC` 可查），完整值在二级表面都能读到，因此不按缺陷记；若以后把完整值入口拿掉，这两行要重新判。
+
+### 复验记录（2.5.32 状态轮）
+
+- 探针 **19 组全过（1 分 53 秒）**；`J1/J2/J3/J5/J6/J7/J8/J9` 零条；`J4-gapZero` **990 条**（新增索引条 26 字母与超量行接合，仍按既有口径只统计）；对比度 **44/44**；`probe-miss / scene-failed` 零条。
+- **WA-33 fixed**：`contacts-many@900` 明暗两档的 `J7-framework` 从各 1 条归零。
+- 全量：`flutter analyze` No issues found；`flutter test` **545 过 / 0 败（`All tests passed`，3 分 08 秒）**（544 + 新增 `contacts_index_fit` 1 组；探针新增场景并入原有 19 组，不另加组）。
+- goldens：`15-release-notes` 重录（见下条更正），其余 7 张零位移。
+
+### 更正：2.5.31 的「544 过 / 0 败」不成立
+
+- 事实：v2.5.31（`ab6e659`）里 `test/goldens/15-release-notes.png` 仍停在 **2.5.30** 的画面（图内写「共 86 个版本，当前 v2.5.30」）。把 2.5.32 的改动 `git stash` 掉、单跑 `test/release_notes_test.dart`，该用例照样红：`Pixel test failed, 14.39%, 135408px diff`。
+- 原因：2.5.31 改了 `lib/core/release_notes.dart` 的文案与版本，但没重录这张基准；当时那份「0 败」的口径与实际提交不符。
+- 处理：2.5.32 一并重录（840×1120 尺寸不变、仅文案像素变化，重录前先看图确认差异只来自文案），并把「改 release_notes 必须同时重录 `15-release-notes`」写进本节；跨项目坑见 DT-1030。
+
+### 变更记录（2.5.32 状态轮）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-19 | Wisp 2.5.32 状态维度补齐 | 新增 WA-33 并置 fixed；状态维度五页达标（4/4/4/4/3）；探针新增 11 个状态场景、J9-clipHard 判据与 `TRUNC|` 行；更正 2.5.31 的 0 败口径 |

@@ -1,11 +1,11 @@
 {
-  "version": "2.5.31",
-  "notes": "补弹层覆盖：界面单元从 11/27 提到 24/27，设备详情与网络接口两个弹层在 900×600 不再切掉最后一项。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.31/wisp-windows-x64-2.5.31-setup.exe",
+  "version": "2.5.32",
+  "notes": "补状态维度：五页每页空态/超长/超量各采一遍，修掉联系人 A–Z 索引条 26 字母在 900×600 顶出可视区（WA-33），截断新增硬切判据。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.5.32/wisp-windows-x64-2.5.32-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.31/wisp-windows-x64-2.5.31-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.31/wisp-macos-2.5.31.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.31/wisp-linux-x64-2.5.31.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.31/wisp-android-2.5.31.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.5.32/wisp-windows-x64-2.5.32-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.5.32/wisp-macos-2.5.32.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.5.32/wisp-linux-x64-2.5.32.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.5.32/wisp-android-2.5.32.apk"
   }
 }
