@@ -1017,8 +1017,8 @@ void main() {
 // ---------------------------------------------------------------- census
 
 final Map<String, dynamic> _report = <String, dynamic>{
-  'version': '2.6.1',
-  'commit': 'HEAD-2.6.1',
+  'version': '2.6.2',
+  'commit': 'HEAD-2.6.2',
   'standard': 'DPP-1.0 1.38.1',
   'runs': <Map<String, Object?>>[],
 };
@@ -1070,6 +1070,7 @@ void census(
   final List<String> labelFont = <String>[];
   final List<String> unlabeled = <String>[];
   final List<String> exemptTap = <String>[];
+  final List<String> exemptIcon = <String>[];
   final List<String> centerOff = <String>[];
   final List<String> gapZero = <String>[];
   // J9：溢出但没有省略号。`didExceedMaxLines` 只说明「被裁了」，裁得体不体面
@@ -1115,15 +1116,24 @@ void census(
         if (chromePaint) decor++;
         if (isGlyph) {
           icons++;
-          // 不判红，但要能点名：没有语义标签、也不在任何可点件里的图标，
-          // 读屏会直接跳过。清单留给后续补 semanticLabel。
+          // 不判红，但要分得清「有意无标签」和「漏了标签」：
+          //  · 在带文字的容器里（按钮、行、卡片头、空态）——图标只是那句话
+          //    的图形注脚，补标签反而会让读屏念两遍；
+          //  · 空态插画、输入框里的装饰——旁边就有标题或 placeholder。
+          // 这两种登记豁免族，剩下的才进 ICON 清单。
           if (!inHit) {
             final String sem = _semanticLabel(e);
-            if (sem.isEmpty &&
-                orphanSeen.add('$scene|icon|${rect.width.toStringAsFixed(0)}×'
-                    '${rect.height.toStringAsFixed(0)}')) {
-              iconList.add('${rect.width.toStringAsFixed(0)}×'
-                  '${rect.height.toStringAsFixed(0)} ← ${pathOf(e)}');
+            if (sem.isEmpty) {
+              final String why = _decoReason(e, pathOf(e));
+              final String key = '${rect.width.toStringAsFixed(0)}×'
+                  '${rect.height.toStringAsFixed(0)}';
+              if (why.isNotEmpty) {
+                if (orphanSeen.add('$scene|deco|$key')) {
+                  exemptIcon.add('$key $why');
+                }
+              } else if (orphanSeen.add('$scene|icon|$key')) {
+                iconList.add('$key ← ${pathOf(e)}');
+              }
             }
           }
         }
@@ -1131,7 +1141,10 @@ void census(
             (w is CustomPaint && !chromePaint && rect.width >= 24 &&
                 rect.height >= 24);
         final bool orphan = isGraphic && !inHit && !_hasTextOrHit(e);
-        if (isText || isHit || orphan) elements++;
+        // 分母与分子必须同一口径（2.6.1 修订）：选区手柄这类框架自绘的可点件
+        // 两边都不算，否则分母比分子多 4 个，覆盖率永远差一点点却查不出是谁。
+        final bool chromeHit = isHit && inSelectionChrome(e);
+        if (isText || (isHit && !chromeHit) || orphan) elements++;
 
         if (isText) {
           texts++;
@@ -1269,11 +1282,19 @@ void census(
   walk(root, false);
 
   final String at = '$scene@$width';
+  // J14：分母比分子多，说明有元素被算进分母却没有「可判读」的归属。
+  // 覆盖率从此不可信——先查口径，再查界面。
+  if (elements > covered) {
+    _issue('J14-coverMiss', at, 'elements=$elements covered=$covered');
+  }
   for (final String s in smallTap) {
     _issue('J2-tapSmall', at, s);
   }
   for (final String s in exemptTap) {
     debugPrint('EXEMPT|J2-tapSmall|$at|$s');
+  }
+  for (final String s in exemptIcon) {
+    debugPrint('EXEMPT|J13-decoIcon|$at|$s');
   }
   for (final String s in labelFont) {
     debugPrint('LABEL|$at|$s');
@@ -1435,6 +1456,67 @@ bool _hasTextOrHit(Element e) {
 
   e.visitChildElements(scan);
   return found;
+}
+
+/// 这颗图标为什么「可以不给自己贴标签」。返回空串表示它确实该有标签。
+///
+/// 判定只看结构，不猜语义：图标与文字同处一个容器，读屏念那句话就够了；
+/// 空态插画、输入框里的装饰图标同理。真正孤立、旁边没有字的图标才进清单。
+String _decoReason(Element e, String path) {
+  if (path.contains('EmptyState')) return '空态插画（旁边是标题与说明）';
+  if (path.contains('InputDecorator')) return '输入框装饰（有 placeholder）';
+  // 往上 16 层认「它挂在谁身上」——按钮、空态、输入框各有各的负责人。
+  // 16 层不是拍的：`IconButton` 的内建结构从字形往上数正好在第 11 层，
+  // 只找 10 层会集体认不出来。
+  final List<Element> ancestors = <Element>[];
+  e.visitAncestorElements((Element a) {
+    ancestors.add(a);
+    return ancestors.length < 16;
+  });
+  for (final Element a in ancestors) {
+    final String t = a.widget.runtimeType.toString();
+    if (t == 'EmptyState') return '空态插画（旁边是标题与说明）';
+    if (t == 'InputDecorator') return '输入框装饰（有 placeholder）';
+    if (t == 'IconButton' || t == 'TextButton' || t == 'FilledButton' ||
+        t == 'OutlinedButton' || t == 'MenuItemButton') {
+      return '按钮图标（按钮本身走 J6）';
+    }
+  }
+  // 退一步：这个图标旁边那一格是不是文字。判「同一层级」而不是「同一个小
+  // 盒子」——用盒子尺寸界定是拍脑袋（底部导航的图标与文字同列，但整列有
+  // 一整屏高），用层数界定也是拍脑袋（隔 10 层就够不到了）。
+  return _textBeside(e, 0);
+}
+
+/// 从这个元素逐层往上爬，看「同一格里的其它兄弟」有没有文字。图标和文字
+/// 同行或同列时，读屏念那句文字就够了，图标不必再自报一遍名字。
+String _textBeside(Element e, int depth) {
+  if (depth > 10) return '';
+  Element? parent;
+  e.visitAncestorElements((Element a) {
+    parent = a;
+    return false;
+  });
+  final Element? p = parent;
+  if (p == null) return '';
+  bool found = false;
+  void scan(Element x) {
+    if (found) return;
+    final Widget w = x.widget;
+    if (w is RichText) {
+      final String fam = w.text.style?.fontFamily ?? '';
+      if (fam != 'WispIcons' && fam != 'MaterialIcons') found = true;
+      return;
+    }
+    x.visitChildElements(scan);
+  }
+
+  p.visitChildElements((Element c) {
+    if (identical(c, e)) return;
+    scan(c);
+  });
+  if (found) return '行内注脚（同一格里有文字）';
+  return _textBeside(p, depth + 1);
 }
 
 /// 这颗独立图形的语义标签：自己或祖先上挂的 `Semantics.label`，或 tooltip。
