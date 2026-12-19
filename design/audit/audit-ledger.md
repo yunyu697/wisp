@@ -534,3 +534,69 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-19 | Wisp 2.6.3 真实链路轮 | 新增 WA-40（传输页进自查，真文件字节驱动五态 × 四档）并置 fixed；新增 WA-41（图形与字形同口径，注脚图形改豁免族）并置 fixed；新增 `test/transfer_link_test.dart` 3 条真 socket 用例；新增 `actTransfer` / `transferPages` / `probeTransferFiles`；版本号进位到 2.6.3 |
+
+## 2.6.4 弹层表面补全轮（2026-12-20）
+
+目标：把 §6 里剩下的 9 个界面单元补进普查，让「弹层」这一维不再有「验过行、没验过点开之后」的空档。结论：**补完了，并且在补的过程中抓到普查自己在骗自己**。
+
+### 为什么这 9 个一直没上过屏
+
+先把全仓库的弹层触发器数一遍：35 处。再与探针已采集合逐项对照，差 9 个。它们不是遗漏，而是有共同特征——都是「某一行 / 某个入口的第二次分叉」，靠页面截图看不出来：
+
+| 场景 | 入口 | 造数要点 |
+| --- | --- | --- |
+| `sheet-update-cadence` | 设置 · 自动检查更新 | 单选列表，小屏需 `SingleChildScrollView` |
+| `sheet-scan-interval` | 设置 · 周期扫描 | 关闭 / 15 / 30 / 60 秒四项 |
+| `dlg-cert-setup` | 设置 · 加密传输 | `certFingerprint == null` 分支：生成证书 |
+| `dlg-fingerprint` | 设置 · 加密传输 | 同上，证书就位后的指纹详情（31 字节长串） |
+| `dlg-trust-pick` | 设置 · 白名单 · ＋ 添加设备 | 候选需「有稳定标识且不在名单」 |
+| `dlg-pin` | 设置 · PIN 保护开关 | 行本身无 `onTap`，动作在 `Switch` 上 |
+| `dlg-attachment-preview` | 聊天 · 图片附件缩略图 | 需真存在且可解码的图片文件 |
+| `dlg-contact-delete` | 聊天 · 联系人资料 · 删除这段对话 | 900×600 下按钮在浮层滚动区外 |
+| `sheet-text-compose` | 发送弹层 · 文字 | 多行输入 + 字数上限 + 落成 `.txt` |
+
+覆盖率口径：31 = 页面 8 + 弹层 23。本轮加 9 个弹层后 **40 = 页面 8 + 弹层 32**，分子 38。
+
+### WA-42 · 弹层「点了没开」没有判据，普查照样全绿
+
+首跑 9 个新场景，全部「通过」，但 `LAYER` 行露馅：`dlg-attachment-preview` 四档全 `dialog=0`，`dlg-contact-delete` 在 900×600 也 `dialog=0`。两条都是点的位置不对：
+
+1. **资料浮层删除按钮**：900×600 下要滚动才够得着，`tester.tap` 照样把事件发到屏幕外坐标，界面毫无反应。修法：先 `ensureVisible` 再点。
+2. **图片附件**：文件名那行在缩略图外面（`_largeImage` 的 `Padding` 与 `GestureDetector` 是兄弟节点），点名字永远不进预览；而且 `Image` 在路径缺失时会退化成占位图，照样能点到，看着像采到了。修法：点缩略图本身，并断言 `ImageProvider` 解包后必须是 `FileImage`（`cacheWidth` 会包一层 `ResizeImage`）。
+
+这不是产品缺陷，是普查口径缺陷——**触发点了但弹层没开，普查会照常输出一份主界面读数**。所以本版把它从读数升级成判据。
+
+### 新增判据：scene-empty
+
+`census()` 里对场景名以 `dlg-` / `sheet-` / `menu-` 开头者，要求 `AlertDialog + Dialog + PopupMenuItem + BottomSheet` 至少一层，否则输出 `ISSUE|scene-empty|`。页面场景不受约束（它们本来没有层）。
+
+顺带修了一处计数口径：`LAYER` 的 `dialog` 早先只数 `AlertDialog`，而大图预览用的是 `Dialog`——修好点击之后，明明已经打开，仍被读成 `dialog=0`。现在两类一起数。
+
+### 文件夹展开：唯一没法走界面的那条路
+
+系统原生目录选择器在 widget test 里没有界面，「发送文件夹」这条路一直只能验到名字。本轮把 `Pickers.expandFolder` 单独拎出来用真目录树验（`test/folder_expand_test.dart`，3 条）：
+
+- 两级中文目录 + 一个空目录 + 5 B / 2 KB / 4 KB 三个文件；断言名字是 `根目录名/相对路径`、相对路径分隔符统一为 `/`、`size` 与 `mimeFor` 都是真读；
+- 尾分隔符（`C:\a\b\`）不能把第一段切歪；
+- 空目录不产生任何条目。
+
+### 探针结构（2.6.4 后）
+
+- `overlaysDeep` 由 23 项扩到 32 项；`actOverlayDeep` 新增 9 个 case。
+- 新增 `seeded(variant: 'attachment')`：同步落一张真 1×1 PNG（`_kPng1x1`，67 字节）并挂进 Travis 会话；`stateFor()` 把 `dlg-attachment-preview` 映射到该档。同步写而非 `await`，避免 fake async 挂住（同 DT-1058）。
+- `census()` 新增 `scene-empty` 判据；`LAYER` 的 dialog 计数并入 `Dialog`。
+
+### 复验记录（2.6.4）
+
+- `flutter analyze lib test` No issues found。
+- 探针 **27 组全过**、2 分 28 秒、**376 次采样**（2.6.3 为 340，多出 9 场景 × 4 档）；唯一场景 65 个。
+- 元素 **35940 / 覆盖 35940 = 100%**；`J1~J14` 全零，只剩 `J4-gapZero` 1384 条（只统计）；`EXEMPT` 行：`J13-decoIcon` 412、`J13-decoGraphic` 32、`J2-tapSmall` 256。
+- `ORPHAN` 0、`clipHard` 恒 0、`TRUNC` 570 条全 `ellipsis`；**弹层场景 `LAYER` 全零 0 条**（新判据生效）。
+- 读数明细：`texts` 29466、`interactive` 6474、`decor` 8204、`icons` 4850。
+- 文件夹展开 3 过 / 0 败；全量 `flutter test` **561 过 / 0 败**；goldens 仅 `15-release-notes` 重录（「共 93 个版本，当前 v2.6.4」）。
+
+### 变更记录（2.6.4 弹层表面补全轮）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-20 | Wisp 2.6.4 弹层表面补全轮 | 新增 WA-42（弹层场景点了没开无判据，两条静默漏采）并置 fixed；新增判据 `scene-empty`；`LAYER` 的 dialog 计数并入 `Dialog`；`overlaysDeep` 23 → 32、`actOverlayDeep` +9 场景、新增 `seeded(variant: attachment)` 与 `_kPng1x1`；新增 `test/folder_expand_test.dart` 3 条；版本号进位到 2.6.4 |

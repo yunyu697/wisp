@@ -1,11 +1,11 @@
 {
-  "version": "2.6.3",
-  "notes": "传输页首次进自查（真文件字节驱动，运行中/六文件/超长名/完成/中断五态 × 四档）；协议侧用真 socket 验通 prepare-upload 与 upload（3 条用例）；图形与字形同口径，J13/J14 归零。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-windows-x64-2.6.3-setup.exe",
+  "version": "2.6.4",
+  "notes": "界面单元补到 38/40：设置页 6 个弹层/对话框、资料浮层删除确认、附件大图预览、发送页文字弹层全部进普查；新增「弹层场景必须真开出一层」判据，抓出两处点了没反应的静默漏采；补 Pickers.expandFolder 真目录树 3 条用例。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-windows-x64-2.6.4-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-windows-x64-2.6.3-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-macos-2.6.3.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-linux-x64-2.6.3.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-android-2.6.3.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-windows-x64-2.6.4-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-macos-2.6.4.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-linux-x64-2.6.4.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.4/wisp-android-2.6.4.apk"
   }
 }

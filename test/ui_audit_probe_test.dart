@@ -130,14 +130,26 @@ void main() {
     'sheet-walkthrough',
     'sheet-nic',
     'sheet-nic-8',
+    // 设置页剩余的选择类（2.6.4）：这张表的每一行都是同一个 `_SettingRow`
+    // 骨架，但点开之后落地的表面完全不同——单选列表、危险确认、指纹长串。
+    // 「同一骨架」正是最容易只验一行就以为验完的地方，所以逐行各采一遍。
+    'sheet-update-cadence',
+    'sheet-scan-interval',
+    'sheet-text-compose',
     // 确认类
     'dlg-conv-delete',
     'dlg-chat-delete',
     'dlg-history-clear',
+    'dlg-cert-setup',
+    'dlg-contact-delete',
     // 输入类
     'dlg-edit-alias',
     'dlg-edit-username',
     'dlg-edit-port',
+    'dlg-pin',
+    'dlg-fingerprint',
+    'dlg-trust-pick',
+    'dlg-attachment-preview',
   ];
 
   // 手机档只补两处「桌面根本没有这个分支」的：长按消息在触屏走底部弹层
@@ -360,6 +372,39 @@ void main() {
         ));
       }
     }
+    if (variant == 'attachment') {
+      // 单图附件：缩略图是唯一入口，`Image.file` 又会真解码，所以这里落一张
+      // 真的 1×1 PNG。用同步写而不是 await——widget test 的 fake async 里
+      // await 一个真 IO 会一直等下去（DT-1058 同一类坑）。
+      String path = '';
+      try {
+        final Directory dir =
+            Directory.systemTemp.createTempSync('wisp-probe-attach');
+        final File png =
+            File('${dir.path}${Platform.pathSeparator}preview.png')
+              ..writeAsBytesSync(_kPng1x1, flush: true);
+        path = png.path;
+      } on FileSystemException {
+        path = '';
+      }
+      final Conversation conv = state.conversations.firstWhere(
+          (Conversation c) => c.peerAlias == 'Travis Barker',
+          orElse: () => state.conversations.first);
+      conv.messages.add(ChatMessage(
+        id: 'm-attach',
+        direction: MessageDirection.incoming,
+        text: '',
+        time: DateTime(2026, 12, 19, 20, 15),
+        attachments: <ChatAttachment>[
+          ChatAttachment(
+            name: 'preview.png',
+            size: _kPng1x1.length,
+            path: path,
+            mime: 'image/png',
+          ),
+        ],
+      ));
+    }
     if (variant == 'error') {
       // 失败态造的是「真失败之后界面上还剩什么」，不是随手给个红字：
       // 一条出站消息投递失败（带中文原因），三条中断的传输记录（一条源文件
@@ -478,6 +523,7 @@ void main() {
     if (scene.endsWith('-long')) return seeded(variant: 'long');
     if (scene.endsWith('-many')) return seeded(variant: 'many');
     if (scene.endsWith('-failed')) return seeded(variant: 'error');
+    if (scene == 'dlg-attachment-preview') return seeded(variant: 'attachment');
     return seeded();
   }
 
@@ -873,6 +919,19 @@ void main() {
       case 'sheet-walkthrough':
         await tapTip(tester, '设置', scene);
         await tapRow(tester, '键盘走查', scene);
+      case 'sheet-update-cadence':
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '自动检查更新', scene);
+      case 'sheet-scan-interval':
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '周期扫描', scene);
+      case 'sheet-text-compose':
+        // 发送弹层里的「文字」：走的是同一个 `_TextSheet`，但它是唯一一个
+        // 多行输入 + 字数上限 + 落成 .txt 的表面，不能拿单行对话框替它。
+        state.composeTick++;
+        state.notifyListeners();
+        await tester.pumpAndSettle();
+        await tapText(tester, '文字', scene);
       case 'sheet-nic':
         await tapTip(tester, '设置', scene);
         // 真机上有网卡才会弹这一层；测试环境里 `NetworkInterface.list()`
@@ -900,6 +959,21 @@ void main() {
       case 'dlg-history-clear':
         await tapTip(tester, '文件', scene);
         await tapText(tester, '清空', scene);
+      case 'dlg-cert-setup':
+        // 证书没就位时这一行点开是「生成证书」的确认框；就位后同一行点开
+        // 的是指纹详情。两条路共用一个 onTap，各采一次才知道分叉没走错。
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '加密传输', scene);
+      case 'dlg-contact-delete':
+        await tapText(tester, 'Travis Barker', scene);
+        await tapTip(tester, '联系人资料', scene);
+        // 900×600 下资料浮层要滚动才够得着这个按钮，不先滚到可见就会点
+        // 到屏幕外的坐标，界面毫无反应，普查却「通过」。
+        final Finder deleteConv = find.text('删除这段对话');
+        await tester.ensureVisible(deleteConv.first);
+        await tester.pumpAndSettle();
+        await tester.tap(deleteConv.first);
+        await tester.pumpAndSettle();
       // ---- 输入类 ----
       case 'dlg-edit-alias':
         await tapTip(tester, '设置', scene);
@@ -910,6 +984,67 @@ void main() {
       case 'dlg-edit-port':
         await tapTip(tester, '设置', scene);
         await tapRow(tester, '监听端口', scene);
+      case 'dlg-pin':
+        // 这一行没有 onTap，开关自己带动作；「已设过 PIN」与「第一次设」
+        // 走的是两条路，这里采的是第一次（要输入）那条。
+        await tapTip(tester, '设置', scene);
+        final Finder pinRow = find.ancestor(
+            of: find.text('PIN 保护'), matching: find.byType(Row));
+        final Finder pinSwitch = pinRow.evaluate().isEmpty
+            ? find.byType(Switch)
+            : find.descendant(of: pinRow.first, matching: find.byType(Switch));
+        await tester.ensureVisible(pinSwitch.first);
+        await tester.pumpAndSettle();
+        await tester.tap(pinSwitch.first);
+        await tester.pumpAndSettle();
+      case 'dlg-fingerprint':
+        // 证书就位后同一行点开的是指纹详情：一屏长串，最容易被窄窗硬切。
+        state.certFingerprint =
+            '42:df:24:cb:e1:a0:7d:3f:9b:6c:8e:5a:2d:4f:1b:73:'
+            '0a:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff';
+        state.notifyListeners();
+        await tester.pumpAndSettle();
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '加密传输', scene);
+      case 'dlg-trust-pick':
+        // 白名单添加：候选只认「有稳定标识且还没在名单里」，一条都没有时
+        // 会退化成提示。seeded 的三台设备正好都是候选，采的是列表那张脸。
+        await tapTip(tester, '设置', scene);
+        final Finder addTrusted = find.text('＋ 添加设备');
+        await tester.ensureVisible(addTrusted.first);
+        await tester.pumpAndSettle();
+        await tester.tap(addTrusted.first);
+        await tester.pumpAndSettle();
+      case 'dlg-attachment-preview':
+        // 附件预览读的是 `Image.file`，造坏文件只会采到「图片坏了」的占位，
+        // 所以数据里落了一张真的 1×1 PNG（见 seeded 的 attachment 档）。
+        // 单图附件只有缩略图本身可点——文件名那行在外面，点它没反应。
+        await tapText(tester, 'Travis Barker', scene);
+        final Finder thumb = find.descendant(
+          of: find.byWidgetPredicate(
+              (Widget w) => w.runtimeType.toString() == 'AttachmentBundle'),
+          matching: find.byType(Image),
+        );
+        if (thumb.evaluate().isEmpty) {
+          _issue('probe-miss', scene, '会话里没有可点的图片附件');
+          return;
+        }
+        await tester.ensureVisible(thumb.first);
+        await tester.pumpAndSettle();
+        // 缩略图必须是「真文件图」：路径没造出来时这里会退化成占位图，
+        // 照样有 Image 可点，看着像采到了预览，其实点开是「图片不在了」。
+        final ImageProvider<Object> provider =
+            tester.widget<Image>(thumb.first).image;
+        final ImageProvider<Object> raw = provider is ResizeImage
+            ? provider.imageProvider
+            : provider;
+        if (raw is! FileImage) {
+          _issue('probe-miss', scene,
+              '缩略图不是真文件图（${provider.runtimeType}）');
+          return;
+        }
+        await tester.tap(thumb.first);
+        await tester.pumpAndSettle();
     }
   }
 
@@ -1184,8 +1319,8 @@ void main() {
 // ---------------------------------------------------------------- census
 
 final Map<String, dynamic> _report = <String, dynamic>{
-  'version': '2.6.3',
-  'commit': 'HEAD-2.6.3',
+  'version': '2.6.4',
+  'commit': 'HEAD-2.6.4',
   'standard': 'DPP-1.0 1.38.1',
   'runs': <Map<String, Object?>>[],
 };
@@ -1594,11 +1729,28 @@ void census(
           (Widget w) => w.runtimeType.toString().startsWith(name))
       .evaluate()
       .length;
-  debugPrint('LAYER|$scene|$width|$theme|dialog='
-      '${find.byType(AlertDialog).evaluate().length}'
+  // `Dialog` 与 `AlertDialog` 是两条独立类型：大图预览用的是前者，只数
+  // AlertDialog 会把「预览已经开了」误判成「没开」。
+  final int dialogs = find.byType(AlertDialog).evaluate().length +
+      byPrefix('Dialog');
+  debugPrint('LAYER|$scene|$width|$theme|dialog=$dialogs'
       '|menu=${byPrefix('PopupMenuItem')}'
       '|bar=${byPrefix('ModalBarrier')}'
       '|sheet=${byPrefix('BottomSheet')}');
+  // 弹层场景必须真的开出一层。触发点错了目标时（点了名字而不是缩略图、
+  // 按钮滚在屏幕外点了空坐标），普查会照常输出一份主界面的读数，数字全绿
+  // 而弹层根本没开——2.6.4 第一次跑就在附件预览上这样漏过去了，所以这条
+  // 从读数升级成判据。页面场景不受约束（它们本来就没有层）。
+  final int layers = find.byType(AlertDialog).evaluate().length +
+      byPrefix('Dialog') +
+      byPrefix('PopupMenuItem') +
+      byPrefix('BottomSheet');
+  final bool expectsLayer = scene.startsWith('dlg-') ||
+      scene.startsWith('sheet-') ||
+      scene.startsWith('menu-');
+  if (expectsLayer && layers == 0) {
+    _issue('scene-empty', scene, '弹层场景没有开出任何一层');
+  }
   _runs.add(<String, Object?>{
     'scene': scene,
     'width': width,
@@ -1648,6 +1800,20 @@ bool _hasTextOrHit(Element e) {
 
 /// 真文件：写到系统临时目录，`SenderService` 读的是磁盘上的字节。
 /// 尺寸刻意不取整数兆——取整容易掩盖「按块发送 + 除不尽」这一类错位。
+// 1×1 全透明 PNG 的完整字节。附件预览走 `Image.file` 真解码，用随机字节
+// 只会落到「图片打不开」的占位，采不到正常运行态。
+const List<int> _kPng1x1 = <int>[
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
+  0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, //
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, //
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, //
+  0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, //
+  0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, //
+  0x0D, 0x0A, 0x2D, 0xB4, //
+  0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, //
+  0xAE, 0x42, 0x60, 0x82,
+];
+
 Directory? _probeTransferDir;
 
 Future<List<TransferFile>> probeTransferFiles(String scene) async {
