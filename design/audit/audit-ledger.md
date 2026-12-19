@@ -461,3 +461,76 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-19 | Wisp 2.6.2 覆盖率一致性轮 | 新增 WA-38（分子分母同口径）/ WA-39（340 处无标签图标判为注脚、改为豁免族）并置 fixed；新增判据 J14-coverMiss；新增 `_decoReason` / `_textBeside`；版本号进位到 2.6.2 |
+
+---
+
+## 2.6.3 真实链路轮（2026-12-19）
+
+目标：把上一版 §6 里剩下的最大一块未覆盖项——传输页——收掉，并且不用假数据收。结论：**收掉了，但界面普查和协议链路必须分两处做**。
+
+### WA-40 · 传输页从未上过屏
+
+进度、速率、剩余时间都由真实发送字节算出来（`TransferSession.sample()` 的 400ms 滑窗），塞一个假 `progress` 等于只验了布局、没验这一页。本轮改成读磁盘真文件（64KB 一块、真读），把读到的字节记进 `TransferFile.sent`，速率交给产品自己的 `sample()`。五态 × 四档 × 明暗全部采到：
+
+| 场景 | 造法 | 读数样例 |
+| --- | --- | --- |
+| running | 读到 `progress ≥ 0.2` 且 `bytesPerSecond > 0` 才收手 | `21%`、`bps=5356308` |
+| many | 6 个文件同时进行 | `54%`、`bps=12779520` |
+| long | 单个 96 字无断点长文件名 | `20%`、`bps=2646347` |
+| done | 全量读完并置 `completed` | `100%`、`bps=17793024` |
+| failed | 读 1/3 后置 `failed` + `describeFailure` 的产品文案 | `33%`、`bps=0` |
+
+样本量不能小：总量小于一个滑窗时速率恒为 0，环形里的速度与剩余时间会是空的（第一次跑就是这个结果）。文件放大到十几兆后读数才成立。
+
+### 真 socket 在 widget test 里连不出来（本轮最长的一段时间）
+
+想在 `testWidgets` 里起真 `HttpServer` + 真 `SenderService`，六种写法全部失败，逐条记下来免得重走：
+
+1. 直接起服务器 → 请求被拦，返回空 400。根因在 `flutter_test` 初始化绑定时就设了 `HttpOverrides.global = _MockHttpOverrides()`，所有 `HttpClient` 走 mock。
+2. 在 `runAsync` 里 `HttpOverrides.global = null` → 请求挂死，服务端零命中。
+3. 在 `runAsync` 里 `HttpOverrides.runZoned(createHttpClient: (c) => HttpClient(context: c))` → **栈溢出**（自己调自己）。
+4. 写一个不覆写的 `_RealOverrides` + `runWithHttpOverrides` → 先返回 `GOT|null` 再挂死。
+5. 在 `setUpAll` 里摘掉 mock，再在 `runAsync` 打 loopback → 依旧挂死（服务端 `hits=0`）。
+6. 对照实验：纯 `test()`（不初始化 widget 绑定）+ 真 `HttpServer` + 真 `HttpClient` → 一切正常（`hit|POST|17B`、`RAW|200`）。
+
+结论：**两段式**。链路验证放纯 `test`（`test/transfer_link_test.dart`），界面普查喂真文件字节。
+
+### 传输页协议用例（3 条，全过）
+
+1. `prepare` 换回 `sessionId` 与每文件 token、`status → active`；两路并发把 2 × 96 KB 一个字节不少送到对端；查询串里真有 `sessionId=` 与 `token=`；`session.progress == 1`。
+2. 对端返回 500 → 用户看到「写盘失败」，不是裸异常。
+3. 对端关端口 → `SocketException` 被 `describeFailure` 收成「对方没有在接收」。
+
+踩到一处坑：`WispDevice.https` 默认 `true`，测试里必须显式 `https: false`，否则走 TLS 报「建立加密连接失败」。
+
+### WA-41 · 图形和字形不是同一套判法
+
+补采立刻红了三条：`J13-unlabeledGraphic`（`Image 24×24`，`…←AnimatedSwitcher←Column←_RingContent←Center`）与 `J14-coverMiss`（`elements=70 covered=69`）。
+
+根因：环形中心的品牌标记是 `Image`（不是图标字体），`census()` 判孤立图形时只看「自身子树有没有文字」，而它旁边就是百分比——兄弟节点。于是同一处事实被数了两遍：进分母（`elements+1`）→ J14 差一；无标签 → J13 再报一条。
+
+修法：图形沿用字形的 `_decoReason`。非空 = 注脚图形，不进分母、不进 J13，只输出 `EXEMPT|J13-decoGraphic|`；四周无字的才是内容图形。改完两条红同归零，`orphan` 在 340 次采样里全 0。
+
+### 只统计不判红的一条
+
+420 手机档底部四个页签之间横向间距 0（每次 3 条 `J4-gapZero`）。等分页签栏每格都是整块可点区，留缝会点空，按设计意图记档。
+
+### 探针结构（2.6.3 后）
+
+- 新增 `actTransfer(scene)`：构造 `TransferSession(status: active)` 插进 `state.sessions` 并设 `state.activeSession`；`runAsync` 内逐文件真读 64KB，按场景分三路收尾；随后 `nav.push(TransferPage(session:))`，`pump(200ms) ×2`（不用 `pumpAndSettle`，传输中进度一直在变）。
+- 新增场景族 `transferPages`（running / many / long / done / failed）与 8 个 testWidgets（三桌面档 × 明暗 + 420p × 明暗，`timeout: 10min`）。
+- `census()` 改：`graphicWhy = isGraphic && !inHit && !_hasTextOrHit(e) ? _decoReason(...) : ''`，`orphan = ... && graphicWhy.isEmpty`；新增 `exemptGraphic` 与 `EXEMPT|J13-decoGraphic|`。
+- 新增顶层辅助 `probeTransferFiles()`（在系统临时目录造真文件并缓存）。
+
+### 复验记录（2.6.3）
+
+- `flutter analyze lib test` No issues found。
+- 探针 **27 组全过**、2 分 01 秒、340 次采样；`CENSUS` 340 行；元素 **31848 / 覆盖 31848 = 100%**；`J1~J14` 全零，只剩 `J4-gapZero` 1174 条（只统计）；`EXEMPT|J13-decoIcon|` 378、`EXEMPT|J13-decoGraphic|` 32、`EXEMPT|J2-tapSmall|` 256；`ORPHAN` 0、`clipHard` 恒 0、`TRUNC` 554 条全 `ellipsis`。
+- 链路 3 过 / 0 败；全量 `flutter test` **557 过 / 0 败**；goldens 仅 `15-release-notes` 重录（「共 92 个版本，当前 v2.6.3」）。
+- 读数明细：`texts` 26166、`interactive` 5682、`decor` 7256、`icons` 4298。
+
+### 变更记录（2.6.3 真实链路轮）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-19 | Wisp 2.6.3 真实链路轮 | 新增 WA-40（传输页进自查，真文件字节驱动五态 × 四档）并置 fixed；新增 WA-41（图形与字形同口径，注脚图形改豁免族）并置 fixed；新增 `test/transfer_link_test.dart` 3 条真 socket 用例；新增 `actTransfer` / `transferPages` / `probeTransferFiles`；版本号进位到 2.6.3 |

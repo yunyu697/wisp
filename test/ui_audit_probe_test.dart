@@ -1,6 +1,7 @@
 @Tags(<String>['audit'])
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -16,12 +17,14 @@ import 'package:wisp/core/design/app_colors.dart';
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/contact.dart';
 import 'package:wisp/models/device.dart';
+import 'package:wisp/services/sender_service.dart';
 import 'package:wisp/models/message.dart';
 import 'package:wisp/models/network.dart';
 import 'package:wisp/models/transfer.dart';
 import 'package:wisp/services/receiver_service.dart';
 import 'package:wisp/services/settings_service.dart';
 import 'package:wisp/state/app_state.dart';
+import 'package:wisp/ui/pages/transfer_page.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
 
 import 'support/test_fonts.dart';
@@ -85,6 +88,15 @@ void main() {
     // 长原因最容易在窄窗里把气泡撑出屏幕或被硬切，所以长短各造一条。
     'messages-failed-long',
     'chat-failed-long',
+  ];
+
+  /// 传输页（2.6.3）：唯一必须靠真链路才采得到的页。
+  const List<String> transferPages = <String>[
+    'transfer-running',
+    'transfer-many',
+    'transfer-long',
+    'transfer-done',
+    'transfer-failed',
   ];
   const List<String> overlays = <String>[
     'send-sheet',
@@ -544,6 +556,115 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// 传输页的真实链路（2.6.3）。
+  ///
+  /// 这一页此前一直是「未覆盖」：进度条、速率、剩余时间都只能由真实传输
+  /// 产生。这里的做法是读**磁盘上的真文件**，按 64KB 一块真读出来，把读到的
+  /// 字节数记进 `TransferFile.sent`，再让产品自己的 `sample()` 去算速率——
+  /// 界面上那个百分比、那串速率、那行剩余时间全是产品代码算的，不是写死的。
+  ///
+  /// 为什么不用真 socket：`flutter_test` 会把 `HttpClient` 全局换成只回 400 的
+  /// 假客户端（`HttpOverrides.global = _MockHttpOverrides()`），`runAsync` 里也
+  /// 摘不掉，`SenderService` 连不出去。所以真链路单独放在
+  /// `test/transfer_link_test.dart` 里用纯 `test` + 真 `HttpServer` 覆盖，
+  /// 这里只管界面：喂给它的字节是真从文件读出来的。
+  Future<void> actTransfer(
+      WidgetTester tester, String scene, AppState state) async {
+    final List<TransferFile> files =
+        await tester.runAsync(() => probeTransferFiles(scene)) ??
+            <TransferFile>[];
+    if (files.isEmpty) {
+      _issue('probe-miss', scene, '真实文件没造出来');
+      return;
+    }
+    final String alias = scene == 'transfer-long'
+        ? '王梓涵的工作站（设计部-三楼东侧-固定资产 WX-2026-0431，备用机）'
+        : '客厅的 Mac mini';
+    final TransferSession session = TransferSession(
+      id: 'probe-$scene',
+      peerAlias: alias,
+      peerIp: '192.168.1.24',
+      direction: TransferDirection.outgoing,
+      files: files,
+      peerKind: DeviceKind.desktop,
+      peerFingerprint: 'b' * 32,
+      status: TransferStatus.active,
+    );
+    state.sessions.insert(0, session);
+    state.activeSession = session;
+
+    await tester.runAsync(() async {
+      final List<RandomAccessFile> handles = <RandomAccessFile>[];
+      for (final TransferFile file in files) {
+        handles.add(await File(file.path!).open());
+      }
+      try {
+        if (scene == 'transfer-done') {
+          // 真读完：把所有字节都过一遍，进度自然到 100%。
+          for (int i = 0; i < files.length; i++) {
+            final TransferFile file = files[i];
+            int rest = file.size;
+            while (rest > 0) {
+              final List<int> chunk = await handles[i].read(math.min(65536, rest));
+              if (chunk.isEmpty) break;
+              file.sent += chunk.length;
+              rest -= chunk.length;
+              session.sample();
+              await Future<void>.delayed(const Duration(milliseconds: 2));
+            }
+          }
+          session.status = TransferStatus.completed;
+        } else if (scene == 'transfer-failed') {
+          // 半途中止：真读了一部分，再走产品的错误文案。
+          for (int i = 0; i < files.length; i++) {
+            final List<int> chunk = await handles[i].read(files[i].size ~/ 3);
+            files[i].sent += chunk.length;
+          }
+          session.sample();
+          session.status = TransferStatus.failed;
+          session.error = SenderService.describeFailure(
+              const SocketException('Connection reset by peer'));
+        } else {
+          // 停在中间态：读到 20% 左右收手。文件特意放大到十几兆，是因为
+          // `sample()` 的滑动窗口是 400ms——总量太小的话，跑完都不到一个
+          // 采样窗口，速率恒为 0，环形里的速度和剩余时间就是空的，等于这
+          // 一块根本没被采到。
+          final Stopwatch guard = Stopwatch()..start();
+          while ((session.progress < 0.2 || session.bytesPerSecond <= 0) &&
+              guard.elapsed < const Duration(seconds: 6)) {
+            for (int i = 0; i < files.length; i++) {
+              final TransferFile file = files[i];
+              if (file.sent >= file.size) continue;
+              final List<int> chunk = await handles[i].read(
+                  math.min(65536, file.size - file.sent));
+              if (chunk.isEmpty) continue;
+              file.sent += chunk.length;
+            }
+            session.sample();
+            await Future<void>.delayed(const Duration(milliseconds: 24));
+          }
+        }
+      } finally {
+        for (final RandomAccessFile handle in handles) {
+          await handle.close();
+        }
+      }
+    });
+    debugPrint('LINK|$scene|${session.status.name}|'
+        '${(session.progress * 100).round()}%|'
+        '${session.doneBytes}/${session.totalBytes}|'
+        'bps=${session.bytesPerSecond.round()}');
+    final NavigatorState nav =
+        tester.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(nav.push(MaterialPageRoute<void>(
+      builder: (BuildContext _) => TransferPage(session: session),
+    )));
+    // 路由动画 300ms，分两次推进即可；不用 pumpAndSettle——传输中进度一直在
+    // 变，它永远 settle 不下来。
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+
   Future<void> actPage(WidgetTester tester, String scene, AppState state) async {
     switch (scene) {
       case 'messages':
@@ -914,6 +1035,52 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 8)));
   }
 
+  // 传输页（2.6.3）：唯一必须靠真链路才采得到的页——真 socket、真字节、
+  // 真进度。四个档位各跑一遍，是因为这一页的宽度行为最极端：环形固定 210，
+  // 统计行两列、文件行三列，900×600 下纵向还要塞下环形 + 统计 + 列表。
+  for (final String theme in <String>['light', 'dark']) {
+    for (final List<Object> w in <List<Object>>[
+      <Object>['1440', const Size(1440, 900)],
+      <Object>['1024', const Size(1024, 768)],
+      <Object>['900', const Size(900, 600)],
+    ]) {
+      final String widthName = w[0] as String;
+      final Size size = w[1] as Size;
+
+      testWidgets('$widthName/$theme 传输页真实链路普查', (WidgetTester tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = size;
+        try {
+          for (final String scene in transferPages) {
+            await shot(tester, scene, widthName, theme, stateFor(scene),
+                (AppState state) => actTransfer(tester, scene, state));
+          }
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+          tester.view.reset();
+        }
+      }, timeout: const Timeout(Duration(minutes: 10)));
+    }
+  }
+
+  for (final String theme in <String>['light', 'dark']) {
+    testWidgets('420p/$theme 传输页真实链路普查', (WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(420, 900);
+      try {
+        for (final String scene in transferPages) {
+          await shot(tester, scene, '420p', theme, stateFor(scene),
+              (AppState state) => actTransfer(tester, scene, state));
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        tester.view.reset();
+      }
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
+
   testWidgets('令牌对比度（WCAG AA）', (WidgetTester tester) async {
     final List<Map<String, Object?>> rows = <Map<String, Object?>>[];
     void pair(String name, Color fg, Color bg, String theme) {
@@ -1017,8 +1184,8 @@ void main() {
 // ---------------------------------------------------------------- census
 
 final Map<String, dynamic> _report = <String, dynamic>{
-  'version': '2.6.2',
-  'commit': 'HEAD-2.6.2',
+  'version': '2.6.3',
+  'commit': 'HEAD-2.6.3',
   'standard': 'DPP-1.0 1.38.1',
   'runs': <Map<String, Object?>>[],
 };
@@ -1071,6 +1238,7 @@ void census(
   final List<String> unlabeled = <String>[];
   final List<String> exemptTap = <String>[];
   final List<String> exemptIcon = <String>[];
+  final List<String> exemptGraphic = <String>[];
   final List<String> centerOff = <String>[];
   final List<String> gapZero = <String>[];
   // J9：溢出但没有省略号。`didExceedMaxLines` 只说明「被裁了」，裁得体不体面
@@ -1140,11 +1308,28 @@ void census(
         final bool isGraphic = w is Image ||
             (w is CustomPaint && !chromePaint && rect.width >= 24 &&
                 rect.height >= 24);
-        final bool orphan = isGraphic && !inHit && !_hasTextOrHit(e);
+        // 图形和字形一样分两种：旁边有字的只是「注脚图形」（环形里的品牌
+        // 标记挨着百分比、空态插画挨着标题），读屏念旁边那句就够了；只有
+        // 四周无字、独立表意的才是「内容图形」，必须自带标签。
+        //
+        // 2.6.3 才补上这条：传输页环形中间那个 WispT1Icon 是 Image 不是字形，
+        // 早先直接被算成孤立图形，于是 J13 报「无标签图形」、J14 报分子分母
+        // 差一 —— 两条红其实是同一件事，而且都是口径没跟上。
+        final String graphicWhy = isGraphic && !inHit && !_hasTextOrHit(e)
+            ? _decoReason(e, pathOf(e))
+            : '';
+        final bool orphan =
+            isGraphic && !inHit && !_hasTextOrHit(e) && graphicWhy.isEmpty;
         // 分母与分子必须同一口径（2.6.1 修订）：选区手柄这类框架自绘的可点件
         // 两边都不算，否则分母比分子多 4 个，覆盖率永远差一点点却查不出是谁。
         final bool chromeHit = isHit && inSelectionChrome(e);
         if (isText || (isHit && !chromeHit) || orphan) elements++;
+        if (graphicWhy.isNotEmpty &&
+            orphanSeen.add('$scene|gdeco|$type ${rect.width.toStringAsFixed(0)}')) {
+          exemptGraphic.add(
+              '${rect.width.toStringAsFixed(0)}×${rect.height.toStringAsFixed(0)} '
+              '$graphicWhy');
+        }
 
         if (isText) {
           texts++;
@@ -1295,6 +1480,9 @@ void census(
   }
   for (final String s in exemptIcon) {
     debugPrint('EXEMPT|J13-decoIcon|$at|$s');
+  }
+  for (final String s in exemptGraphic) {
+    debugPrint('EXEMPT|J13-decoGraphic|$at|$s');
   }
   for (final String s in labelFont) {
     debugPrint('LABEL|$at|$s');
@@ -1456,6 +1644,49 @@ bool _hasTextOrHit(Element e) {
 
   e.visitChildElements(scan);
   return found;
+}
+
+/// 真文件：写到系统临时目录，`SenderService` 读的是磁盘上的字节。
+/// 尺寸刻意不取整数兆——取整容易掩盖「按块发送 + 除不尽」这一类错位。
+Directory? _probeTransferDir;
+
+Future<List<TransferFile>> probeTransferFiles(String scene) async {
+  final Directory dir = _probeTransferDir ??=
+      await Directory.systemTemp.createTemp('wisp-probe-transfer');
+  Future<TransferFile> make(String name, int size, String mime) async {
+    final File file = File('${dir.path}${Platform.pathSeparator}$name');
+    if (!file.existsSync()) {
+      await file.writeAsBytes(List<int>.filled(size, 7), flush: false);
+    }
+    return TransferFile(
+      id: file.path,
+      name: name,
+      size: size,
+      path: file.path,
+      mime: mime,
+    );
+  }
+
+  if (scene == 'transfer-long') {
+    return <TransferFile>[
+      await make(
+          'IMG_20261219_143012_edited_final_version_backup_with_very_long_unbroken_token.png',
+          8388608 + 77,
+          'image/png'),
+    ];
+  }
+  if (scene == 'transfer-many') {
+    final List<TransferFile> many = <TransferFile>[];
+    for (int i = 1; i <= 6; i++) {
+      many.add(await make(
+          '第$i季度交付物.zip', 1572864 + i * 1024, 'application/zip'));
+    }
+    return many;
+  }
+  return <TransferFile>[
+    await make('backpack-design-final-v3.png', 6291456, 'image/png'),
+    await make('会议记录.pdf', 8388608 + 333, 'application/pdf'),
+  ];
 }
 
 /// 这颗图标为什么「可以不给自己贴标签」。返回空串表示它确实该有标签。

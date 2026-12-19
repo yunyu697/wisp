@@ -1,11 +1,11 @@
 {
-  "version": "2.6.2",
-  "notes": "元素覆盖率分子分母同口径，28430/28430 = 100%；新增 J14 覆盖一致性判据；340 处无标签图标归类收口（304 行内注脚 + 36 输入框装饰，孤岛图标 0 处）。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.2/wisp-windows-x64-2.6.2-setup.exe",
+  "version": "2.6.3",
+  "notes": "传输页首次进自查（真文件字节驱动，运行中/六文件/超长名/完成/中断五态 × 四档）；协议侧用真 socket 验通 prepare-upload 与 upload（3 条用例）；图形与字形同口径，J13/J14 归零。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-windows-x64-2.6.3-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.2/wisp-windows-x64-2.6.2-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.2/wisp-macos-2.6.2.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.2/wisp-linux-x64-2.6.2.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.2/wisp-android-2.6.2.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-windows-x64-2.6.3-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-macos-2.6.3.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-linux-x64-2.6.3.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.3/wisp-android-2.6.3.apk"
   }
 }
