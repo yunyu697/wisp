@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
 import '../../core/utils/format.dart';
+import '../../models/device.dart';
 import '../../models/transfer.dart';
 import '../../services/receiver_service.dart';
+import '../../services/trust_store.dart';
 import '../../state/app_state.dart';
 import '../pages/contacts_page.dart';
 import '../pages/history_page.dart';
@@ -49,13 +51,67 @@ class _HomeShellState extends State<HomeShell> {
     if (!identical(state, _state)) {
       _state?.removeListener(_onStateChanged);
       _state = state..addListener(_onStateChanged);
+      // 证书变更的确认弹层只能由界面层提供：状态层没有 context。
+      state.onTrustConflict = _confirmTrustConflict;
     }
   }
 
   @override
   void dispose() {
     _state?.removeListener(_onStateChanged);
+    if (identical(_state?.onTrustConflict, _confirmTrustConflict)) {
+      _state?.onTrustConflict = null;
+    }
     super.dispose();
+  }
+
+  /// 对方证书变了：停下来问一次，而不是默默连上去。
+  ///
+  /// 两种可能摆在用户面前，别替他猜：对方重装/换了机器，或者同网段有人冒充。
+  Future<bool> _confirmTrustConflict(WispDevice device, PinnedPeer pinned) async {
+    if (!mounted) return false;
+    final bool? go = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        backgroundColor: WispColors.surface(dialogContext),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        title: const Text('这台设备的证书变了'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              '${device.alias} 上次的证书指纹是 '
+              '${_shortFp(pinned.fingerprint)}，这次是 ${_shortFp(device.fingerprint)}。',
+              style: Theme.of(dialogContext).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '对方重装过 Wisp、换过机器，都会换一张证书；同网段有人冒充它也会。'
+              '确认是前者再继续——继续之后会把这台设备的固定值更新成新证书。',
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('先不发'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确认并继续'),
+          ),
+        ],
+      ),
+    );
+    return go == true;
+  }
+
+  String _shortFp(String fp) {
+    final String value = fp.trim().toUpperCase();
+    if (value.length <= 12) return value;
+    return '${value.substring(0, 8)}…${value.substring(value.length - 4)}';
   }
 
   void _onStateChanged() {
@@ -268,12 +324,16 @@ class _IncomingSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppState state = context.read<AppState>();
+    // 空间读数是在弹层推开之后异步回来的（FFI 读一次磁盘），必须 watch：
+    // 用 read 的话第一次构建拿到 null，之后再也不重建，警告永远不出现。
+    final AppState state = context.watch<AppState>();
     final int total =
         request.files.fold(0, (int sum, TransferFile f) => sum + f.size);
     final String summary = request.isMessage
         ? '一条文字消息'
         : '${request.files.length} 个文件 · ${Format.bytes(total)}';
+    final int shortfall = state.incomingShortfall ?? 0;
+    final bool full = shortfall > 0;
 
     return SafeArea(
       key: const ValueKey<String>('incoming-sheet'),
@@ -379,6 +439,28 @@ class _IncomingSheet extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 18),
+            // 空间预检：装不下就别让用户点。以前这条信息要等写到一半才由
+            // 系统报"磁盘已满"，对方半截文件被删、还要重传。
+            if (full) ...<Widget>[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: WispColors.dangerOf(context).withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '接收目录装不下这次的内容：还差 ${Format.bytes(shortfall)}。'
+                  '先在设置 → 接收 → 保存位置换一个磁盘，再让对方重发。',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: WispColors.dangerOf(context),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Row(
               children: <Widget>[
                 Expanded(
@@ -399,15 +481,17 @@ class _IncomingSheet extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      state.acceptIncoming();
-                    },
+                    onPressed: full
+                        ? null
+                        : () {
+                            Navigator.of(context).pop();
+                            state.acceptIncoming();
+                          },
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 32),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text('接收'),
+                    child: Text(full ? '空间不足' : '接收'),
                   ),
                 ),
               ],

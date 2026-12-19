@@ -18,6 +18,7 @@ import 'package:wisp/models/message.dart';
 import 'package:wisp/models/transfer.dart';
 import 'package:wisp/services/receiver_service.dart';
 import 'package:wisp/services/settings_service.dart';
+import 'package:wisp/services/tls_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/contacts_page.dart';
 import 'package:wisp/ui/pages/history_page.dart';
@@ -81,7 +82,12 @@ void main() {
       alias: 'Tyler 的 MacBook',
       fingerprint: '42df24cbe1a07d3f9b6c8e5a2d4f1b73',
       deviceKind: DeviceKind.desktop,
-    );
+    )
+    // 2.7.0 起设置页的加密行会区分「本机证书／安装包共享证书／没有证书」，
+    // 基准图得落在真实会出现的状态上（有证书、已启用），不能落在「未找到证书」。
+    ..certFingerprint = '42:df:24:cb:e1:a0:7d:3f:9b:6c:8e:5a:2d:4f:1b:73:'
+        '0a:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff'
+    ..certSource = WispCertSource.device;
 
   Widget host(Widget child,
       {ThemeMode mode = ThemeMode.light, AppState? stateOverride}) {

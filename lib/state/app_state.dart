@@ -18,6 +18,7 @@ import '../models/network.dart';
 import '../models/transfer.dart';
 import '../services/desktop_service.dart';
 import '../services/contact_book.dart';
+import '../services/disk_space.dart';
 import '../services/discovery_service.dart';
 import '../services/draft_service.dart';
 import '../services/search_history_service.dart';
@@ -30,6 +31,7 @@ import '../services/receiver_service.dart';
 import '../services/sender_service.dart';
 import '../services/settings_service.dart';
 import '../services/tls_service.dart';
+import '../services/trust_store.dart';
 import '../core/release_notes.dart';
 import '../services/update_installer.dart';
 import '../services/update_service.dart';
@@ -65,8 +67,31 @@ class AppState extends ChangeNotifier {
   /// 静止的——真隐藏了原生层会立刻推一条 false 过来。
   bool mainWindowVisible = true;
 
-  /// 内置自签证书的 SHA-256 指纹（形如 F0:08:…），证书缺失时为 null。
+  /// 本机证书的 SHA-256 指纹（形如 F0:08:…），证书缺失时为 null。
   String? certFingerprint;
+
+  /// 证书来自哪里：本机独立生成 / 安装包内置（共享）/ 无。
+  /// 设置页据此说明「这张私钥只在这台机器上」，不说空话。
+  WispCertSource certSource = WispCertSource.none;
+
+  /// 当前这条接收请求所在目录的可用字节数；null 表示读不到（不做判断）。
+  int? incomingFreeBytes;
+
+  /// 当前这条请求还差多少字节才装得下；0 表示够用，null 表示不知道。
+  int? incomingShortfall;
+
+  /// TOFU 固定表：`别名@IP → 首次见到的证书指纹`。
+  ///
+  /// 键与判定都在 [PeerTrust] 里，这里只持有数据，避免状态类里长出一套规则。
+  final Map<String, PinnedPeer> pinnedPeers = <String, PinnedPeer>{};
+  final TrustStore _trustStore = TrustStore();
+
+  /// 证书变了的时候由界面层挂上来的确认弹层。
+  ///
+  /// 状态层不该直接开对话框（它没有 context），但"要不要发"的决定必须和发送
+  /// 绑在一起；所以这里留一个回调，由 HomeShell 提供一个真正的弹层。
+  /// 返回 true 表示用户确认"对方重装过，继续发并更新固定值"。
+  Future<bool> Function(WispDevice device, PinnedPeer pinned)? onTrustConflict;
 
   final List<WispDevice> devices = <WispDevice>[];
   final List<TransferFile> draft = <TransferFile>[];
@@ -258,6 +283,20 @@ class AppState extends ChangeNotifier {
     // 静默启动：读完设置就立刻表态，原生层正等着这句话决定要不要显示窗口。
     // 放在最前面，是因为它决定了"用户第一眼看到什么"，别的初始化都更慢。
     await DesktopService.setStartupVisible(!settings.silentStart);
+    // 2.7.0：证书改成"每台设备一张"。首次启动在这里现场生成（一次性，约一秒），
+    // 之后直接复用应用支持目录里的那张；生成不了才回退安装包内置的共享证书，
+    // 状态记在 certSource 里，设置页要如实说出来。
+    certSource = await WispTls.ensureDeviceCertificate();
+    // 对外声明的指纹必须与真实证书同源：老配置里存的是 32 位随机串，这里换成
+    // 证书的 SHA-256，并立刻落盘——否则重启后又会拿旧串去覆盖。
+    final String? declared = await WispTls.fingerprint();
+    if (declared != null) {
+      final String compact = WispTls.normalizeFingerprint(declared);
+      if (settings.fingerprint != compact) {
+        settings = settings.copyWith(fingerprint: compact);
+        await _settingsService.save(settings);
+      }
+    }
     history
       ..clear()
       ..addAll(await _historyService.load());
@@ -276,6 +315,10 @@ class AppState extends ChangeNotifier {
     searchHistory
       ..clear()
       ..addAll(await _searchHistory.load());
+    // TOFU 固定表：随每次成功握手长出来，读不到就当空表（下次重新固定）。
+    pinnedPeers
+      ..clear()
+      ..addAll(await _trustStore.load());
     // 2.2.9 及以前「一发现就入簿」，升级后这批从没往来过的设备不该再冒充联系人：
     // 有会话的补联系人，没会话的临时条目清掉。真实会话永不自动归档。
     final int reconciled = _reconcileContacts();
@@ -796,11 +839,18 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  /// 安装包漏带证书时的修复：本机生成自签证书、重载指纹并重启接收服务。
+  /// 重新生成本机证书（相当于换一张新身份证）：重载指纹、把新指纹写回设置、
+  /// 重启接收服务。对端会看到指纹变化——这正是 TOFU 要问用户确认的场景。
   Future<bool> regenerateCertificate() async {
     final bool ok = await WispTls.generate();
+    certSource = WispTls.source;
     certFingerprint = await WispTls.fingerprint();
     if (ok && certFingerprint != null) {
+      final String compact = WispTls.normalizeFingerprint(certFingerprint!);
+      if (settings.fingerprint != compact) {
+        settings = settings.copyWith(fingerprint: compact);
+        await _settingsService.save(settings);
+      }
       await _startNetwork();
     }
     notifyListeners();
@@ -1060,6 +1110,54 @@ class AppState extends ChangeNotifier {
 
   /// 发送到某台设备。返回错误文案（null 表示已发起或完成）。
   ///
+  // ---------------------------------------------------------------------------
+  // TOFU：首次连接固定
+  //
+  // 独立证书解决了"私钥所有安装都有"，剩下的是"第一次见到的到底是谁"。
+  // 规则：首次成功握手时记住 (别名, IP) 对应的证书指纹；之后同一位置换了证书
+  // 就停下来问用户，而不是默默连上去。接收端仍然无法验证发送方（Dart 的
+  // HttpClient 不支持客户端证书），这条边界写在 README 的已知取舍里。
+  // ---------------------------------------------------------------------------
+
+  /// 发送前的信任闸门。返回 null 表示可以发；返回字符串表示这次不发。
+  Future<String?> _trustGate(WispDevice device) async {
+    final TrustCheck check = PeerTrust.check(
+      alias: device.alias,
+      ip: device.ip,
+      claimed: device.fingerprint,
+      pins: pinnedPeers,
+    );
+    if (check.verdict != TrustVerdict.changed) return null;
+    final PinnedPeer pinned = check.pinned!;
+    final bool ok = await (onTrustConflict?.call(device, pinned) ?? false);
+    if (!ok) {
+      return '${device.alias} 的证书和上次不一致，已中止这次发送。'
+          '如果对方刚重装过 Wisp，确认后可以继续；否则同网段可能有设备在冒充它';
+    }
+    await _pinPeer(device);
+    return null;
+  }
+
+  /// 固定一台设备的证书。只接受真实的证书哈希形状，老客户端的随机串不记。
+  Future<void> _pinPeer(WispDevice device) async {
+    final String claim = device.fingerprint.trim().toLowerCase();
+    if (!WispSettings.isSha256Fingerprint(claim)) return;
+    pinnedPeers[PeerTrust.keyOf(device.alias, device.ip)] = PinnedPeer(
+      alias: device.alias,
+      ip: device.ip,
+      fingerprint: claim,
+      pinnedAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
+    await _trustStore.save(pinnedPeers);
+  }
+
+  /// 用户主动解除固定：下次连接重新"首次信任"。
+  Future<void> forgetPinnedPeer(PinnedPeer peer) async {
+    pinnedPeers.remove(PeerTrust.keyOf(peer.alias, peer.ip));
+    await _trustStore.save(pinnedPeers);
+    notifyListeners();
+  }
+
   /// [files] 为空时发送待发清单 [draft]（SendPage / 重发流程）；
   /// 传入 [files] 时直发这批文件（聊天 composer 附件），**不动 draft**。
   Future<String?> sendTo(
@@ -1072,6 +1170,9 @@ class AppState extends ChangeNotifier {
         ? List<TransferFile>.from(draft)
         : List<TransferFile>.from(files);
     if (payload.isEmpty) return '还没有选择文件';
+
+    final String? blocked = await _trustGate(device);
+    if (blocked != null) return blocked;
 
     final TransferSession session = TransferSession(
       id: DateTime.now().microsecondsSinceEpoch.toRadixString(16),
@@ -1093,6 +1194,9 @@ class AppState extends ChangeNotifier {
       session.status = TransferStatus.waiting;
       notifyListeners();
       await sender.prepare(session, device, pin: pin);
+      // 走到这里说明 TLS 握手已通过"对端证书 == 它声明的指纹"这道校验，
+      // 现在才值得记下这张证书——还没握手成功就固定，等于把伪造的声明当真。
+      await _pinPeer(device);
       if (session.status == TransferStatus.completed) {
         _finishSession(session, clearDraft: usesDraft);
         return null;
@@ -1507,6 +1611,14 @@ class AppState extends ChangeNotifier {
   /// 发送中/成功/失败都只改这一条消息的 [MessageStatus]，不动列表顺序——
   /// 重发一条两小时前的消息，它应该还在原来的位置，而不是跳到最底下。
   Future<String?> _deliver(WispDevice device, ChatMessage message) async {
+    final String? blocked = await _trustGate(device);
+    if (blocked != null) {
+      message.status = MessageStatus.failed;
+      message.error = blocked;
+      unawaited(_messageService.save(conversations));
+      notifyListeners();
+      return blocked;
+    }
     message.status = MessageStatus.sending;
     message.error = null;
     notifyListeners();
@@ -1519,6 +1631,7 @@ class AppState extends ChangeNotifier {
         text: message.text,
         timeMs: message.time.millisecondsSinceEpoch,
       );
+      await _pinPeer(device);
       message.status = MessageStatus.sent;
       message.error = null;
     } on SendFailure catch (e) {
@@ -1646,12 +1759,34 @@ class AppState extends ChangeNotifier {
   /// 把某一条请求推到用户眼前（重置这一条流程的桌面状态）。
   void _presentIncoming(IncomingRequest request) {
     incoming = request;
+    // 空间读数是"这一条请求"的：换一条就清空，别把上一条的剩余空间挂上去。
+    incomingFreeBytes = null;
+    incomingShortfall = null;
+    unawaited(_measureIncomingSpace(request));
     // 每次都是全新的一条流程：先把上一条流程的桌面状态清干净。
     _toastShown = false;
     _toastAccepted = false;
     _progressSurfaceShown = false;
     _desktopSuppressed = false;
     unawaited(_notifyDesktopIncoming(request));
+    notifyListeners();
+  }
+
+  /// 接收目录还装不装得下：在弹层推开之前读一次，让"装不下"出现在用户点
+  /// 接收之前，而不是写到一半才由系统报磁盘满。
+  ///
+  /// 文字消息不落盘，直接跳过；读不到可用空间时保持 null（不判断、不阻拦）。
+  Future<void> _measureIncomingSpace(IncomingRequest request) async {
+    if (request.isMessage) return;
+    final String? dir = await _receiver?.receiveDirectoryPath();
+    if (dir == null) return;
+    final int? free = await DiskSpace.freeBytes(dir);
+    final int needed =
+        request.files.fold<int>(0, (int sum, TransferFile f) => sum + f.size);
+    // 读数回来时可能已经换成下一条请求了（前一条被拒/被收），别覆盖。
+    if (!identical(incoming, request)) return;
+    incomingFreeBytes = free;
+    incomingShortfall = DiskSpace.shortfall(needed: needed, free: free);
     notifyListeners();
   }
 

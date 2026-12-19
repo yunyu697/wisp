@@ -6,7 +6,17 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// 内置自签证书的唯一入口：接收端建 TLS 上下文、设置页显示指纹，都从这里取。
+/// 本机证书的来源。
+///
+/// * [device]：每台设备首次启动时自己生成、存在应用支持目录里的独立证书。
+///   2.7.0 起的默认形态——同一张证书不再随安装包分发，别人拿到的安装包里
+///   也没有你的私钥。
+/// * [bundled]：回退到安装包内置的共享证书。只在生成失败（支持目录不可写）
+///   时出现，设置页要如实标注，别让「加密传输已开启」掩盖「证书是公共的」。
+/// * [none]：证书与私钥都取不到，接收端只能退回明文 HTTP。
+enum WispCertSource { device, bundled, none }
+
+/// 本机自签证书的唯一入口：接收端建 TLS 上下文、设置页显示指纹，都从这里取。
 ///
 /// 为什么集中一处：证书是"加密能不能用"和"指纹显示得对不对"的共同前提，
 /// 两边各读一份 assets 迟早会出现"开关显示已启用、实际还在明文"的错位。
@@ -19,6 +29,10 @@ class WispTls {
   static Uint8List? _certPem;
   static Uint8List? _keyPem;
   static String? _fingerprint;
+  static WispCertSource _source = WispCertSource.none;
+
+  /// 当前生效的证书来源。启动时由 [ensureDeviceCertificate] 写入。
+  static WispCertSource get source => _source;
 
   /// 测试用：把运行期证书目录指到临时目录，避免依赖 path_provider 的通道。
   static Directory? testRuntimeRoot;
@@ -70,15 +84,15 @@ class WispTls {
 
   /// 生成一张本机自签证书并落盘，返回是否成功。
   ///
-  /// 只用于安装包漏带证书的修复路径；正常安装仍使用构建时内置的证书，
-  /// 避免每次启动都生成新指纹、让两端重新互认。
+  /// 2.7.0 起这是**常规路径**：每台设备首次启动各生成一张，私钥只在本机，
+  /// 不再所有安装共用仓库里那张公开证书。设置页「重新生成本机证书」也走这里。
   static Future<bool> generate() async {
     try {
       final AsymmetricKeyPair pair = CryptoUtils.generateRSAKeyPair();
       final RSAPrivateKey privateKey = pair.privateKey as RSAPrivateKey;
       final RSAPublicKey publicKey = pair.publicKey as RSAPublicKey;
       final String csr = X509Utils.generateRsaCsrPem(
-        <String, String>{'CN': 'Wisp Local Transfer', 'O': 'Wisp'},
+        <String, String>{'CN': 'Wisp Device Certificate', 'O': 'Wisp'},
         privateKey,
         publicKey,
         san: <String>['localhost', '127.0.0.1'],
@@ -98,9 +112,51 @@ class WispTls {
       await certFile.writeAsString(cert, flush: true);
       await keyFile.writeAsString(key, flush: true);
       resetCache();
+      _source = WispCertSource.device;
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// 启动时确保本机有一张可用的独立证书。
+  ///
+  /// 顺序：已有且能配成对 → 直接用；没有或配不成对 → 现场生成；生成失败才回退
+  /// 安装包内置那张共享证书。**先删后建**是因为「文件存在」和「能配成对」是两件事：
+  /// 上次写到一半的 cert/key 会让 `context()` 静默返回 null，接收端悄悄退回明文，
+  /// 而设置页还显示着指纹。
+  static Future<WispCertSource> ensureDeviceCertificate() async {
+    final File? certFile = await _runtimeFile('cert.pem');
+    final File? keyFile = await _runtimeFile('key.pem');
+    if (certFile != null &&
+        keyFile != null &&
+        await certFile.exists() &&
+        await keyFile.exists()) {
+      if (await context() != null) {
+        _source = WispCertSource.device;
+        return _source;
+      }
+      await _deleteQuietly(certFile);
+      await _deleteQuietly(keyFile);
+      resetCache();
+    }
+    if (await generate() && await context() != null) {
+      return _source;
+    }
+    final Uint8List? asset = await _load(certAsset);
+    _source = asset == null ? WispCertSource.none : WispCertSource.bundled;
+    return _source;
+  }
+
+  /// 删除一个文件；失败不抛（调用方在做"修好为止"的重试）。
+  ///
+  /// 用 `File.delete` 而不是回收站：这里删的是本机生成的证书副本，
+  /// 目的是让下一次生成从干净状态开始。
+  static Future<void> _deleteQuietly(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (_) {
+      // 删不掉就继续尝试生成，生成会覆盖写。
     }
   }
 
@@ -142,7 +198,20 @@ class WispTls {
 
   /// 接收端用的 TLS 上下文。证书缺失或私钥不匹配时返回 null，
   /// 调用方据此退回明文 HTTP（设置页会如实显示，不假装安全）。
+  ///
+  /// 失败会**从磁盘重读一次**再试：刚写完 cert/key 就立刻建上下文时，
+  /// 实测会偶发第一次建不起来、清缓存后同一份文件又能建起来（2.7.0 首次
+  /// 生成证书时踩到）。判断不了是缓存还是读取时序，所以只做一次重读，
+  /// 文件真的不成对时仍然返回 null。
   static Future<SecurityContext?> context() async {
+    SecurityContext? built = await _buildContext();
+    if (built != null) return built;
+    resetCache();
+    built = await _buildContext();
+    return built;
+  }
+
+  static Future<SecurityContext?> _buildContext() async {
     final Uint8List? cert = _certPem ?? await _loadPem('cert.pem');
     final Uint8List? key = _keyPem ?? await _loadPem('key.pem');
     if (cert == null || key == null) return null;

@@ -9,10 +9,12 @@ import 'package:path_provider/path_provider.dart';
 import '../core/constants.dart';
 import '../core/username_scope.dart';
 import '../core/file_names.dart';
+import '../core/utils/format.dart';
 import '../models/device.dart';
 import '../models/message.dart';
 import '../models/transfer.dart';
 import 'android_platform.dart';
+import 'disk_space.dart';
 import 'discovery_service.dart';
 import 'settings_service.dart';
 import 'tls_service.dart';
@@ -445,6 +447,26 @@ class ReceiverService {
     final String sessionId = _newId();
     final List<TransferFile> acceptedFiles =
         files.where((TransferFile f) => accepted.contains(f.id)).toList();
+
+    // 空间预检：用户点了接收、发送方也已经开传之前就把"装不下"说出来。
+    // 以前要等写到一半才由系统报磁盘满，半截文件还要删——失败得毫无价值。
+    // 读不到可用空间（FFI 不支持、路径不存在）时 free 为 null，按旧行为放行。
+    final Directory dir = await _resolveDirectory();
+    final int neededBytes =
+        acceptedFiles.fold<int>(0, (int sum, TransferFile f) => sum + f.size);
+    final int? freeBytes = await DiskSpace.freeBytes(dir.path);
+    final int? shortfall = DiskSpace.shortfall(needed: neededBytes, free: freeBytes);
+    if (shortfall != null && shortfall > 0) {
+      onLog('拒绝 $remoteIp 的传输：接收目录空间不足，还差 ${Format.bytes(shortfall)}'
+          '（${dir.path}）');
+      await _json(request, 507, <String, dynamic>{
+        'message': 'insufficient storage',
+        'shortfall': shortfall,
+        'free': freeBytes,
+      });
+      return;
+    }
+
     final TransferSession session = TransferSession(
       id: sessionId,
       peerAlias: sender.alias,
@@ -464,7 +486,6 @@ class ReceiverService {
       _tokenIndex['$sessionId:${file.id}'] = token;
     }
 
-    final Directory dir = await _resolveDirectory();
     session.saveDir = dir.path;
     _sessions[sessionId] = _ReceiveSession(session: session, directory: dir);
     onStarted?.call(session);
@@ -748,6 +769,10 @@ class ReceiverService {
     }
     return utf8.decode(builder.takeBytes(), allowMalformed: true);
   }
+
+  /// 实际落盘目录（设置里的自定义目录 → 系统下载目录 → 文档 → 临时）。
+  /// 接收弹层的空间预检要用同一条解析链，否则提示的是"另一个盘"的剩余空间。
+  Future<String> receiveDirectoryPath() async => (await _resolveDirectory()).path;
 
   Future<Directory> _resolveDirectory() async {
     final String? configured = settings.saveDirectory;

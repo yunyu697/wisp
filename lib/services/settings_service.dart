@@ -26,6 +26,7 @@ class WispSettings {
   const WispSettings({
     required this.alias,
     required this.fingerprint,
+    this.deviceId = '',
     this.visible = true,
     this.encryption = true,
     this.pinEnabled = false,
@@ -57,7 +58,16 @@ class WispSettings {
   });
 
   final String alias;
+
+  /// 对端看到的身份：**本机证书的 SHA-256**（64 位小写十六进制）。
+  ///
+  /// 2.7.0 之前这里是 32 位随机串（协议里当设备 ID 用），导致两端没法真正
+  /// 比对方证书；现在它与证书同源，由启动流程按实际证书重算一次再落盘。
   final String fingerprint;
+
+  /// 本机的稳定随机 ID（32 位十六进制），只用于"排掉自己发的组播包"这类
+  /// 内部场景，不再对外声明。老版本把随机串叫 fingerprint，升级时原值搬到这里。
+  final String deviceId;
   final bool visible;
   final bool encryption;
   final bool pinEnabled;
@@ -146,6 +156,16 @@ class WispSettings {
   /// 是否设了识别用户名。
   bool get hasUsername => username.trim().isNotEmpty;
 
+  /// 落盘的 fingerprint 是否已经是"证书哈希"的形状（64 位十六进制）。
+  ///
+  /// 这一条是升级迁移的判据：2.6.x 存的是 32 位随机串，读到它必须换成
+  /// 真实证书哈希，否则对端拿我们的声明去比证书永远不等。
+  bool get hasCertFingerprint => isSha256Fingerprint(fingerprint);
+
+  /// 64 位十六进制判据（与 `WispTls` 里对端声明的判据同一口径）。
+  static bool isSha256Fingerprint(String value) =>
+      RegExp(r'^[0-9a-f]{64}$').hasMatch(value.trim().toLowerCase());
+
   /// 是否对这次入站请求免确认。白名单只认 fingerprint（对端自报值），
   /// 所以这是「免打扰」而不是身份认证；PIN / 用户名范围 / 证书校验仍照常生效。
   /// 无 fingerprint 的老设备永不自动接收；超限回落确认，防灌盘。
@@ -169,6 +189,8 @@ class WispSettings {
 
   WispSettings copyWith({
     String? alias,
+    String? fingerprint,
+    String? deviceId,
     bool? visible,
     bool? encryption,
     bool? pinEnabled,
@@ -201,7 +223,8 @@ class WispSettings {
   }) =>
       WispSettings(
         alias: alias ?? this.alias,
-        fingerprint: fingerprint,
+        fingerprint: fingerprint ?? this.fingerprint,
+        deviceId: deviceId ?? this.deviceId,
         visible: visible ?? this.visible,
         encryption: encryption ?? this.encryption,
         pinEnabled: pinEnabled ?? this.pinEnabled,
@@ -236,6 +259,7 @@ class WispSettings {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'alias': alias,
         'fingerprint': fingerprint,
+        'deviceId': deviceId,
         'visible': visible,
         'encryption': encryption,
         'pinEnabled': pinEnabled,
@@ -266,9 +290,24 @@ class WispSettings {
         'walkthroughMask': walkthroughMask,
       };
 
-  factory WispSettings.fromJson(Map<String, dynamic> json) => WispSettings(
+  factory WispSettings.fromJson(Map<String, dynamic> json) {
+    final String storedFingerprint = (json['fingerprint'] as String?) ?? '';
+    final String storedDeviceId = (json['deviceId'] as String?) ?? '';
+    // 升级迁移：2.6.x 及以前 `fingerprint` 存的是 32 位随机设备 ID。原值搬进
+    // deviceId 留作内部标识；fingerprint 先留空，由启动流程按本机真实证书重算
+    // （AppState.init → syncCertificateIdentity），不在这里猜。
+    final String deviceId = storedDeviceId.trim().isNotEmpty
+        ? storedDeviceId.trim()
+        : (storedFingerprint.trim().isNotEmpty
+            ? storedFingerprint.trim()
+            : _randomFingerprint());
+    final String fingerprint = isSha256Fingerprint(storedFingerprint)
+        ? storedFingerprint.trim().toLowerCase()
+        : '';
+    return WispSettings(
         alias: (json['alias'] as String?) ?? '我的设备',
-        fingerprint: (json['fingerprint'] as String?) ?? '',
+        fingerprint: fingerprint,
+        deviceId: deviceId,
         visible: (json['visible'] as bool?) ?? true,
         encryption: (json['encryption'] as bool?) ?? true,
         pinEnabled: (json['pinEnabled'] as bool?) ?? false,
@@ -317,10 +356,12 @@ class WispSettings {
         lastUpdateCheckMs: (json['lastUpdateCheckMs'] as num?)?.toInt() ?? 0,
         walkthroughMask: (json['walkthroughMask'] as num?)?.toInt() ?? 0,
       );
+  }
 
   static WispSettings defaults() => WispSettings(
         alias: _defaultAlias(),
-        fingerprint: _randomFingerprint(),
+        fingerprint: '',
+        deviceId: _randomFingerprint(),
         deviceKind: _guessDeviceKind(),
       );
 

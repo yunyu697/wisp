@@ -23,6 +23,7 @@ import 'package:wisp/models/network.dart';
 import 'package:wisp/models/transfer.dart';
 import 'package:wisp/services/receiver_service.dart';
 import 'package:wisp/services/settings_service.dart';
+import 'package:wisp/services/trust_store.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/transfer_page.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
@@ -154,6 +155,8 @@ void main() {
     'dlg-pin',
     'dlg-fingerprint',
     'dlg-trust-pick',
+    // 2.7.0 新增：固定指纹表（有记录才出现的条件行，解除是唯一出口）。
+    'dlg-pinned',
     'dlg-attachment-preview',
   ];
 
@@ -1056,7 +1059,16 @@ void main() {
         await tester.pumpAndSettle();
         await tapTip(tester, '设置', scene);
         await tapRow(tester, '加密传输', scene);
-      case 'dlg-trust-pick':
+      case 'dlg-pinned':
+        // 条件行：只在真的固定过设备之后才出现，所以先用状态造两条记录。
+        state.pinnedPeers[PeerTrust.keyOf('Mac mini', '192.168.1.24')] = PinnedPeer(
+            alias: 'Mac mini', ip: '192.168.1.24', fingerprint: 'a' * 64, pinnedAtMs: 1);
+        state.pinnedPeers[PeerTrust.keyOf('Tyler 的 iPhone', '192.168.1.30')] = PinnedPeer(
+            alias: 'Tyler 的 iPhone', ip: '192.168.1.30', fingerprint: 'b' * 64, pinnedAtMs: 2);
+        state.notifyListeners();
+        await tester.pumpAndSettle();
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '固定指纹', scene);      case 'dlg-trust-pick':
         // 白名单添加：候选只认「有稳定标识且还没在名单里」，一条都没有时
         // 会退化成提示。seeded 的三台设备正好都是候选，采的是列表那张脸。
         await tapTip(tester, '设置', scene);

@@ -1,11 +1,11 @@
 {
-  "version": "2.6.6",
-  "notes": "零间距判据从只统计升级为真判定：等分页签/图标钮组/列表行/索引条四族带理由豁免，认不出的判红，全站红 0；新增切岛前置与 18 条控制组。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-windows-x64-2.6.6-setup.exe",
+  "version": "2.7.0",
+  "notes": "每台设备独立证书（私钥不再随包分发）、指纹回归证书 SHA-256、首次连接固定与证书变更确认、接收前磁盘空间预检（装不下直接回 507）。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-windows-x64-2.7.0-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-windows-x64-2.6.6-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-macos-2.6.6.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-linux-x64-2.6.6.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.6.6/wisp-android-2.6.6.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-windows-x64-2.7.0-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-macos-2.7.0.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-linux-x64-2.7.0.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-android-2.7.0.apk"
   }
 }

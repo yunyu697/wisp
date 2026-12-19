@@ -686,3 +686,36 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-20 | Wisp 2.6.6 J4 转正轮 | 新增 WA-44 并置 fixed；新增 `test/support/gap_family.dart`（四族 + 切岛）与 `test/gap_gate_test.dart` 18 条；探针 Flex 分支改为「先切岛再分族」，`CENSUS` 加 `gapExempt=`；版本号进位到 2.6.6 |
+## 2.7.0 · 设备身份与接收前置条件（2026-12-20）
+
+### 结论
+
+- 三处「界面说安全、实际不安全」和「先做后说」的账一次收清：**每台设备独立证书**（私钥不再随包分发）、**`fingerprint` 回归证书 SHA-256 + TOFU 固定**、**接收前磁盘空间预检**。
+- 元素 **36928 / 覆盖 36928 = 100%**、文字 30276、可点件 6652、**384 次采样 / 27 组**（新增 `dlg-pinned` 四档）。
+- 新增 WA-45（共享证书 + 名义加密）、WA-46（声明非证书哈希、无首次信任）、WA-47（接收先动手后报错）并全部置 fixed。
+
+### 判据形态
+
+- 身份层：`WispTls.ensureDeviceCertificate()` 三态来源 `device / bundled / none`；配不成对先删后建（`File.delete`，不进回收站）；`generate()` 变常规路径（CN `Wisp Device Certificate`，3650 天）。
+- 声明层：`WispSettings.fingerprint` 只存 64 位小写 hex，老 32 位串迁进 `deviceId`；`isSha256Fingerprint()` 是 TOFU 与握手比对的同一判据；非 hex 声明一律不参与比对（老客户端不被误挡）。
+- 信任层：`PeerTrust` key `别名小写@IP`，三态 `unknown / trusted / changed`；`changed` 走 `onTrustConflict` 确认，拒绝则返回阻断文案且不建会话；设置 → 安全的条件行「固定指纹」是唯一出口，可逐条解除。
+- 空间层：`DiskSpace.freeBytes`（Win `GetDiskFreeSpaceExW` / `statvfs` / `statfs`）+ 64 MiB 预留 → `shortfall`；接收端在 `onStarted` 之前判，装不下回 **507**；弹层「还差 X」+ 按钮禁用，发送端有对应 507 文案。
+
+### 控制组
+
+- `test/identity_trust_test.dart` **18 条**：证书生成/复用/形状/残缺重建、设置迁移（32→deviceId、64 保留、copyWith 落盘）、TOFU 三态与换 IP 不误判、坏固定表当空表、shortfall 四档、路径不存在返回 null、Windows 真实读数与 `Get-PSDrive` 差 < 2 GiB。
+- `test/trust_ui_test.dart` **4 条**：证书变拒绝 → 不建会话；确认 → 换新固定；解除固定 → 重算首次信任；设置弹层列出并解除。
+- `test/incoming_sheet_test.dart` 补 1 条：装不下时弹层写清差额、按钮变「空间不足」且按不动。
+
+### 复验记录（2.7.0）
+
+- `flutter analyze lib test` No issues found。
+- 探针 **27 组全过**、384 次采样、3 分 36 秒；`ISSUE|` 零条；`EXEMPT|J4-gapZero` 520 条；`tapSmall / fontSmall / clipHard / unlabeled / centerOff / gapZero / orphan` 全 0；`TRUNC` 570 条全 `ellipsis`。
+- `dlg-pinned` 四档 `LAYER|dialog=2`；元素 134 / 108（1440 / 900），截断 0、小热区 0。
+- golden 重录 5 张：`04-settings` / `09-narrow-settings` / `11-settings-landscape` / `30-settings-desktop`（加密行新增「本机证书 · 指纹」副标题）、`15-release-notes`（图内「共 96 个版本，当前 v2.7.0」）；`03-transfer` 重录后像素 0.0% 差异，已还原为 HEAD 版本，不进提交。
+
+### 变更记录（2.7.0）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-20 | Wisp 2.7.0 身份与前置条件轮 | 新增 WA-45 / WA-46 / WA-47 并置 fixed；新增 `lib/services/trust_store.dart`、`lib/services/disk_space.dart`、`test/identity_trust_test.dart`（18）、`test/trust_ui_test.dart`（4）；探针新增 `dlg-pinned` 场景；`pubspec` 加 `ffi`；README §八 第 1、2 条按新实现重写；版本号进位到 2.7.0 |- 全量 `flutter test` **607 过 / 0 败**（2.6.6 的 584 + 18 + 4 + 1）；goldens 重录 5 张，`03-transfer` 像素无变化已还原。

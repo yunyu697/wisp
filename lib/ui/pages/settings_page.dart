@@ -15,6 +15,8 @@ import '../../models/device.dart';
 import '../../models/network.dart';
 import '../../services/desktop_service.dart';
 import '../../services/settings_service.dart';
+import '../../services/tls_service.dart';
+import '../../services/trust_store.dart';
 import '../../services/update_installer.dart';
 import '../../services/update_service.dart';
 import '../../state/app_state.dart';
@@ -478,6 +480,16 @@ List<Widget> _buildGroups(BuildContext context, AppState state) {
                 state.certFingerprint == null ? null : state.setEncryption,
           ),
         ),
+        // TOFU 固定表：独立证书解决"私钥是不是大家都有"，这一行解决
+        // "第一次见到的到底是不是它"。只在真的固定过之后才出现。
+        if (state.pinnedPeers.isNotEmpty)
+          _SettingRow(
+            icon: WispIcons.fingerprint,
+            title: '固定指纹',
+            value: '${state.pinnedPeers.length} 台',
+            subtitle: '对方证书变了会先停下问你；点这里可以解除某一条',
+            onTap: () => _showPinnedPeers(context, state),
+          ),
       ],
     ),
     _Group(
@@ -732,14 +744,20 @@ String _serviceSubtitle(AppState state) {
   }
 }
 
-/// 加密状态的一句话结论：证书在不在、现在到底走没走 TLS。
+/// 加密状态的一句话结论：证书在不在、证书是谁的、现在到底走没走 TLS。
 /// 不能把"开关打开"当成"已加密"——证书加载失败时开关是开的、链路仍是明文。
 String _tlsSubtitle(AppState state) {
   final String? fp = state.certFingerprint;
   if (!state.settings.encryption) return '已关闭，当前走明文 HTTP';
-  if (fp == null) return '未找到证书，加密不可用；点这里生成证书';
+  if (fp == null) return '未找到证书，加密不可用；点这里生成本机证书';
   final String short = fp.split(':').take(4).join(':');
-  return state.encrypted ? 'TLS 已启用 · 指纹 $short…' : '证书就绪，服务重启后生效';
+  if (!state.encrypted) return '证书就绪，服务重启后生效';
+  // 2.7.0 起默认是每机一张独立证书；回退到安装包共享证书时必须写明，
+  // 否则「TLS 已启用」会掩盖「这张私钥所有安装都有」。
+  if (state.certSource == WispCertSource.bundled) {
+    return 'TLS 已启用 · 安装包共享证书 · 指纹 $short…';
+  }
+  return 'TLS 已启用 · 本机证书 · 指纹 $short…';
 }
 
 Future<void> _showCertificateSetup(
@@ -829,14 +847,18 @@ void _showFingerprint(BuildContext context, AppState state) {
           ),
           const SizedBox(height: 14),
           Text(
-            '这是内置自签证书的 SHA-256 指纹，与 openssl 的输出一致。\n'
+            '这是本机证书的 SHA-256 指纹，与 openssl 的输出一致。\n'
             '局域网直连无法走 CA 链，信任模型是"指纹 + 同一网段"：'
             '首传时两端各看一次，指纹一致即可。',
             style: Theme.of(dialogContext).textTheme.bodySmall,
           ),
           const SizedBox(height: 10),
           Text(
-            '所有安装包共用这一张证书，它防的是同网段的旁听，不用于区分"是哪台机器"。',
+            state.certSource == WispCertSource.bundled
+                ? '当前退回了安装包内置的共享证书：加密仍然生效，但私钥所有安装都有，'
+                    '只挡旁听，不区分"是哪台机器"。换一台有写入权限的目录后重新生成即可。'
+                : '这张证书与私钥只在当前设备上生成、只存在这台机器里，'
+                    '不再随安装包分发。换机或重装会换一张，对端会看到指纹变化并请你确认。',
             style: Theme.of(dialogContext).textTheme.bodySmall,
           ),
         ],
@@ -845,6 +867,87 @@ void _showFingerprint(BuildContext context, AppState state) {
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
           child: const Text('知道了'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// TOFU 固定表：列出已经记住的设备，允许手动解除。
+///
+/// 解除之后这台设备会重新走一次"首次信任"——这正是修完对方重装、又不想
+/// 在弹层里当次确认时的第二条路。
+Future<void> _showPinnedPeers(BuildContext context, AppState state) {
+  return showDialog<void>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      backgroundColor: WispColors.surface(dialogContext),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      title: const Text('固定指纹'),
+      content: SizedBox(
+        width: 420,
+        child: StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setLocal) {
+            final List<PinnedPeer> peers = state.pinnedPeers.values.toList()
+              ..sort((PinnedPeer a, PinnedPeer b) => a.alias.compareTo(b.alias));
+            if (peers.isEmpty) {
+              return Text(
+                '还没有固定任何设备。给一台设备发送成功后，会自动记住它的证书。',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              );
+            }
+            return SizedBox(
+              height: 260,
+              child: ListView.separated(
+                itemCount: peers.length,
+                separatorBuilder: (BuildContext _, int __) => Divider(
+                  height: 1,
+                  color: WispColors.line(ctx),
+                ),
+                itemBuilder: (BuildContext itemContext, int index) {
+                  final PinnedPeer peer = peers[index];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                peer.alias.isEmpty ? peer.ip : peer.alias,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(itemContext).textTheme.bodyMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${peer.ip} · ${_shortFingerprint(peer.fingerprint)}',
+                                style: Theme.of(itemContext).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            await state.forgetPinnedPeer(peer);
+                            setLocal(() {});
+                          },
+                          child: const Text('解除'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('关闭'),
         ),
       ],
     ),

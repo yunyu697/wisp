@@ -250,4 +250,38 @@ void main() {
         closeTo(32, 1));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('接收目录装不下时：弹层先说清还差多少，接收按钮不动', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(420, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final _PingableState state = _PingableState();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const MaterialApp(home: HomeShell()),
+      ),
+    );
+    await tester.pump();
+
+    state.handleIncomingRequest(_fakeRequest());
+    await _pumpSheet(tester);
+    expect(find.text('接收'), findsOneWidget);
+
+    // 真实链路里这是 _measureIncomingSpace 回填的两个读数；这里直接摆上去验界面后果。
+    state.incomingFreeBytes = 1 << 30;
+    state.incomingShortfall = 3 << 30;
+    state.ping();
+    await _pumpSheet(tester);
+
+    expect(find.textContaining('装不下这次的内容'), findsOneWidget,
+        reason: '空间不够必须在列表下方直说，不能让用户点了才发现');
+    expect(find.textContaining('还差 3.0 GB'), findsOneWidget);
+    final FilledButton btn =
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, '空间不足'));
+    expect(btn.onPressed, isNull, reason: '装不下时接收按钮必须按不动');
+    expect(find.text('接收'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
