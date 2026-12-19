@@ -132,53 +132,60 @@ Future<void> showDeviceSheet(BuildContext context, AppState state, WispDevice de
   return showModalBottomSheet<void>(
     context: context,
     constraints: const BoxConstraints(maxWidth: 480),
-    builder: (BuildContext sheetContext) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          DeviceAvatar(kind: device.kind, size: 58, name: device.alias),
-          const SizedBox(height: 12),
-          Text(device.alias, style: Theme.of(sheetContext).textTheme.headlineMedium),
-          const SizedBox(height: 4),
-          Text(
-            '${device.modelLabel} · ${device.ip}:${device.port}',
-            style: Theme.of(sheetContext).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              color: WispColors.surface(sheetContext),
-              border: Border.all(color: WispColors.line(sheetContext)),
+    builder: (BuildContext sheetContext) => SingleChildScrollView(
+      // 900×600 下这张卡比弹层给的半屏还高 57px，直接 Column 会溢出：
+      // 内容被切掉、控制台报 RenderFlex overflowed。包一层滚动，弹层不改高度，
+      // 小窗口下滑到底还能看见「发送文件」。
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            DeviceAvatar(kind: device.kind, size: 58, name: device.alias),
+            const SizedBox(height: 12),
+            Text(device.alias,
+                style: Theme.of(sheetContext).textTheme.headlineMedium),
+            const SizedBox(height: 4),
+            Text(
+              '${device.modelLabel} · ${device.ip}:${device.port}',
+              style: Theme.of(sheetContext).textTheme.bodySmall,
             ),
-            child: Column(
-              children: <Widget>[
-                _DetailRow(label: '协议版本', value: device.version),
-                const SizedBox(height: 10),
-                _DetailRow(label: '指纹', value: device.shortFingerprint),
-                const SizedBox(height: 10),
-                _DetailRow(label: '传输加密', value: device.https ? '已开启' : '未开启'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () async {
-                Navigator.of(sheetContext).pop();
-                await startSendFlow(context, state, device);
-              },
-              icon: const WispT1Icon(T1Glyph.send, size: 18),
-              label: const Text('发送文件'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(42),
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: WispColors.surface(sheetContext),
+                border: Border.all(color: WispColors.line(sheetContext)),
+              ),
+              child: Column(
+                children: <Widget>[
+                  _DetailRow(label: '协议版本', value: device.version),
+                  const SizedBox(height: 10),
+                  _DetailRow(label: '指纹', value: device.shortFingerprint),
+                  const SizedBox(height: 10),
+                  _DetailRow(
+                      label: '传输加密', value: device.https ? '已开启' : '未开启'),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () async {
+                  Navigator.of(sheetContext).pop();
+                  await startSendFlow(context, state, device);
+                },
+                icon: const WispT1Icon(T1Glyph.send, size: 18),
+                label: const Text('发送文件'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

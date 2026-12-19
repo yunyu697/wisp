@@ -199,3 +199,36 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-19 | Wisp 2.5.30 语义色轮（WA-30 收口） | WA-30 置 fixed；探针对表 24→44 组；对稿替代口径 / 弹层分母 / `.shots` 三处口径写入本表 |
+
+## 弹层覆盖补采（2.5.31，2026-12-19）
+
+上一轮把「弹层分母 11/27」定成口径，代价是 16 个界面单元从没被采过。这一轮按触发形态分三类补齐（确认类 / 选择类 / 输入类），补采当场抓到两条只在最小窗口出现的裁切。
+
+| ID | 首次发现 | 页面/路由 | 类型 | 等级 | 状态 | 摘要 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WA-31 | 2026-12-19 | 聊天 / 设备详情弹层 | 布局 | P2 | fixed（2.5.31） | 900×600 下弹层内容比可用高度高 **57px**，底部「发送文件」整块被切；Flutter 报 `RenderFlex overflowed by 57 pixels on the bottom`。1440×900 与 1024×768 正常，所以只跑常驻页时永远碰不到 | `device_sheets.dart:131-190`；探针 `J7-framework|sheet-device` 明暗各 1 条 |
+| WA-32 | 2026-12-19 | 设置 / 网络接口弹层 | 布局 | P2 | fixed（2.5.31） | 900×600 + 三块网卡时高 **21px**，最后一块「虚拟网卡」被切，连它上面的说明一起顶出可视区 | `settings_page.dart:1042-1086`；探针 `J7-framework|sheet-nic` 明暗各 1 条 |
+
+- 修法一致：弹层高度不动，内容外包一层 `SingleChildScrollView`，小窗口下滑能看到最后一项；1440 下渲染不变（goldens 零位移）。没有改任何间距、字号或颜色——这两条是「容器没给滚动」，不是「排得太挤」。
+- 两条都不会报错、只是内容消失，属于「静默裁切」：没有 `J7` 就没有任何判据会红。因此探针新增 `LAYER|` 行（对话框 / 菜单 / 弹层条数），一个「触发点了但弹层没开」的场景不再输出一份主界面读数冒充全绿。
+
+### 复验记录（2.5.31 弹层补采）
+
+- **覆盖：11/27 → 24/27。** 新增 19 个场景，全部实测真的打开了对应弹层（`LAYER` 行 dialog=1 / menu=2–5 / sheet=1–2）：
+  - 确认类 3：`dlg-conv-delete`（删除会话）、`dlg-chat-delete`（删除这段对话）、`dlg-history-clear`（清空记录）。
+  - 选择类 13：`menu-conv-row`、`menu-chat-more`、`menu-msg-actions`、`menu-composer`、`menu-contact-row`、`sheet-history-actions`、`sheet-device`、`sheet-target-picker`、`sheet-manual-connect`、`sheet-update`、`sheet-release-notes`、`sheet-walkthrough`、`sheet-nic`。
+  - 输入类 3：`dlg-edit-alias`、`dlg-edit-username`、`dlg-edit-port`。
+  - 手机分支 2（420p android）：`sheet-msg-actions`（长按消息走底部弹层，桌面走 `showMenu`）、`menu-composer`。
+- **仍未覆盖 3 项**（写清原因，不占覆盖率）：
+  - 传输页：需要真实传输会话（socket + 进度流），探针在 widget test 里造不出稳定的进度，硬造就是假数据。
+  - 目录选择对话框：`FilePicker.platform.getDirectoryPath` 是系统原生弹窗，widget test 拿不到它的界面。
+  - 附件动作菜单：多附件消息的二级菜单，需要构造带 2 个以上附件的消息，本轮未造。
+- **部分覆盖 1 项**：设置内值编辑对话框 3/6（设备名称 / 识别用户名 / 监听端口），另 3 个（更新频率、保存位置、超限回落阈值）与它们同骨架但不建议算满。
+- 读数：探针 **19 组全过、51 秒**；`J1/J2/J3/J5/J6/J7` 零条；`J4-gapZero` 476 条（新采的弹层带进来的菜单项/行间距，仍按既有口径只统计、不判红）；`probe-miss / scene-failed / scene-empty` 零条。
+- 全量：`flutter analyze` No issues found；`flutter test` **544 过 / 0 败**（538 + 新增 6 组探针），`test/goldens/*` 与本机 `.shots/` 零位移。
+
+### 变更记录（2.5.31 弹层补采）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-19 | Wisp 2.5.31 弹层覆盖补采 | 新增 WA-31、WA-32 并置 fixed；覆盖 11/27 → 24/27；探针新增 19 个场景、6 个测试组与 `LAYER|` 行；未覆盖 3 项 / 部分覆盖 1 项写进报告 §6 |

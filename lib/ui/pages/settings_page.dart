@@ -1043,35 +1043,40 @@ Future<void> _pickInterface(BuildContext context, AppState state) async {
     context: context,
     constraints: const BoxConstraints(maxWidth: 480),
     builder: (BuildContext sheetContext) => SafeArea(
-      child: RadioGroup<String>(
-        groupValue: state.settings.networkInterface ?? '',
-        onChanged: (String? v) => Navigator.of(sheetContext).pop(v),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-              child: Text('选择网络接口',
-                  style: Theme.of(sheetContext).textTheme.headlineMedium),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: Text(
-                '多网卡时，组播走哪一块决定了能不能发现设备。',
-                style: Theme.of(sheetContext).textTheme.bodySmall,
+      // 900×600 + 三块网卡时这份清单比弹层给的半屏高 21px，Column 直接溢出，
+      // 最后一项被切掉还报 RenderFlex overflowed。包滚动，项数再多也不切。
+      child: SingleChildScrollView(
+        child: RadioGroup<String>(
+          groupValue: state.settings.networkInterface ?? '',
+          onChanged: (String? v) => Navigator.of(sheetContext).pop(v),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+                child: Text('选择网络接口',
+                    style: Theme.of(sheetContext).textTheme.headlineMedium),
               ),
-            ),
-            for (final NetworkInterfaceInfo info in options)
-              RadioListTile<String>(
-                value: info.id,
-                title: Text(info.name),
-                subtitle: info.address.isEmpty
-                    ? const Text('自动选择默认网卡')
-                    : Text('${info.address}${info.isVirtual ? ' · 虚拟网卡' : ''}'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: Text(
+                  '多网卡时，组播走哪一块决定了能不能发现设备。',
+                  style: Theme.of(sheetContext).textTheme.bodySmall,
+                ),
               ),
-            const SizedBox(height: 8),
-          ],
+              for (final NetworkInterfaceInfo info in options)
+                RadioListTile<String>(
+                  value: info.id,
+                  title: Text(info.name),
+                  subtitle: info.address.isEmpty
+                      ? const Text('自动选择默认网卡')
+                      : Text(
+                          '${info.address}${info.isVirtual ? ' · 虚拟网卡' : ''}'),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     ),

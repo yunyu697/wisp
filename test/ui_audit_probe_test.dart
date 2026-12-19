@@ -17,6 +17,7 @@ import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/contact.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
+import 'package:wisp/models/network.dart';
 import 'package:wisp/models/transfer.dart';
 import 'package:wisp/services/receiver_service.dart';
 import 'package:wisp/services/settings_service.dart';
@@ -55,6 +56,45 @@ void main() {
     'send-sheet',
     'incoming',
     'inspector',
+  ];
+
+  // 弹层补采：把台账「未覆盖的 16 个界面单元」按触发形态分三类补齐。
+  //
+  // 分类不是为了排版好看，而是因为三类的失败模式不同：确认类是同一套
+  // `AlertDialog` 骨架，危险动作的颜色与按钮顺序最容易走样；选择类是
+  // `showMenu` / `showModalBottomSheet`，命中区与「菜单项挨太近」最容易漏；
+  // 输入类是带 `TextField` 的对话框，光标、计数器、多行说明最容易挤。
+  // 所以按类各采一遍，不抽一个「代表」。
+  const List<String> overlaysDeep = <String>[
+    // 选择类
+    'menu-conv-row',
+    'menu-chat-more',
+    'menu-msg-actions',
+    'menu-composer',
+    'menu-contact-row',
+    'sheet-history-actions',
+    'sheet-device',
+    'sheet-target-picker',
+    'sheet-manual-connect',
+    'sheet-update',
+    'sheet-release-notes',
+    'sheet-walkthrough',
+    'sheet-nic',
+    // 确认类
+    'dlg-conv-delete',
+    'dlg-chat-delete',
+    'dlg-history-clear',
+    // 输入类
+    'dlg-edit-alias',
+    'dlg-edit-username',
+    'dlg-edit-port',
+  ];
+
+  // 手机档只补两处「桌面根本没有这个分支」的：长按消息在触屏走底部弹层
+  // （桌面走的是 showMenu），输入区菜单同位置但命中区按 32 判。
+  const List<String> overlaysPhone = <String>[
+    'sheet-msg-actions',
+    'menu-composer',
   ];
 
   setUpAll(() async {
@@ -276,6 +316,107 @@ void main() {
     }
   }
 
+  /// 设置页的行：先滚进视口再点。900×600 下「键盘走查」「监听端口」都在
+  /// 屏幕外，直接 tap 会点到别的控件上，采出来的就不是这一行开的弹层。
+  Future<void> tapRow(WidgetTester tester, String label, String scene) async {
+    final Finder f = find.text(label);
+    if (f.evaluate().isEmpty) {
+      _issue('probe-miss', scene, 'row "$label" 缺失');
+      return;
+    }
+    try {
+      await tester.ensureVisible(f.first);
+      await tester.pumpAndSettle();
+    } catch (_) {
+      // 不在可滚动容器里（菜单、对话框里的行）就按原位置点。
+    }
+    await tester.tap(f.first);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> actOverlayDeep(
+      WidgetTester tester, String scene, AppState state) async {
+    switch (scene) {
+      // ---- 选择类 ----
+      case 'menu-conv-row':
+        await tester.longPress(find.text('Travis Barker').first);
+        await tester.pumpAndSettle();
+      case 'menu-chat-more':
+        await tapText(tester, 'Travis Barker', scene);
+        await tapTip(tester, '更多', scene);
+      case 'menu-msg-actions':
+      case 'sheet-msg-actions':
+        await tapText(tester, 'Travis Barker', scene);
+        await tester.longPress(find.textContaining('Hey!').first);
+        await tester.pumpAndSettle();
+      case 'menu-composer':
+        await tapText(tester, 'Travis Barker', scene);
+        await tapTip(tester, '发送文件或剪贴板', scene);
+      case 'menu-contact-row':
+        await tapTip(tester, '联系人', scene);
+        await tester.longPress(find.text('Travis Barker').first);
+        await tester.pumpAndSettle();
+      case 'sheet-history-actions':
+        await tapTip(tester, '文件', scene);
+        await tapText(tester, 'backpack-design-final-v3.png', scene);
+      case 'sheet-device':
+        await tapText(tester, 'Travis Barker', scene);
+        await tapTip(tester, '更多', scene);
+        await tapText(tester, '设备详情', scene);
+      case 'sheet-target-picker':
+        await tapTip(tester, '新消息', scene);
+      case 'sheet-manual-connect':
+        await tapTip(tester, '新消息', scene);
+        await tapText(tester, '手动输入 IP 连接', scene);
+      case 'sheet-update':
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '检查更新', scene);
+      case 'sheet-release-notes':
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '更新日志', scene);
+      case 'sheet-walkthrough':
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '键盘走查', scene);
+      case 'sheet-nic':
+        await tapTip(tester, '设置', scene);
+        // 真机上有网卡才会弹这一层；测试环境里 `NetworkInterface.list()`
+        // 没跑过，不造两块就会走「没有找到可用的局域网网卡」的 toast，
+        // 采到的是一份什么都没开的读数。
+        state.interfaces = <NetworkInterfaceInfo>[
+          const NetworkInterfaceInfo(
+              name: '以太网', address: '192.168.1.20', isVirtual: false,
+              isDefault: true),
+          const NetworkInterfaceInfo(
+              name: 'vEthernet (WSL)', address: '172.20.0.1', isVirtual: true),
+        ];
+        state.notifyListeners();
+        await tester.pumpAndSettle();
+        await tapRow(tester, '网络接口', scene);
+      // ---- 确认类 ----
+      case 'dlg-conv-delete':
+        await tester.longPress(find.text('Travis Barker').first);
+        await tester.pumpAndSettle();
+        await tapText(tester, '删除会话', scene);
+      case 'dlg-chat-delete':
+        await tapText(tester, 'Travis Barker', scene);
+        await tapTip(tester, '更多', scene);
+        await tapText(tester, '删除这段对话', scene);
+      case 'dlg-history-clear':
+        await tapTip(tester, '文件', scene);
+        await tapText(tester, '清空', scene);
+      // ---- 输入类 ----
+      case 'dlg-edit-alias':
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '设备名称', scene);
+      case 'dlg-edit-username':
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '识别用户名', scene);
+      case 'dlg-edit-port':
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '监听端口', scene);
+    }
+  }
+
   for (final String theme in <String>['light', 'dark']) {
     for (final List<Object> w in <List<Object>>[
       <Object>['1440', const Size(1440, 900)],
@@ -331,6 +472,50 @@ void main() {
         }
       }, timeout: const Timeout(Duration(minutes: 8)));
     }
+  }
+
+  // 弹层补采（2.5.31）：19 个界面单元按类补齐，桌面两档各跑一遍。
+  for (final String theme in <String>['light', 'dark']) {
+    for (final List<Object> w in <List<Object>>[
+      <Object>['1440', const Size(1440, 900)],
+      <Object>['900', const Size(900, 600)],
+    ]) {
+      final String widthName = w[0] as String;
+      final Size size = w[1] as Size;
+
+      testWidgets('$widthName/$theme 弹层补采（确认/选择/输入）',
+          (WidgetTester tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = size;
+        try {
+          for (final String scene in overlaysDeep) {
+            await shot(tester, scene, widthName, theme, seeded(),
+                (AppState state) => actOverlayDeep(tester, scene, state));
+          }
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+          tester.view.reset();
+        }
+      }, timeout: const Timeout(Duration(minutes: 12)));
+    }
+  }
+
+  for (final String theme in <String>['light', 'dark']) {
+    testWidgets('420p/$theme 弹层补采（手机分支）', (WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(420, 900);
+      try {
+        for (final String scene in overlaysPhone) {
+          await shot(tester, scene, '420p', theme, seeded(),
+              (AppState state) => actOverlayDeep(tester, scene, state));
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        tester.view.reset();
+      }
+    }, timeout: const Timeout(Duration(minutes: 6)));
   }
 
   // 真手机形态：420 宽 + android 平台，壳层会换成底栏；上一轮只跑了
@@ -456,8 +641,8 @@ void main() {
 // ---------------------------------------------------------------- census
 
 final Map<String, dynamic> _report = <String, dynamic>{
-  'version': '2.5.30',
-  'commit': '8225d4d',
+  'version': '2.5.31',
+  'commit': 'd3f7753',
   'standard': 'DPP-1.0 1.38.1',
   'runs': <Map<String, Object?>>[],
 };
@@ -669,6 +854,20 @@ void census(
       '|interactive=$interactive|covered=$covered|tapSmall=${smallTap.length}'
       '|fontSmall=${smallFont.length}|trunc=$trunc|unlabeled=${unlabeled.length}'
       '|centerOff=${centerOff.length}|gapZero=${gapZero.length}');
+  // 这一场景到底有没有弹层：对话框 / 菜单 / 弹层的条数。没有这一行，一个
+  // 「触发点了但弹层没开」的场景会照常输出一份主界面的读数，看着全绿。
+  // 泛型控件的 runtimeType 带尖括号（`PopupMenuItem<String>`），只比基名会
+  // 永远匹配不上，所以用前缀。
+  int byPrefix(String name) => find
+      .byWidgetPredicate(
+          (Widget w) => w.runtimeType.toString().startsWith(name))
+      .evaluate()
+      .length;
+  debugPrint('LAYER|$scene|$width|$theme|dialog='
+      '${find.byType(AlertDialog).evaluate().length}'
+      '|menu=${byPrefix('PopupMenuItem')}'
+      '|bar=${byPrefix('ModalBarrier')}'
+      '|sheet=${byPrefix('BottomSheet')}');
   _runs.add(<String, Object?>{
     'scene': scene,
     'width': width,
