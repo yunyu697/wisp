@@ -1,11 +1,11 @@
 {
-  "version": "2.10.0",
-  "notes": "入站验签：收到东西之前先回头核对发送方的证书，对不上就拒；核不上照收，但如实标成未核对。入站也记你了——同一台设备换了证书，弹层会写清两次指纹并停下问一句。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-windows-x64-2.10.0-setup.exe",
+  "version": "2.11.0",
+  "notes": "检查更新里的镜像不再铺一屏：合成一个「下载源」下拉，打开弹层时自动测一遍各线路延迟（只量首包），没测通就如实写超时或连不上。选哪条由你决定，默认仍是官方直连，下载完照样比 sha256。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.11.0/wisp-windows-x64-2.11.0-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-windows-x64-2.10.0-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-macos-2.10.0.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-linux-x64-2.10.0.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-android-2.10.0.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.11.0/wisp-windows-x64-2.11.0-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.11.0/wisp-macos-2.11.0.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.11.0/wisp-linux-x64-2.11.0.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.11.0/wisp-android-2.11.0.apk"
   }
 }

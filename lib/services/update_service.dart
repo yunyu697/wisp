@@ -12,8 +12,9 @@
 ///
 /// **镜像策略**：GitHub Raw 与 Releases 下载都支持「前缀代理」，即
 /// `https://ghfast.top/https://github.com/...` 这种把完整原地址接在镜像域名后面的
-/// 形式。清单请求按 官方 → 镜像 逐个试，下载列表则把官方地址和每个镜像并列展示，
-/// 由用户挑顺手的（自动选镜像下载有供应链风险，让用户自己决定）。
+/// 形式。清单请求按 官方 → 镜像 逐个试；界面只给一个「下载源」下拉，选项里
+/// 带上实测延迟（[WispSourceProbe]），由用户挑顺手的——镜像不常驻铺成一片链接，
+/// 也不自动替用户选（自动选镜像下载有供应链风险，让用户自己决定）。
 library;
 
 import 'dart:async';
@@ -56,9 +57,9 @@ class WispUpdateSource {
 
   /// 可手动选择的下载源：官方直连在前，其余按 [mirrors] 顺序。
   ///
-  /// 展示名刻意与「手动下载」列表里的 `官方源 · GitHub` / `加速镜像 · xxx`
-  /// 不同：那两行是**发布页链接**，这里是**下载安装包时走哪条线路**，
-  /// 混用名字会让人以为是同一个开关。
+  /// 界面只把这几个选项放进一个下拉，选中项决定「一键更新 / 仅下载 / 打开下载页」
+  /// 全部走哪条线路；列表里不再给每个镜像铺一行链接——镜像站常驻显示既占地方，
+  /// 又让人以为"每个都要点一遍"。
   ///
   /// 做成 static final（只算一次）：DropdownButton 用值相等匹配当前项，
   /// 每次重建都给出新实例会让它选不中、直接抛断言。
@@ -94,6 +95,121 @@ class WispUpdateSourceOption {
 
   @override
   int get hashCode => prefix.hashCode;
+}
+
+/// 一次线路测速的结论。
+///
+/// 只用来帮用户挑线路——**不参与任何校验**：延迟低不代表内容可信，下载完照样
+/// 要比 sha256。分开列成枚举是因为三种"没用"的原因对用户的意思不同：
+/// 超时可以再试一次，连不上说明这条线路挂了，测速中则是还没轮到它。
+enum WispSpeedVerdict { pending, ok, timeout, failed }
+
+/// 一条线路的测速结果。`prefix == null` 对应官方直连。
+class WispSourceSpeed {
+  const WispSourceSpeed(this.prefix, this.verdict, [this.ms]);
+
+  const WispSourceSpeed.pending(this.prefix)
+      : verdict = WispSpeedVerdict.pending,
+        ms = null;
+
+  /// 下拉里显示的那一格文字。数字给毫秒，不给 0.13 秒这种要在脑子里换算的写法。
+  String get label {
+    switch (verdict) {
+      case WispSpeedVerdict.ok:
+        return '${ms ?? 0} ms';
+      case WispSpeedVerdict.timeout:
+        return '超时';
+      case WispSpeedVerdict.failed:
+        return '连不上';
+      case WispSpeedVerdict.pending:
+        return '测速中';
+    }
+  }
+
+  bool get isOk => verdict == WispSpeedVerdict.ok;
+
+  final String? prefix;
+  final WispSpeedVerdict verdict;
+  final int? ms;
+}
+
+/// 线路测速：对每条线路发一个「只要首字节」的请求，量到首包的时间。
+///
+/// 口径：请求 `Range: bytes=0-0` 拿发布清单，只等**响应头**回来就停表并断开，
+/// 不读正文——用户关心的是"这条线路能不能通、大概多快"，不是把每个镜像都
+/// 下载一遍。超时 [timeout]，结论缓存 [ttl]，只留一份（换网络后重开弹层即可
+/// 重测，不需要做多维度缓存）。
+class WispSourceProbe {
+  const WispSourceProbe._();
+
+  static const Duration timeout = Duration(milliseconds: 2500);
+
+  /// 结论的有效期。太短等于每次开弹层都去敲每个镜像一遍，太长则换网络后
+  /// 拿旧数字误导人。
+  static const Duration ttl = Duration(minutes: 5);
+
+  static Map<String?, WispSourceSpeed> _last = const <String?, WispSourceSpeed>{};
+  static DateTime? _measuredAt;
+
+  /// 最近一次结论（可能为空）。
+  static Map<String?, WispSourceSpeed> get last => _last;
+
+  static bool get isFresh {
+    final DateTime? at = _measuredAt;
+    return at != null &&
+        _last.isNotEmpty &&
+        DateTime.now().difference(at) < ttl;
+  }
+
+  /// 丢掉缓存。换了网络、或用户手动点「重测」时用。
+  static void forget() {
+    _last = const <String?, WispSourceSpeed>{};
+    _measuredAt = null;
+  }
+
+  /// 并行测所有线路；[force] 为 true 时无视缓存重测。
+  static Future<Map<String?, WispSourceSpeed>> measure({
+    bool force = false,
+    List<WispUpdateSourceOption>? sources,
+  }) async {
+    if (!force && isFresh) return _last;
+    final List<WispUpdateSourceOption> list =
+        sources ?? WispUpdateSource.downloadOptions;
+    final List<WispSourceSpeed> results =
+        await Future.wait(list.map(measureOne));
+    _last = <String?, WispSourceSpeed>{
+      for (final WispSourceSpeed speed in results) speed.prefix: speed,
+    };
+    _measuredAt = DateTime.now();
+    return _last;
+  }
+
+  /// 测一条线路。任何异常都折成结论，不往外抛——测速失败不该打断检查更新。
+  static Future<WispSourceSpeed> measureOne(WispUpdateSourceOption source) async {
+    final HttpClient client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final Stopwatch watch = Stopwatch()..start();
+      final HttpClientRequest request = await client
+          .getUrl(Uri.parse(source.apply(WispUpdateSource.releaseManifestUrl)))
+          .timeout(timeout);
+      // 只量首包：不要正文，也别让中间层回一份缓存的空响应。
+      request.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+      request.headers.set(HttpHeaders.cacheControlHeader, 'no-cache');
+      final HttpClientResponse response =
+          await request.close().timeout(timeout);
+      watch.stop();
+      // 响应头到手就能给结论；正文丢掉，别把整份清单读下来。
+      unawaited(response.drain<void>().then<void>((_) {}, onError: (_) {}));
+      return WispSourceSpeed(source.prefix, WispSpeedVerdict.ok,
+          watch.elapsedMilliseconds);
+    } on TimeoutException {
+      return WispSourceSpeed(source.prefix, WispSpeedVerdict.timeout);
+    } catch (_) {
+      return WispSourceSpeed(source.prefix, WispSpeedVerdict.failed);
+    } finally {
+      client.close(force: true);
+    }
+  }
 }
 
 /// 一次成功的检查结果。

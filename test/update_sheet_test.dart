@@ -27,6 +27,30 @@ void shadowTest(String description, Future<void> Function(WidgetTester) body,
 }
 
 
+/// 固定的测速结论：官方 96 ms、第一个镜像 138 ms、其余分别「超时」「连不上」。
+///
+/// 注入而不是真测：真测会让同一张基准图随本机网络每次变形，也会把用例变成
+/// 一次外部网络调用（CI 上必然翻车）。三态都摆进来，是让基准图同时守住
+/// 正常数字与"没测通"的写法。
+Map<String?, WispSourceSpeed> buildFixedSpeeds() {
+  final Map<String?, WispSourceSpeed> speeds = <String?, WispSourceSpeed>{
+    null: const WispSourceSpeed(null, WispSpeedVerdict.ok, 96),
+  };
+  for (int i = 0; i < WispUpdateSource.mirrors.length; i++) {
+    final String prefix = WispUpdateSource.mirrors[i];
+    if (i == 0) {
+      speeds[prefix] = WispSourceSpeed(prefix, WispSpeedVerdict.ok, 138);
+    } else if (i == 1) {
+      speeds[prefix] = WispSourceSpeed(prefix, WispSpeedVerdict.timeout);
+    } else {
+      speeds[prefix] = WispSourceSpeed(prefix, WispSpeedVerdict.failed);
+    }
+  }
+  return speeds;
+}
+
+final Map<String?, WispSourceSpeed> fixedSpeeds = buildFixedSpeeds();
+
 /// 「检查更新」弹层：三态（新版本 / 已最新 / 失败）与 golden。
 /// 通过 checkOverride 注入桩结果，不碰真实网络。
 void main() {
@@ -41,7 +65,8 @@ void main() {
 
     // 直接泵弹层本体：设置页里的入口是 const UpdateSheet()，测试从
     // checkOverride 注入桩结果，不碰真实网络。
-    Widget host(Future<WispUpdateInfo?> Function() checkOverride) {
+    Widget host(Future<WispUpdateInfo?> Function() checkOverride,
+        {Map<String?, WispSourceSpeed>? speeds}) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: WispTheme.light(fontFamily: fontFamily),
@@ -53,16 +78,19 @@ void main() {
             // 锁死为显示：否则同一张基准图在 Windows 与 Linux CI 上
             // 一个多一行勾选、一个没有，必然打架。
             showDesktopShortcut: true,
+            // 测速同理：注入固定结论，基准图才不会随本机网络每次变形。
+            speeds: speeds ?? fixedSpeeds,
           ),
         ),
       );
     }
 
-    Future<void> pump(WidgetTester tester, Future<WispUpdateInfo?> Function() stub) async {
+    Future<void> pump(WidgetTester tester, Future<WispUpdateInfo?> Function() stub,
+        {Map<String?, WispSourceSpeed>? speeds}) async {
       tester.view.physicalSize = const Size(840, 1120);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(host(stub));
+      await tester.pumpWidget(host(stub, speeds: speeds));
       await tester.pumpAndSettle();
     }
 
@@ -81,18 +109,19 @@ void main() {
           downloadUrl: 'https://example.com/wisp-${nextVersion()}.zip',
         );
 
-    shadowTest('发现新版本：徽章 + 说明 + 官方与镜像入口', (WidgetTester tester) async {
+    shadowTest('发现新版本：徽章 + 说明 + 一个下载源下拉', (WidgetTester tester) async {
       await pump(tester, newerStub);
 
       expect(find.text('检查更新'), findsOneWidget);
       expect(find.text('发现新版本'), findsOneWidget);
       expect(find.text('v${nextVersion()}'), findsOneWidget);
       expect(find.text('拖拽更顺滑，修复若干问题'), findsOneWidget);
-      expect(find.text('官方源 · GitHub'), findsOneWidget);
-      expect(
-        find.textContaining('加速镜像 · '),
-        findsNWidgets(WispUpdateSource.mirrors.length),
-      );
+      // 镜像不再铺成一列常驻链接：界面里不该再有这两个旧标签。
+      expect(find.text('官方源 · GitHub'), findsNothing);
+      expect(find.textContaining('加速镜像 · '), findsNothing);
+      expect(find.text('下载源'), findsOneWidget);
+      expect(find.text('官方源（推荐）'), findsOneWidget);
+      expect(find.text('下载页'), findsOneWidget);
       expect(find.textContaining('已是最新'), findsNothing);
     });
 
@@ -123,7 +152,7 @@ void main() {
       expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
     });
 
-    shadowTest('已是最新：不出现新版本元素，下载入口仍显示', (WidgetTester tester) async {
+    shadowTest('已是最新：不出现新版本元素，下载入口仍在', (WidgetTester tester) async {
       // 与 host() 注入的 currentVersion 对齐：两者都写死，才不会随发版漂移。
       await pump(
         tester,
@@ -132,7 +161,9 @@ void main() {
 
       expect(find.textContaining('已是最新'), findsOneWidget);
       expect(find.text('发现新版本'), findsNothing);
-      expect(find.text('官方源 · GitHub'), findsOneWidget);
+      // 没有新版本时也留着出口：下拉 + 下载页。
+      expect(find.text('下载源'), findsOneWidget);
+      expect(find.text('下载页'), findsOneWidget);
     });
 
     shadowTest('检查失败：提示 + 重试，下载入口兜底显示', (WidgetTester tester) async {
@@ -143,10 +174,11 @@ void main() {
 
       expect(find.textContaining('连不上更新源'), findsOneWidget);
       expect(find.text('重试'), findsOneWidget);
-      expect(find.text('官方源 · GitHub'), findsOneWidget);
+      expect(find.text('下载源'), findsOneWidget);
+      expect(find.text('下载页'), findsOneWidget);
     });
 
-    shadowTest('下载源下拉：列出官方与全部镜像，能选中镜像', (WidgetTester tester) async {
+    shadowTest('下载源下拉：每条线路带延迟，能选中镜像', (WidgetTester tester) async {
       await pump(tester, newerStub);
 
       // 默认选中官方源。
@@ -156,10 +188,14 @@ void main() {
       await tester.tap(find.byType(DropdownButton<WispUpdateSourceOption>));
       await tester.pumpAndSettle();
 
-      // 展开后每个镜像都有一项可选。
+      // 展开后每个镜像都有一项可选，并各自带结论而不是空白。
       for (final String prefix in WispUpdateSource.mirrors) {
         expect(find.text(WispUpdateSource.mirrorLabel(prefix)), findsWidgets);
       }
+      expect(find.text('96 ms'), findsWidgets);
+      expect(find.text('138 ms'), findsWidgets);
+      expect(find.text('超时'), findsWidgets);
+      expect(find.text('连不上'), findsWidgets);
 
       final String first = WispUpdateSource.mirrorLabel(WispUpdateSource.mirrors.first);
       await tester.tap(find.text(first).last);
@@ -168,6 +204,16 @@ void main() {
       // 选完收起，显示的是选中的镜像。
       expect(find.text(first), findsOneWidget);
       expect(find.text('官方源（推荐）'), findsNothing);
+    });
+
+    shadowTest('没测到结论时写「测速中」，不写 0 ms', (WidgetTester tester) async {
+      await pump(tester, newerStub, speeds: const <String?, WispSourceSpeed>{});
+
+      await tester.tap(find.byType(DropdownButton<WispUpdateSourceOption>));
+      await tester.pumpAndSettle();
+
+      expect(find.text('测速中'), findsWidgets);
+      expect(find.textContaining('0 ms'), findsNothing);
     });
   });
 

@@ -839,3 +839,41 @@
 | --- | --- | --- |
 | 2026-12-20 | Wisp 2.10.0 入站验签轮 | 新增 WA-50 并置 fixed；新增 `lib/services/inbound_identity.dart`、`test/inbound_identity_test.dart`（7）；改 `receiver_service.dart`（核对接线 + 入站 TOFU + 403 identity mismatch）、`app_state.dart`（`onTrustCheck` + 接收后固定）、`home_shell.dart`（身份一行）、`incoming_sheet_test.dart`（+3）；README §八第 2 条把「接收端无法验证发送方」改写成回连核对与残余风险；版本号进位到 2.10.0 |
 | 2026-12-20 | 同轮 | 全量 `flutter test` **638 过 / 0 败**（2.9.0 的 628 + 10）；goldens 重录 2 张；真实跨机入站验收仍未跑（实机测试按用户要求搁置），以真 TLS 服务端用例替代，不声称已实机验收 |
+## 2.11.0 · 镜像入口收成下拉并带实测延迟（2026-12-21）
+
+### 范围
+
+「检查更新」弹层的下载入口区：把官方源 + 三个加速镜像的常驻链接列收成一个「下载源」下拉，打开弹层时自动测一遍各线路延迟并显示，出口跟所选线路走。
+
+### 结论
+
+- **一个入口区**：删掉 `_downloadSection`（4 行 ListTile + `_fallbackEntries`），改成一行「下载源」下拉 + 一个「下载页」按钮。三种状态（有新版本 / 已是最新 / 检查失败）都显示，兜底出口不再依赖检查成功。
+- **测速口径**：弹层打开时并行探每条线路，对发布清单发 `Range: bytes=0-0`，`request.close()` 返回即停表（只量首包），随即 `close(force: true)`，不读正文；超时 2.5 秒；结论缓存 5 分钟，`force` 可重测。
+- **四态如实写**：`ok` → 毫秒；`timeout` → 超时；`failed` → 连不上；没轮到 → 测速中。不写 0 ms。
+- **数字不参与选源**：默认官方直连，镜像只在用户主动选了之后先走、失败退回官方；测速不改变校验链（下载完照样比 sha256）。
+- **出口跟随所选**：`下载页` 用所选线路的地址打开，镜像打不开退回官方，并提示第三方与 IP 可见。
+
+### 接口与语义
+
+- `WispSourceProbe.measure({force, sources})` / `measureOne(option)` / `last` / `isFresh` / `forget()`；`WispSourceSpeed(prefix, verdict, [ms])`、`WispSpeedVerdict { pending, ok, timeout, failed }`、`label` / `isOk`。
+- `UpdateSheet(speeds:)`：注入结论（测试与基准图），非空时不发真实请求、也不给「重测」。
+- 缓存只留一份，键是前缀（官方为 null）；换网络后不自动重测，由「重测」显式触发。
+
+### 控制组
+
+- `test/update_speed_test.dart` **5 条**：结论写法 2（四态文字、只有 ok 算测通）；真链路 3（本地服务端首包计时 + 结论进缓存后不重复敲、`force` 真的再敲一次、端口关门落到「连不上」且不写 ms）。
+- `test/update_sheet_test.dart` **11 条**（10 + 1）：新增「没测到结论时写测速中」；改「发现新版本」为断言旧镜像链接彻底消失、下拉与出口在位；「下载源下拉」加数字断言（96 ms / 138 ms / 超时 / 连不上）；「已是最新」「检查失败」断言出口仍在。
+
+### 复验记录（2.11.0）
+
+- `flutter analyze lib test` No issues found。
+- 探针 27 组 / 400 次采样；`ISSUE|` 零条；`tapSmall` 0、小字 0、`clipHard` 0、`orphan` 0；`TRUNC` 574 条全 `ellipsis`；对比度 44/44。
+- 元素覆盖 **38592/38592 = 100%**（更新弹层四档各 +5，更新日志两档各 +5）。
+- golden 重录 2 张：`16-update-sheet`（布局重排）、`15-release-notes`（146,857 B，图内「共 100 个版本，当前 v2.11.0」）。
+
+### 变更记录（2.11.0）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-21 | Wisp 2.11.0 镜像下拉轮 | 新增 WA-51 并置 fixed；新增 `test/update_speed_test.dart`（5）；改 `lib/services/update_service.dart`（`WispSourceSpeed`/`WispSpeedVerdict`/`WispSourceProbe`）、`lib/ui/widgets/update_sheet.dart`（下拉带延迟、出口跟随所选、删除常驻镜像列与兜底清单）、`test/update_sheet_test.dart`（+1 并改写四处断言）；README §更新把「列出全部镜像入口」改写成下拉 + 测速 + 不参与选源；版本号进位到 2.11.0 |
+| 2026-12-21 | 同轮 | 全量 `flutter test` **644 过 / 0 败**（2.10.0 的 638 + 6）；goldens 重录 2 张；真实网络下的镜像测速未在实机逐条核（实机测试按用户要求搁置），以本地真服务端用例替代，不声称已实机验收 |

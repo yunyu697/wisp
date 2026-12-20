@@ -10,14 +10,17 @@ import '../../core/utils/external.dart';
 import '../../services/update_installer.dart';
 import '../../services/update_service.dart';
 
-/// 「检查更新」弹层：打开即发起检查，无论成败都列出下载入口
-/// （官方源 + 加速镜像），检查失败也能手动取最新版。
+/// 「检查更新」弹层：打开即发起检查，无论成败都留一个下载出口
+/// （一个「下载源」下拉 + 「打开下载页」，镜像不再铺成常驻链接）。
 ///
 /// 发现新版本时提供三个动作：
 /// · 一键更新 —— 下载安装包并自动完成安装（Windows 静默装完自动起新版；
 ///   macOS 挂载 dmg 拷进 /Applications）；
 /// · 仅下载 —— 只把安装包下到本地，完成后提示安装方式；
 /// · 打开下载页 —— 跳 GitHub Release 页面自己挑。
+///
+/// 下拉里每条线路都带实测延迟（[WispSourceProbe] 并行测一次，只量首包），
+/// 让"选哪个镜像"不用靠猜。测速不影响校验：下载完仍然逐字节比 sha256。
 ///
 /// [checkOverride] 供测试注入：null 走真实网络检查。
 /// [onChecked] 在一次检查结束后回调（无论成败），
@@ -29,11 +32,16 @@ class UpdateSheet extends StatefulWidget {
     this.onChecked,
     this.pendingOverride,
     this.showDesktopShortcut,
+    this.speeds,
     String? currentVersion,
   }) : currentVersion = currentVersion ?? WispReleaseNotes.currentVersion;
 
   final Future<WispUpdateInfo?> Function()? checkOverride;
   final VoidCallback? onChecked;
+
+  /// 注入各线路的测速结论（测试与基准图用）。非空时不再真的发探测请求——
+  /// 否则同一张基准图会因为本机网络时快时慢而每跑一次变一次。
+  final Map<String?, WispSourceSpeed>? speeds;
 
   /// 供测试注入「已下好的包」：真实实现要查磁盘与本地记录，测试里塞具体值
   /// 才能验证按钮形态，不必真的落一个安装包。
@@ -64,6 +72,13 @@ class _UpdateSheetState extends State<UpdateSheet> {
   /// 用户在「下载源」下拉里选中的线路。默认官方直连。
   WispUpdateSourceOption _source = WispUpdateSource.downloadOptions.first;
 
+  /// 各线路的测速结论，键是镜像前缀（官方源为 null）。
+  /// 没有结论时按「测速中」显示，不拿 0 ms 或空白糊弄。
+  Map<String?, WispSourceSpeed> _speeds = const <String?, WispSourceSpeed>{};
+
+  /// 是否正在重测（只影响按钮形态，不影响已显示的旧数字）。
+  bool _measuring = false;
+
   /// 「仅下载」下好的安装包路径——非空时才在结果区给出「安装」按钮。
   String? _downloadedPath;
 
@@ -88,7 +103,33 @@ class _UpdateSheetState extends State<UpdateSheet> {
     } else {
       unawaited(_loadPending());
     }
+    final Map<String?, WispSourceSpeed>? injectedSpeeds = widget.speeds;
+    if (injectedSpeeds != null) {
+      _speeds = injectedSpeeds;
+    } else {
+      // 缓存还新鲜就直接显示旧数字，同时静默重测一次：用户看到的是数字，
+      // 不是"测速中"三个字，网络没变时也不会白等一次。
+      _speeds = WispSourceProbe.last;
+      unawaited(_measureSpeeds(force: !WispSourceProbe.isFresh));
+    }
   }
+
+  /// 测一遍所有线路；结果按前缀并进 [_speeds]。
+  Future<void> _measureSpeeds({bool force = false}) async {
+    if (widget.speeds != null) return;
+    setState(() => _measuring = true);
+    final Map<String?, WispSourceSpeed> measured =
+        await WispSourceProbe.measure(force: force);
+    if (!mounted) return;
+    setState(() {
+      _speeds = measured;
+      _measuring = false;
+    });
+  }
+
+  /// 某条线路的结论；没测到就是「测速中」，不冒充 0 ms。
+  WispSourceSpeed _speedOf(WispUpdateSourceOption option) =>
+      _speeds[option.prefix] ?? WispSourceSpeed.pending(option.prefix);
 
   Future<void> _loadPending() async {
     final WispPendingApk? apk = await WispUpdateInstaller.pendingApk();
@@ -148,12 +189,12 @@ class _UpdateSheetState extends State<UpdateSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         status,
+                        const SizedBox(height: 6),
+                        _downloadSourceBlock(context),
                         if (newer) ...<Widget>[
                           const SizedBox(height: 6),
                           _actionArea(context),
                         ],
-                        const SizedBox(height: 6),
-                        ..._downloadSection(context, snapshot.data),
                       ],
                     );
                   },
@@ -377,7 +418,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
               Row(
                 children: <Widget>[
                   if (auto && !hasReady) ...<Widget>[
-                    // 不给按钮配图标：三等分的宽度里 icon 会把文字挤成省略号。
+                    // 不给按钮配图标：两等分的宽度里 icon 会把文字挤成省略号。
                     Expanded(
                       child: FilledButton(
                         onPressed: _autoUpdate,
@@ -395,59 +436,127 @@ class _UpdateSheetState extends State<UpdateSheet> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextButton(
-                      onPressed: _openReleasePage,
-                      child: const Text('打开下载页', overflow: TextOverflow.ellipsis),
-                    ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 4),
-              _sourceRow(context),
             ],
           ),
         );
     }
   }
 
-  /// 下载源下拉：一键更新与仅下载都按这里选的线路走。
+  /// 下载源一行：一个下拉（每条线路带实测延迟）+ 一个出口。
+  ///
+  /// 这是弹层里唯一的下载入口区：检查失败、已是最新时也在。镜像不再铺成
+  /// 一列常驻链接——那列东西既占地方，又让人以为每条都要点一遍；选中的
+  /// 线路同时决定「一键更新 / 仅下载 / 打开下载页」走哪条。
   ///
   /// 默认官方直连。选了镜像也会在它失败后自动退回官方源重试——镜像站
   /// 随时可能挂，让用户回来重选一遍纯属折腾。
-  Widget _sourceRow(BuildContext context) {
-    return Row(
+  Widget _downloadSourceBlock(BuildContext context) {
+    final bool anyBad =
+        _speeds.values.any((WispSourceSpeed speed) => !speed.isOk);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Icon(WispIcons.path,
-            size: 16, color: WispColors.secondaryText(context)),
-        const SizedBox(width: 6),
-        Text('下载源', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<WispUpdateSourceOption>(
-                value: _source,
-                isDense: true,
-                borderRadius: BorderRadius.circular(8),
-                style: Theme.of(context).textTheme.bodyMedium,
-                items: <DropdownMenuItem<WispUpdateSourceOption>>[
-                  for (final WispUpdateSourceOption option
-                      in WispUpdateSource.downloadOptions)
-                    DropdownMenuItem<WispUpdateSourceOption>(
-                      value: option,
-                      child: Text(option.label, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (WispUpdateSourceOption? picked) {
-                  if (picked == null || picked == _source) return;
-                  setState(() => _source = picked);
-                },
+        Row(
+          children: <Widget>[
+            Icon(WispIcons.path,
+                size: 16, color: WispColors.secondaryText(context)),
+            const SizedBox(width: 6),
+            Text('下载源', style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<WispUpdateSourceOption>(
+                  value: _source,
+                  isDense: true,
+                  isExpanded: true,
+                  borderRadius: BorderRadius.circular(8),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  items: <DropdownMenuItem<WispUpdateSourceOption>>[
+                    for (final WispUpdateSourceOption option
+                        in WispUpdateSource.downloadOptions)
+                      DropdownMenuItem<WispUpdateSourceOption>(
+                        value: option,
+                        child: _sourceItem(context, option),
+                      ),
+                  ],
+                  // 收起态也带数字：用户不用为了看延迟先把列表打开。
+                  // 名字优先截断——「官方源（推荐）」截成「官方源（推…」还能认，
+                  // 数字截一半就成了错信息。
+                  selectedItemBuilder: (BuildContext context) => <Widget>[
+                    for (final WispUpdateSourceOption option
+                        in WispUpdateSource.downloadOptions)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: _sourceItem(context, option),
+                      ),
+                  ],
+                  onChanged: (WispUpdateSourceOption? picked) {
+                    if (picked == null || picked == _source) return;
+                    setState(() => _source = picked);
+                  },
+                ),
               ),
             ),
-          ),
+            const SizedBox(width: 4),
+            TextButton(
+              onPressed: _openReleasePage,
+              child: const Text('下载页', overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                '镜像站是第三方加速服务，只代理下载地址（能看到请求来源 IP）；'
+                '延迟只量首包，不代表下载速度。',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            // 注入结论时不给「重测」：那种情况下本来就发不出真实请求，
+            // 给了按钮只会点了没反应。
+            if (!_measuring && anyBad && widget.speeds == null)
+              TextButton(
+                onPressed: () => _measureSpeeds(force: true),
+                child: const Text('重测'),
+              )
+            else if (_measuring)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, top: 2),
+                child: Text('测速中…',
+                    style: Theme.of(context).textTheme.bodySmall),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// 下拉里的一条：名字 + 这一条线路的实测延迟。
+  ///
+  /// 延迟用等宽对齐的右列，未测通的不写 0 ms——「超时」「连不上」是结论，
+  /// 不是"很快"。
+  Widget _sourceItem(BuildContext context, WispUpdateSourceOption option) {
+    final WispSourceSpeed speed = _speedOf(option);
+    final bool bad =
+        !speed.isOk && speed.verdict != WispSpeedVerdict.pending;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Flexible(
+          child: Text(option.label, overflow: TextOverflow.ellipsis, maxLines: 1),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          speed.label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: bad
+                    ? WispColors.warningOf(context)
+                    : WispColors.secondaryText(context),
+              ),
         ),
       ],
     );
@@ -605,98 +714,33 @@ class _UpdateSheetState extends State<UpdateSheet> {
     });
   }
 
-  /// 打开下载页：Release 页面里各平台产物自己挑。
+  /// 打开下载页：按当前选中的线路打开 Release 页面。
+  ///
+  /// 选了镜像就用镜像前缀包一层——用户在「下载源」里选了哪条，就说明他想
+  /// 走哪条；页面本身打不开时仍然退回官方地址，别把人堵死。
   Future<void> _openReleasePage() async {
-    final ExternalOpenResult result =
-        await openExternal(WispUpdateSource.releasePageUrl);
+    final bool official = _source.isOfficial;
+    ExternalOpenResult result =
+        await openExternal(_source.apply(WispUpdateSource.releasePageUrl));
+    if (!result.opened && !official) {
+      result = await openExternal(WispUpdateSource.releasePageUrl);
+    }
     if (!mounted) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
     if (!result.opened) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          content: Text(result.message ?? '没能打开下载页面'),
-          duration: const Duration(seconds: 6),
-        ));
+      messenger.showSnackBar(SnackBar(
+        content: Text(result.message ?? '没能打开下载页面'),
+        duration: const Duration(seconds: 6),
+      ));
+      return;
+    }
+    if (!official) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text('已用加速镜像打开下载页（第三方服务，仅代理下载地址）'),
+      ));
     }
   }
-
-  /// 下载入口列表：官方源 + 加速镜像，与检查结果无关恒常显示。
-  List<Widget> _downloadSection(BuildContext context, WispUpdateInfo? info) {
-    final List<(String, String)> entries =
-        info?.downloadEntries ?? _fallbackEntries();
-    return <Widget>[
-      Padding(
-        padding: const EdgeInsets.only(top: 10, bottom: 4),
-        child: Row(
-          children: <Widget>[
-            Text(
-              '手动下载',
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            if (info != null) ...<Widget>[
-              const SizedBox(width: 8),
-              // 告诉用户这台机器会拿到什么包——各平台产物格式不同，
-              // 只给一个链接容易被下错。
-              Text(
-                info.platformAssetLabel,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ],
-        ),
-      ),
-      for (final (String, String) entry in entries)
-        ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            entry.$1.startsWith('官方') ? WispIcons.sealCheck : WispIcons.lightning,
-            size: 18,
-            color: entry.$1.startsWith('官方')
-                ? WispColors.teal
-                : WispColors.secondaryText(context),
-          ),
-          title: Text(entry.$1, style: Theme.of(context).textTheme.bodyMedium),
-          trailing: Icon(WispIcons.arrowSquareOut,
-              size: 16, color: WispColors.secondaryText(context)),
-          onTap: () async {
-            final bool official = entry.$1.startsWith('官方');
-            final ExternalOpenResult result = await openExternal(entry.$2);
-            if (!context.mounted) return;
-            final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-            messenger.hideCurrentSnackBar();
-            if (!result.opened) {
-              // 打不开必须说清楚，否则用户只会觉得"这按钮没用"。
-              messenger.showSnackBar(SnackBar(
-                content: Text(result.message ?? '没能打开下载链接'),
-                duration: const Duration(seconds: 6),
-              ));
-              return;
-            }
-            if (!official) {
-              messenger.showSnackBar(const SnackBar(
-                content: Text('已打开加速镜像（第三方服务，仅代理下载地址）'),
-              ));
-            }
-          },
-        ),
-      Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(
-          '镜像站为第三方加速服务，只代理下载地址；下载源可在上方切换，所选镜像失败会自动退回官方源。',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ),
-    ];
-  }
-
-  /// 检查失败/未完成时的兜底入口：至少能给用户指到发布页。
-  List<(String, String)> _fallbackEntries() => <(String, String)>[
-        ('官方源 · GitHub', WispUpdateSource.releasePageUrl),
-        for (final String prefix in WispUpdateSource.mirrors)
-          ('加速镜像 · ${WispUpdateSource.mirrorLabel(prefix)}',
-              '$prefix${WispUpdateSource.releasePageUrl}'),
-      ];
 }
 
 /// 下载/安装结束后的结果块：一行结论 + 可选「安装」按钮。
