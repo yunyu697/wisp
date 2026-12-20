@@ -1013,9 +1013,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 把一条历史记录的源文件放回待发清单（不清空用户已经选好的内容）。
-  /// 返回提示文案，null 表示已经放进去了。
-  Future<String?> resendFromRecord(TransferRecord record) async {
+  /// 一条历史记录还原成待发文件（「再次发送 / 继续传输」共用同一份）。
+  ///
+  /// 只收还在原位的文件：用户可能已经把其中几个移走或删了，剩下的照样能发。
+  List<TransferFile> filesFromRecord(TransferRecord record) {
     final List<TransferFile> files = <TransferFile>[];
     for (int i = 0; i < record.paths.length; i++) {
       final String path = record.paths[i];
@@ -1034,6 +1035,56 @@ class AppState extends ChangeNotifier {
         mime: Pickers.mimeFor(name),
       ));
     }
+    return files;
+  }
+
+  /// 按 IP 找一台在线设备（先看记录里记下的 IP，再按别名兜底）。
+  WispDevice? deviceForRecord(TransferRecord record) {
+    final String? ip = record.peerIp;
+    if (ip != null && ip.isNotEmpty) {
+      for (final WispDevice device in devices) {
+        if (device.ip == ip) return device;
+      }
+    }
+    for (final WispDevice device in devices) {
+      if (device.alias == record.peerAlias) return device;
+    }
+    return null;
+  }
+
+  /// 这条记录能不能「继续传输」：只有断在半路的出站记录才有这个说法。
+  ///
+  /// 三个条件缺一不可——发出去过的、没成功的、源文件还在、对端此刻在线。
+  /// 能续多少不在这里估：那要等 prepare 应答里对端报的 resumeOffsets，
+  /// 提前给一个数就是编的。
+  bool canContinueRecord(TransferRecord record) =>
+      record.direction == TransferDirection.outgoing &&
+      !record.success &&
+      record.existingPaths.isNotEmpty &&
+      deviceForRecord(record) != null;
+
+  /// 继续传输：把这条记录里的文件直接推给对端。
+  ///
+  /// 与「再次发送」的分工：那个只是把文件放回待发清单，用户还得再挑设备、
+  /// 再点发送；断线续传要的是"接着上次那条跑"，一次就到传输中。
+  /// 走的是同一条 prepare-upload，对端在应答里给 resumeOffsets，
+  /// 它已经收下的字节不会再传一遍。
+  ///
+  /// 返回提示文案，null 表示已经发起来了。
+  Future<String?> continueRecord(TransferRecord record) async {
+    final WispDevice? device = deviceForRecord(record);
+    if (device == null) return '${record.peerAlias} 现在不在附近，等它上线再继续';
+    final List<TransferFile> files = filesFromRecord(record);
+    if (files.isEmpty) return '这些文件已经不在原来的位置了';
+    // 先把界面切到这个对端的会话：进度挂在会话上，用户才看得到在续。
+    openChat(device);
+    return sendTo(device, files: files);
+  }
+
+  /// 把一条历史记录的源文件放回待发清单（不清空用户已经选好的内容）。
+  /// 返回提示文案，null 表示已经放进去了。
+  Future<String?> resendFromRecord(TransferRecord record) async {
+    final List<TransferFile> files = filesFromRecord(record);
     if (files.isEmpty) return '这些文件已经不在原来的位置了';
     final int before = draft.length;
     addFiles(files);

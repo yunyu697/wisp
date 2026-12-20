@@ -124,6 +124,8 @@ void main() {
     'menu-composer',
     'menu-contact-row',
     'sheet-history-actions',
+    // 2.9.0 新增：同一条菜单的第二种长相——多一行「继续传输」。
+    'sheet-history-continue',
     'sheet-device',
     'sheet-device-long',
     'sheet-target-picker',
@@ -569,6 +571,38 @@ void main() {
         ],
       ));
     }
+    if (variant == 'continue') {
+      // 2.9.0：「继续传输」是记录动作里的条件行——只有"发出去过、没传完、
+      // 源文件还在、对端此刻在线"四条同时成立才出现。默认造数里那条成功记录
+      // 一条都不满足，所以这行在普查里从来没上过屏。
+      String? keepPath;
+      try {
+        final File keep = File(
+            '${Directory.systemTemp.path}${Platform.pathSeparator}wisp-probe-continue-290.psd');
+        if (!keep.existsSync()) keep.writeAsStringSync('probe');
+        keepPath = keep.path;
+      } on FileSystemException {
+        keepPath = null;
+      }
+      final String alias = state.devices.isEmpty
+          ? 'Travis Barker'
+          : state.devices.first.alias;
+      final String ip = state.devices.isEmpty ? '' : state.devices.first.ip;
+      state.history.insert(
+        0,
+        TransferRecord(
+          id: 'r-continue',
+          peerAlias: alias,
+          direction: TransferDirection.outgoing,
+          fileNames: <String>['季度素材-续传.psd'],
+          bytes: 640 * 1024 * 1024,
+          time: DateTime(2026, 12, 19, 11, 20),
+          success: false,
+          paths: keepPath == null ? const <String>[] : <String>[keepPath],
+          peerIp: ip.isEmpty ? null : ip,
+        ),
+      );
+    }
     return state;
   }
 
@@ -583,6 +617,8 @@ void main() {
     if (scene.endsWith('-failed')) return seeded(variant: 'error');
     if (scene == 'dlg-attachment-preview') return seeded(variant: 'attachment');
     if (scene == 'sheet-attachment-actions') return seeded(variant: 'bundle');
+    // 2.9.0：条件行「继续传输」要单独造一条"断在半路 + 对端在线"的记录。
+    if (scene == 'sheet-history-continue') return seeded(variant: 'continue');
     // 2.8.0：「续传缓存」行只在真有残片时才渲染，默认造数里没有，所以这
     // 两处场景得把容量直接摆进状态（700 MB，够长到要占满窄窗那列）。
     if (scene == 'settings-resume' || scene == 'dlg-resume-clear') {
@@ -931,6 +967,9 @@ void main() {
       case 'sheet-history-actions':
         await tapTip(tester, '文件', scene);
         await tapText(tester, 'backpack-design-final-v3.png', scene);
+      case 'sheet-history-continue':
+        await tapTip(tester, '文件', scene);
+        await tapText(tester, '季度素材-续传.psd', scene);
       case 'sheet-device':
         await tapText(tester, 'Travis Barker', scene);
         await tapTip(tester, '更多', scene);

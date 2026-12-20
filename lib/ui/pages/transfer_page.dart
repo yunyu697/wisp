@@ -6,6 +6,7 @@ import '../../core/design/app_motion.dart';
 import '../../core/design/t1_icons.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../core/utils/format.dart';
+import '../../models/device.dart';
 import '../../models/transfer.dart';
 import '../../state/app_state.dart';
 import '../widgets/device_tile.dart';
@@ -20,6 +21,37 @@ class TransferPage extends StatelessWidget {
   const TransferPage({super.key, required this.session});
 
   final TransferSession session;
+
+  /// 失败后只重发一个文件：整批重来对用户是最贵的选项，
+  /// 而续传让"只补这一个"变得很便宜——已经传完的文件不会被重传。
+  Future<void> _resendOne(
+    BuildContext context,
+    AppState state,
+    TransferSession session,
+    TransferFile file,
+  ) async {
+    WispDevice? device;
+    for (final WispDevice d in state.devices) {
+      if (d.ip == session.peerIp) {
+        device = d;
+        break;
+      }
+    }
+    final WispDevice? target = device;
+    if (target == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('${session.peerAlias} 现在不在附近，等它上线再重发')));
+      return;
+    }
+    Navigator.of(context).maybePop();
+    final String? error = await state.sendTo(target, files: <TransferFile>[file]);
+    if (error != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +88,14 @@ class TransferPage extends StatelessWidget {
                         const SizedBox(height: 22),
                         _StatsRow(session: session),
                         const SizedBox(height: 26),
-                        _FileList(session: session),
+                        _FileList(
+                          session: session,
+                          onResendFile: session.status == TransferStatus.failed &&
+                                  session.direction == TransferDirection.outgoing
+                              ? (TransferFile file) =>
+                                  _resendOne(context, state, session, file)
+                              : null,
+                        ),
                       ],
                     ),
                   ),
@@ -254,6 +293,15 @@ class _StatsRow extends StatelessWidget {
             '已续传 ${Format.bytes(session.resumedBytes)}，这部分没有重传',
             style: Theme.of(context).textTheme.bodySmall,
           ),
+        ] else if (session.resumableBytes > 0 &&
+            !session.status.isFinished) ...<Widget>[
+          // 还没推一个字节的时候就得说清楚：对方那边留着多少。
+          // 否则用户看到进度从 87% 开始，以为是自己记错了。
+          const SizedBox(height: 12),
+          Text(
+            '对方已留着 ${Format.bytes(session.resumableBytes)}，这次从断点接着传',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ],
       ],
     );
@@ -279,9 +327,10 @@ class _Stat extends StatelessWidget {
 }
 
 class _FileList extends StatelessWidget {
-  const _FileList({required this.session});
+  const _FileList({required this.session, this.onResendFile});
 
   final TransferSession session;
+  final void Function(TransferFile file)? onResendFile;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +339,14 @@ class _FileList extends StatelessWidget {
       child: Column(
         children: <Widget>[
           for (int i = 0; i < session.files.length; i++) ...<Widget>[
-            _FileRow(file: session.files[i]),
+            _FileRow(
+              file: session.files[i],
+              onResend: onResendFile == null ||
+                      session.files[i].sent >= session.files[i].size ||
+                      session.files[i].path == null
+                  ? null
+                  : () => onResendFile!(session.files[i]),
+            ),
             if (i != session.files.length - 1) const SizedBox(height: 2),
           ],
         ],
@@ -300,9 +356,12 @@ class _FileList extends StatelessWidget {
 }
 
 class _FileRow extends StatelessWidget {
-  const _FileRow({required this.file});
+  const _FileRow({required this.file, this.onResend});
 
   final TransferFile file;
+
+  /// 只有失败会话里没传完的文件才给这个出口。
+  final VoidCallback? onResend;
 
   @override
   Widget build(BuildContext context) {
@@ -341,6 +400,18 @@ class _FileRow extends StatelessWidget {
             Format.bytes(file.size),
             style: Theme.of(context).textTheme.labelMedium,
           ),
+          if (onResend != null) ...<Widget>[
+            const SizedBox(width: 4),
+            TextButton(
+              onPressed: onResend,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('重发这个', style: TextStyle(fontSize: 12)),
+            ),
+          ],
         ],
       ),
     );

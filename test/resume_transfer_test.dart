@@ -368,4 +368,156 @@ void main() {
       expect(third.resumeOffsets['f1'], isNull);
     }, timeout: const Timeout(Duration(minutes: 2)));
   });
+
+  // 「继续传输」的端到端形态：用户手上是一条失败的记录，点一下，
+  // 整批文件重新推过去——已收下的那个从断点接，没开始过的整份传。
+  // 这条链路以前只有单文件用例守，批量时的位置对齐（哪个 fileId 对应
+  // 哪个 offset）没人守。
+  group('整批续传（继续传输）', () {
+    late Directory root;
+    late Directory inbox;
+    late List<TransferSession> finished;
+    late ReceiverService receiver;
+    late List<File> sources;
+    late List<List<int>> bytes;
+
+    const List<int> sizes = <int>[1024 * 1024, 300 * 1024, 64 * 1024];
+
+    setUp(() async {
+      root = await Directory.systemTemp.createTemp('wisp-batch-resume');
+      inbox = await Directory('${root.path}${Platform.pathSeparator}inbox')
+          .create(recursive: true);
+      sources = <File>[];
+      bytes = <List<int>>[];
+      for (int i = 0; i < sizes.length; i++) {
+        final File f =
+            File('${root.path}${Platform.pathSeparator}part$i.bin');
+        final List<int> content =
+            List<int>.generate(sizes[i], (int k) => (k + i * 13) % 251);
+        await f.writeAsBytes(content);
+        sources.add(f);
+        bytes.add(content);
+      }
+      finished = <TransferSession>[];
+      receiver = ReceiverService(
+        settings: WispSettings(
+          alias: 'ResumePeer',
+          fingerprint: _peer,
+          encryption: false,
+          saveDirectory: inbox.path,
+          port: 0,
+        ),
+        onIncoming: (IncomingRequest request) async =>
+            const ReceiveDecision.accept(),
+        onProgress: (TransferSession session) {},
+        onFinished: (TransferSession session) => finished.add(session),
+        onLog: (String message) {},
+        onMessage: (IncomingMessage message) {},
+      );
+      await receiver.start();
+    });
+
+    tearDown(() async {
+      await receiver.stop();
+      await root.delete(recursive: true);
+    });
+
+    WispDevice peer(int port) => WispDevice(
+          alias: 'ResumePeer',
+          ip: '127.0.0.1',
+          fingerprint: _peer,
+          port: port,
+          https: false,
+        );
+
+    SenderService sender(int port) => SenderService(
+          alias: 'ResumeSender',
+          fingerprint: 'b' * 64,
+          deviceKind: 'desktop',
+          port: port,
+          secure: false,
+        );
+
+    TransferSession batch(String id) => TransferSession(
+          id: id,
+          peerAlias: 'ResumePeer',
+          peerIp: '127.0.0.1',
+          direction: TransferDirection.outgoing,
+          files: <TransferFile>[
+            for (int i = 0; i < sources.length; i++)
+              TransferFile(
+                id: 'f$i',
+                name: 'part$i.bin',
+                size: sizes[i],
+                path: sources[i].path,
+              ),
+          ],
+        );
+
+    Future<void> waitFinished(int count) async {
+      for (int i = 0; i < 80 && finished.length < count; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(finished, hasLength(count));
+    }
+
+    test('半截中断后整批继续：只有断掉的那个补传，其余整份送达', () async {
+      final int port = receiver.boundPort!;
+      const int half = 400 * 1024;
+
+      // 第一次：只推第一个文件的前 400 KB 就撒手（对端会留下残片）。
+      final TransferSession first = batch('b1');
+      await sender(port).prepare(first, peer(port));
+      final HttpClient client = HttpClient();
+      try {
+        final Uri uri =
+            Uri.parse('http://127.0.0.1:$port${WispProtocol.uploadPath}')
+                .replace(queryParameters: <String, String>{
+          'sessionId': first.remoteSessionId ?? first.id,
+          'fileId': 'f0',
+          'token': first.tokens['f0'] ?? '',
+        });
+        final HttpClientRequest request = await client.postUrl(uri);
+        request.headers.contentType = ContentType.binary;
+        request.contentLength = half;
+        final RandomAccessFile raf = await sources[0].open();
+        request.add(await raf.read(half));
+        await raf.close();
+        final HttpClientResponse response = await request.close();
+        await response.drain<void>();
+        expect(response.statusCode, 400, reason: '没写完的请求不能被当成成功');
+      } finally {
+        client.close(force: true);
+      }
+      await waitFinished(1);
+      expect(finished.first.status, TransferStatus.failed);
+
+      // 第二次：就是「继续传输」——整批重推一遍。
+      final TransferSession second = batch('b2');
+      await sender(port).prepare(second, peer(port));
+      expect(second.resumeOffsets['f0'], inInclusiveRange(half, half + 1),
+          reason: '断掉的那个文件必须能从断点接上');
+      expect(second.resumeOffsets['f1'], isNull, reason: '没开始过的文件整份传');
+      expect(second.resumeOffsets['f2'], isNull);
+      expect(second.resumableBytes, inInclusiveRange(half, half + 1),
+          reason: '界面在推之前就要能说清"对方留着多少"');
+
+      await sender(port).uploadAll(second, peer(port));
+      expect(second.status, TransferStatus.completed);
+      expect(second.resumedBytes, second.resumableBytes);
+
+      await waitFinished(2);
+      final TransferSession incoming = finished.last;
+      expect(incoming.status, TransferStatus.completed);
+      expect(incoming.resumedBytes, second.resumableBytes);
+
+      for (int i = 0; i < sizes.length; i++) {
+        final File saved = File(
+            '${inbox.path}${Platform.pathSeparator}${incoming.savedPaths['f$i']!.split(Platform.pathSeparator).last}');
+        expect(await saved.length(), sizes[i], reason: '第 $i 个文件长度要一致');
+        expect(await saved.readAsBytes(), bytes[i],
+            reason: '续传拼出来的第 $i 个文件必须逐字节一致');
+      }
+    }, timeout: const Timeout(Duration(minutes: 2)));
+  });
 }

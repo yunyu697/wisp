@@ -312,6 +312,25 @@ class _HistoryPageState extends State<HistoryPage> {
                   ],
                 ),
               ),
+              // 断在半路的那条记录，「继续」比「再次发送」少两步：
+              // 不用挑设备、不用回待发清单，对端已经收下的部分也不会重传。
+              // 因此它排在第一位；能用的时候才出现，避免把菜单撑长。
+              if (state.canContinueRecord(record))
+                _ActionRow(
+                  icon: WispIcons.arrowClockwise,
+                  label: '继续传输',
+                  hint: '从 ${record.peerAlias} 收下的地方接着传',
+                  enabled: true,
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    final String? error = await state.continueRecord(record);
+                    if (error != null && context.mounted) {
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(SnackBar(content: Text(error)));
+                    }
+                  },
+                ),
               _ActionRow(
                 icon: WispIcons.paperPlaneTilt,
                 t1Icon: const WispT1Icon(T1Glyph.send, size: 18),

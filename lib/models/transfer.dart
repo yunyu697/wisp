@@ -155,6 +155,14 @@ class TransferSession {
   /// 这次会话里靠续传省掉的字节数（只用于界面如实说明"续传了多少"）。
   int resumedBytes = 0;
 
+  /// 对端在 prepare 应答里声明"我已经有这么多字节了"。
+  ///
+  /// 与 [resumedBytes] 的区别：这个是**准备阶段就知道的计划值**，
+  /// 一确认接收就能显示"对方留着 3.6 GB，这次只补剩下的"，不用等进度条
+  /// 从 0 跳到 87% 才让用户反应过来。老接收端没这个字段就是 0。
+  int get resumableBytes =>
+      resumeOffsets.values.fold(0, (int sum, int v) => sum + v);
+
   /// 入站文件按 fileId 记录**真实落盘路径**（safeFileName 改名 / 重名加后缀
   /// 之后的路径）。出站恒为空。写历史记录时用它把 paths 与 fileNames 对齐，
   /// 这样"打开所在目录 / 再次发送"才指得到真正的文件。

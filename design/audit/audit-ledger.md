@@ -762,3 +762,42 @@
 | --- | --- | --- |
 | 2026-12-20 | Wisp 2.8.0 断点续传轮 | 新增 WA-48 并置 fixed；新增 `lib/services/resume_store.dart`、`test/resume_transfer_test.dart`（7）；改 `transfer.dart` / `receiver_service.dart` / `sender_service.dart` / `app_state.dart` / `settings_page.dart` / `transfer_page.dart`；探针新增 `settings-resume`、`dlg-resume-clear` 两场景；README §八 新增第 3 条并顺延原 3–6；版本号进位到 2.8.0 |
 | 2026-12-20 | 同轮 | 全量 `flutter test` **614 过 / 0 败**（2.7.0 的 607 + 7）；goldens 仅 `15-release-notes` 重录 |
+
+## 2.9.0 · 继续传输（2026-12-20）
+
+### 范围
+
+断在半路的出站记录，用户这一侧只有一个入口：文件页记录动作里的「继续传输」；批次里个别文件断掉时，失败会话的文件列表给未完成的行一个「重发这个」。另外把「能续多少」提前到推之前说清（`resumableBytes`），并把整批续传放进 CI 门禁。
+
+### 结论
+
+- 入口判定四条缺一不可：出站、`success == false`、源文件仍在、对端在线（记录 IP 优先，别名兜底）。缺一条不显示该行——不给点了没反应的菜单。
+- 「继续传输」= `openChat` 切到该对端会话 + `sendTo(device, filesFromRecord(record))`，走的是同一条 prepare-upload，对端在应答里给 `resumeOffsets`，已收字节不重传。
+- 「再次发送」保留原分工（放回待发清单，供换设备 / 改清单）；两者共用 `filesFromRecord`，文件名取记录里那份（保留「根目录/相对路径」层级）。
+- 单文件「重发这个」不需要协议扩展：只推这一个文件，新起一条发送会话；已完成的文件接收端本来就回「收齐了」。
+
+### 接口与语义
+
+- `AppState.canContinueRecord(record)` / `deviceForRecord(record)` / `filesFromRecord(record)` / `continueRecord(record)`；`continueRecord` 在对端不在或源文件不在时返回可照做的文案且**不建会话**。
+- `TransferSession.resumableBytes`：prepare 应答里 `resumeOffsets` 求和（计划值）。界面顺序：未推 → 「对方已留着 X，这次从断点接着传」；推起来 → 「已续传 X，这部分没有重传」，两者不并存。
+- `TransferPage._resendOne`：失败出站会话里未完成（`sent < size` 且有 `path`）的行带「重发这个」，对端不在时给提示不建会话。
+
+### 控制组
+
+- `test/continue_transfer_test.dart` **13 条**：判定六条（可续 / 已成功不续 / 对端离线不续 / IP 变别名对上仍算 / 源文件全无 / 入站永不续）；还原两条（名字保层级 + 大小现读 + mtime > 0；只剩一个文件照样发）；行为两条（对端不在、源文件被移走时都不建会话）；菜单三条（失败 + 在线有该行且文案指向对端 / 成功记录没有 / 对端离线没有）。
+- `test/resume_transfer_test.dart` 新增「整批续传」1 条：真接收端 + 三文件，第一个推 400 KB 后断开；第二次整批重推，断言只有 `f0` 命中 `resumeOffsets`、`resumableBytes == resumedBytes`、其余两份整份送达、三个文件逐字节一致、两端 `resumedBytes` 相同。
+
+### 复验记录（2.9.0）
+
+- `flutter analyze lib test` No issues found。
+- 探针 **27 组全过**、400 次采样、3 分 53 秒；`ISSUE|` 零条；`EXEMPT|J4-gapZero` 564 / `J13-decoIcon` 430 / `J13-decoGraphic` 32 / `J2-tapSmall` 256；`scene-empty / probe-miss / scene-failed` 全零；`ORPHAN` 0；`clipHard` 恒 0；`TRUNC` 574 条全 `ellipsis`；对比度 44/44。
+- 新场景：`sheet-history-continue`（条件行「继续传输」）× 4 次采样，四档 `LAYER|sheet=1`、元素 88、无截断、无小热区；豁免只落在「整宽列表行相邻 0 间距」同族。
+- 元素覆盖 **38550/38550 = 100%**（比 2.8.0 多 424）。
+- golden 重录 1 张：`15-release-notes`（144,389 → 157,573 B，图内「共 98 个版本，当前 v2.9.0」）；其余 27 张零位移。
+
+### 变更记录（2.9.0）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-20 | Wisp 2.9.0 继续传输轮 | 新增 WA-49 并置 fixed；新增 `test/continue_transfer_test.dart`（13）；改 `app_state.dart`（`filesFromRecord` / `deviceForRecord` / `canContinueRecord` / `continueRecord`）、`transfer.dart`（`resumableBytes`）、`history_page.dart`（记录动作首项）、`transfer_page.dart`（计划值一行 + 「重发这个」）、`resume_transfer_test.dart`（+1）；探针新增 `sheet-history-continue` 场景；README §八第 3 条补入口与单文件出口；版本号进位到 2.9.0 |
+| 2026-12-20 | 同轮 | 全量 `flutter test` **628 过 / 0 败**（2.8.0 的 614 + 14）；goldens 仅 `15-release-notes` 重录；真实跨机续传仍未跑（实机测试按用户要求搁置） |
