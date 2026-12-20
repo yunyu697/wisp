@@ -905,3 +905,35 @@
 | --- | --- | --- |
 | 2026-12-21 | 静态契约体检接入 | 新增 `tools/check_contract.py`（四条判据 + `--self-test` + `--analyze`）、`contract-probe.json`、`tools/pre-commit`；`resume_store.dart` / `update_installer.dart` 两处既有吞错补 `noqa: SWALLOW` 留痕（只改注释，无行为变化）；README §七 增一节 |
 | 2026-12-21 | 同轮 | 不发版：门禁工具不属于产品行为；全量 `flutter test` 未重跑（仅注释变更），以 `flutter analyze` 覆盖 |
+
+## 静态契约体检瘦身：判据搬回技能，项目只留薄壳（2026-12-21，工具轮，不发版）
+
+### 范围
+
+上一轮的接入把四条判据的**实现**写在了项目里（`tools/check_contract.py`）。这与「判据只此一份」冲突：
+判据一旦在项目里有副本，技能升版后项目那份不会跟，两边的红绿从此不可比。本轮把实现搬进 UFA 技能
+（`scripts/contract-probe-dart.py`，作为第十八把的 Dart / Flutter 后端，不开新编号），项目侧只留
+仓库根的 `contract-probe.json`（口径）与 `tools/audit.py`（转发参数的薄壳）。
+
+### 结论
+
+- 删掉 `tools/check_contract.py`（判据副本）；新增 `tools/audit.py`，只做三件事：找真身（`UFA_CONTRACT_PROBE`
+  → 口径里的 `probe` → 本机技能目录）、转发 `--config/--root` 与其余参数、**找不到就以 2 退出**。
+- `contract-probe.json` 去掉自指条目（`exclude` 不再需要排掉自己那份判据），补 `lang: dart` 与
+  `protocol_class`，口径本身不变。
+- `tools/pre-commit` 改调 `tools/audit.py`，仍随版本库走、仍需 `git config core.hooksPath tools` 才生效。
+- README §七改成「判据住技能、项目只留口径与薄壳」，把四条查法与 `noqa` 写法留在项目侧，判据细节指回技能。
+
+### 控制组
+
+- 换实现后读数必须一模一样，否则说明移植时口径动了：薄壳 `python tools/audit.py` 与真身直接跑
+  `contract-probe-dart.py --config contract-probe.json` 都得到 P0 0 / P1 0 / P2 59，与旧实现同值。
+- `python tools/audit.py --self-test` 跑的是技能里那份的自检：四类缺陷各会红，插值族、夹具门牌、
+  注释里的同形文本、已声明 `SWALLOW` 四类干净样本都不红。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-21 | 判据移植轮 | 删 `tools/check_contract.py`；新增 `tools/audit.py`（薄壳）；改 `contract-probe.json`、`tools/pre-commit`、README §七；判据实现移入 `ui-feature-audit/scripts/contract-probe-dart.py`，移植规程写入该技能 `references/contract-probe-porting.md` |
+| 2026-12-21 | 同轮 | 不发版：门禁工具不属于产品行为；未改产品代码，不重跑全量用例；实测以薄壳与真身两条命令同值、自检通过为准 |

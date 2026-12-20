@@ -1,5 +1,6 @@
 #!/bin/sh
 # 提交前体检：静态契约四条判据，P0/P1 挡提交，P2 只列不挡。
+# 判据本身住在 UFA 技能里，这里只是转发；找不到真身会以 2 退出（同样挡提交）。
 # 启用一次即可：git config core.hooksPath tools
 # 临时绕过（真有紧急提交）：git commit --no-verify
-python tools/check_contract.py || exit 1
+python tools/audit.py || exit 1
