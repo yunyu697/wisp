@@ -343,6 +343,8 @@ class AppState extends ChangeNotifier {
     await _startNetwork();
     _watchedIp = localIp;
     _startSweep();
+    // 续传缓存占用：设置页要显示，启动后补一次真实读数。
+    unawaited(refreshResumeCache());
     // 服务守护的真实状态以服务管理器为准，启动时回查一次。
     _serviceStatus = await DesktopService.serviceStatus();
     // 开机启动同理，以系统登录项为准（用户可能在系统设置里改过）。
@@ -1158,6 +1160,25 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 断点续传缓存的占用（半截文件总和）。
+  ///
+  /// 只有真的有缓存时才在设置页露一行——没有半截文件时那一行毫无信息量，
+  /// 白白把「接收」分组撑长。
+  int resumeCacheBytes = 0;
+
+  Future<void> refreshResumeCache() async {
+    final int size = await _receiver?.resumeCacheBytes() ?? 0;
+    if (size == resumeCacheBytes) return;
+    resumeCacheBytes = size;
+    notifyListeners();
+  }
+
+  /// 用户主动清空续传缓存：删掉所有半截文件，代价是那些文件下次要重传。
+  Future<void> clearResumeCache() async {
+    await _receiver?.clearResumeCache();
+    await refreshResumeCache();
+  }
+
   /// [files] 为空时发送待发清单 [draft]（SendPage / 重发流程）；
   /// 传入 [files] 时直发这批文件（聊天 composer 附件），**不动 draft**。
   Future<String?> sendTo(
@@ -1336,6 +1357,8 @@ class AppState extends ChangeNotifier {
     sessions.removeWhere(
         (TransferSession s) => s != session && s.status.isFinished);
     unawaited(_historyService.save(history));
+    // 一次传输收尾后，续传缓存可能刚长出（或刚被清掉）一份半截文件。
+    unawaited(refreshResumeCache());
     notifyListeners();
   }
 

@@ -11,6 +11,7 @@ import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
 import '../../core/design/wisp_icons.dart';
 import '../../core/release_notes.dart';
+import '../../core/utils/format.dart';
 import '../../models/device.dart';
 import '../../models/network.dart';
 import '../../services/desktop_service.dart';
@@ -954,6 +955,38 @@ Future<void> _showPinnedPeers(BuildContext context, AppState state) {
   );
 }
 
+/// 清空续传缓存：把「传了一半」的文件全删掉。
+///
+/// 这是用户唯一的回收出口——半截文件不在下载目录里，用户翻文件管理器
+/// 是看不到的，所以要在这里说清楚代价（下次那几个文件得重传）。
+Future<void> _clearResumeCache(BuildContext context, AppState state) async {
+  final bool? go = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      backgroundColor: WispColors.surface(dialogContext),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      title: const Text('清理续传缓存'),
+      content: Text(
+        '现在留着 ${Format.bytes(state.resumeCacheBytes)} 的传输残片。删掉之后这些空间立刻回来，'
+        '代价是那几个文件下次要从头传。只有 7 天没动过的残片才会被自动清理。',
+        style: Theme.of(dialogContext).textTheme.bodyMedium,
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('清理'),
+        ),
+      ],
+    ),
+  );
+  if (go != true) return;
+  await state.clearResumeCache();
+}
+
 String _interfaceLabel(AppState state) {
   final String? id = state.settings.networkInterface;
   if (id == null || id.isEmpty) return '自动';
@@ -1522,6 +1555,22 @@ Widget _receiveSection(BuildContext context, AppState state) {
             onTap: () => _pickDirectory(context, state),
           ),
         ),
+        // 只有真的留着半截文件时才出现：没有缓存时这一行毫无信息量，
+        // 还会把接收分组撑长（与「固定指纹」同一套条件行规矩）。
+        if (state.resumeCacheBytes > 0) ...<Widget>[
+          const SizedBox(height: 12),
+          WispCard(
+            radius: 12,
+            padding: EdgeInsets.zero,
+            child: _SettingRow(
+              icon: WispIcons.clockCounterClockwise,
+              title: '续传缓存',
+              subtitle: '传了一半的文件留在这里，下次接着传；7 天不动会自动清',
+              value: Format.bytes(state.resumeCacheBytes),
+              onTap: () => _clearResumeCache(context, state),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         _warningCard(context),
         const SizedBox(height: 12),

@@ -224,23 +224,37 @@ class _StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Duration? remaining = session.remaining;
-    return Row(
+    return Column(
       children: <Widget>[
-        Expanded(
-          child: _Stat(
-            label: '已传输',
-            value: '${Format.bytes(session.doneBytes)} / ${Format.bytes(session.totalBytes)}',
-          ),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _Stat(
+                label: '已传输',
+                value:
+                    '${Format.bytes(session.doneBytes)} / ${Format.bytes(session.totalBytes)}',
+              ),
+            ),
+            Container(width: 1, height: 30, color: WispColors.line(context)),
+            Expanded(
+              child: _Stat(
+                label: '剩余时间',
+                value: session.status == TransferStatus.completed
+                    ? '—'
+                    : (remaining == null ? '估算中' : Format.duration(remaining)),
+              ),
+            ),
+          ],
         ),
-        Container(width: 1, height: 30, color: WispColors.line(context)),
-        Expanded(
-          child: _Stat(
-            label: '剩余时间',
-            value: session.status == TransferStatus.completed
-                ? '—'
-                : (remaining == null ? '估算中' : Format.duration(remaining)),
+        // 续传了多少必须说：用户看到进度条从 0 跳到 87% 时，不解释一句
+        // 会以为是界面错乱；而真正想知道的是"这次省掉了多少流量"。
+        if (session.resumedBytes > 0) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            '已续传 ${Format.bytes(session.resumedBytes)}，这部分没有重传',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-        ),
+        ],
       ],
     );
   }

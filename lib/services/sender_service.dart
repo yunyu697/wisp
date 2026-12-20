@@ -44,6 +44,13 @@ class SenderService {
   /// 等对方点「接收」的上限。够人从口袋里掏出手机，但不会无限挂着。
   static const Duration defaultDecisionTimeout = Duration(seconds: 180);
 
+  /// 单个文件连续中断几次就放弃。
+  ///
+  /// 断点续传让"重试"变便宜了，但不能变成无限重试：对方真的关机了、
+  /// 网络真的断了的时候，用户需要看到的是一条明确的失败，而不是一个
+  /// 永远爬不完的进度条。3 次足够覆盖"切网重连""锁屏几秒"这类抖动。
+  static const int maxResumeRetries = 3;
+
   /// 连对端用的 HttpClient。
   ///
   /// 局域网里是自签证书，靠**指纹**认人：证书的 SHA-256 必须等于对端在
@@ -219,6 +226,15 @@ class SenderService {
       session.tokens
         ..clear()
         ..addAll(tokens.map((String key, dynamic value) => MapEntry<String, String>(key, value.toString())));
+      // 续传位置：新版本接收端会在顶层多给一个 resumeOffsets，老接收端没有
+      // 这个字段就等于「全部从 0 开始」，行为与以前完全一致。
+      session.resumeOffsets
+        ..clear()
+        ..addAll(<String, int>{
+          for (final MapEntry<String, dynamic> e
+              in ((payload['resumeOffsets'] as Map<String, dynamic>?) ?? <String, dynamic>{}).entries)
+            if (e.value is num) e.key: (e.value as num).toInt(),
+        });
       // 会话号以对端签发的为准，上传/取消都带上它。
       session.remoteSessionId = sessionId;
       session.status = TransferStatus.active;
@@ -270,21 +286,98 @@ class SenderService {
     void Function()? onProgress,
   }) async {
     final String token = session.tokens[file.id] ?? '';
-    final Uri uri = Uri.parse('${device.baseUrl}${WispProtocol.uploadPath}').replace(
+    final Uri uri = Uri.parse('${device.baseUrl}${WispProtocol.uploadPath}');
+
+    // 对端说「这个文件我已经收到 N 字节了」：从 N 接着推，而不是从头再来。
+    // 这一条就是断点续传的全部价值所在——4 GB 传到 3.9 GB 断一次，
+    // 以前要重传 4 GB，现在只补 100 MB。
+    final int resumeFrom = session.resumeOffsets[file.id] ?? 0;
+    int offset = resumeFrom.clamp(0, file.size);
+    if (offset > 0) {
+      session.resumedBytes += offset;
+    }
+    file.sent = offset;
+    onProgress?.call();
+
+    int stalls = 0;
+    int repeats = 0;
+    bool done = offset >= file.size;
+    // 位置由对端说了算：每次重来都先按我们上次确认的进度试，对不上时
+    // 接收端会回 409 + 它的真实位置，下一轮就踩准了。
+    while (!done) {
+      final int from = offset;
+      try {
+        final int next = await _push(
+          client,
+          uri,
+          session,
+          file,
+          token: token,
+          from: from,
+          onProgress: onProgress,
+        );
+        done = next >= file.size;
+        offset = next.clamp(0, file.size);
+        if (!done && next == from) {
+          repeats++;
+          if (repeats > maxResumeRetries) {
+            throw SendFailure('对方一直没能接着写这个文件（对方磁盘可能满了或被占用），'
+                '这次传输已经停下，已收到的部分还在对方那里');
+          }
+        } else {
+          repeats = 0;
+        }
+      } on SendFailure {
+        rethrow;
+      } catch (e) {
+        // 传输中途断开（切网、锁屏、对端被杀）不该整份重来。
+        stalls++;
+        if (stalls > maxResumeRetries) {
+          throw SendFailure('传输连续中断 $maxResumeRetries 次（对方可能切了网络、'
+              '应用被切到后台，或者网络质量太差）。已经收到的部分留在对方那里，'
+              '网络稳定后再发一次会接着传');
+        }
+        await Future<void>.delayed(Duration(milliseconds: 400 * stalls));
+        offset = file.sent.clamp(0, file.size);
+      }
+    }
+    file.sent = file.size;
+    session.sample();
+    onProgress?.call();
+  }
+
+  /// 把文件从 [from] 字节处推给对端，返回对端记账后的位置。
+  ///
+  /// 返回 `file.size` 表示这一份收完了（200）；返回小于 size 的值表示
+  /// 对端告诉我们"我这儿其实只有这么多"（409 resume mismatch），
+  /// 调用方据此校正后重来。真正的失败用 [SendFailure] 抛出去。
+  Future<int> _push(
+    HttpClient client,
+    Uri base,
+    TransferSession session,
+    TransferFile file, {
+    required String token,
+    required int from,
+    void Function()? onProgress,
+  }) async {
+    final Uri uri = base.replace(
       queryParameters: <String, String>{
         'sessionId': session.remoteSessionId ?? session.id,
         'fileId': file.id,
         'token': token,
+        // 老接收端完全不看这个参数（不认识的 query 会被忽略），
+        // 而它只会从我们这里收到 0 或不带——所以兼容性没有代价。
+        if (from > 0) 'offset': '$from',
       },
     );
 
     final HttpClientRequest request = await client.postUrl(uri);
     request.headers.contentType = ContentType.binary;
-    request.contentLength = file.size;
+    request.contentLength = file.size - from;
+    file.sent = from;
 
     final File source = file.file!;
-    final Stream<List<int>> stream = source.openRead();
-    await for (final List<int> chunk in stream) {
+    await for (final List<int> chunk in source.openRead(from)) {
       request.add(chunk);
       file.sent += chunk.length;
       session.sample();
@@ -293,10 +386,22 @@ class SenderService {
 
     final HttpClientResponse response = await request.close();
     final String body = await response.transform(utf8.decoder).join();
-    if (response.statusCode != 200) {
-      throw SendFailure(_messageFor(response.statusCode, body),
-          statusCode: response.statusCode);
+    if (response.statusCode == 200) {
+      file.sent = file.size;
+      return file.size;
     }
+    if (response.statusCode == 409) {
+      final Map<String, dynamic>? payload = _decode(body);
+      if (payload?['message'] == 'resume mismatch') {
+        final int? actual = (payload?['offset'] as num?)?.toInt();
+        if (actual != null && actual >= 0 && actual < file.size) {
+          file.sent = actual;
+          return actual;
+        }
+      }
+    }
+    throw SendFailure(_messageFor(response.statusCode, body),
+        statusCode: response.statusCode);
   }
 
   /// 取消：告知对端释放会话，避免它一直等。

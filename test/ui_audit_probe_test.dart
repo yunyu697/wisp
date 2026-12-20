@@ -79,6 +79,9 @@ void main() {
     // 设置页的第三态只能靠滚动拿到：默认首屏看不到「关于 / 协议 / 指纹」，
     // 而那一段正是最容易在窄窗被底边裁掉的地方。
     'settings-scrolled',
+    // 2.8.0：续传缓存是**条件行**——只有真的留着半截文件才出现。默认造的
+    // 设置页里它不存在，所以「这行长什么样、在窄窗挤不挤」从来没有上过屏。
+    'settings-resume',
     // 错误态（2.6.0）：空 / 长 / 多三种态都还是「一切正常」，只有失败态会
     // 把两件事暴露出来——失败说明说没说清、以及用户还能不能接着往下做。
     // 三页各有一种失败长相：会话行是红色预览、聊天是失败气泡 + 重试、
@@ -157,6 +160,9 @@ void main() {
     'dlg-trust-pick',
     // 2.7.0 新增：固定指纹表（有记录才出现的条件行，解除是唯一出口）。
     'dlg-pinned',
+    // 2.8.0 新增：续传缓存清理确认。同属条件行，且正文里带一段实时容量数字，
+    // 最容易在 900 宽里被挤成三行以上。
+    'dlg-resume-clear',
     'dlg-attachment-preview',
   ];
 
@@ -577,6 +583,11 @@ void main() {
     if (scene.endsWith('-failed')) return seeded(variant: 'error');
     if (scene == 'dlg-attachment-preview') return seeded(variant: 'attachment');
     if (scene == 'sheet-attachment-actions') return seeded(variant: 'bundle');
+    // 2.8.0：「续传缓存」行只在真有残片时才渲染，默认造数里没有，所以这
+    // 两处场景得把容量直接摆进状态（700 MB，够长到要占满窄窗那列）。
+    if (scene == 'settings-resume' || scene == 'dlg-resume-clear') {
+      return seeded()..resumeCacheBytes = 734003200;
+    }
     return seeded();
   }
 
@@ -818,6 +829,9 @@ void main() {
         await tester.drag(
             find.byType(CustomScrollView).first, const Offset(0, -2400));
         await tester.pumpAndSettle();
+        break;
+      case 'settings-resume':
+        await tapTip(tester, '设置', scene);
         break;
       // 错误态：三页的「失败长相」各自不同，进入方式也不同。
       case 'messages-failed':
@@ -1077,6 +1091,11 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(addTrusted.first);
         await tester.pumpAndSettle();
+      case 'dlg-resume-clear':
+        // 条件行 + 危险确认，两步都得走真界面：容量数字是 `Format.bytes`
+        // 现算的，正文长短随它变，窄窗最容易在这里露出第三行。
+        await tapTip(tester, '设置', scene);
+        await tapRow(tester, '续传缓存', scene);
       case 'sheet-attachment-actions':
         // 多附件消息的二级入口：消息菜单里的「附件操作」点开才是这一层。
         // 走触屏长按（position 为空 → 底部弹层），也正是 2.6.5 补的那条路：

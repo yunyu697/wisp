@@ -16,6 +16,7 @@ import '../models/transfer.dart';
 import 'android_platform.dart';
 import 'disk_space.dart';
 import 'discovery_service.dart';
+import 'resume_store.dart';
 import 'settings_service.dart';
 import 'tls_service.dart';
 
@@ -80,9 +81,14 @@ class ReceiverService {
     this.onRegistered,
     this.isKnownPeer,
     this.neverStartedAfter = const Duration(seconds: 30),
-  });
+    ResumeStore? resume,
+  }) : resume = resume ?? ResumeStore();
 
   final WispSettings settings;
+
+  /// 断点续传账本。挂在接收端上而不是全局单例：账本的根目录跟着
+  /// 「保存位置」走，孤儿实例留着旧盘的账没有意义。
+  final ResumeStore resume;
 
   /// 会话建立后多久还没收到第一个字节，就认定对方已经走了。
   ///
@@ -155,9 +161,48 @@ class ReceiverService {
         const Duration(seconds: 60),
         (Timer _) => _sweepStaleSessions(),
       );
+      // 续传账本跟着接收目录走：启动时挂上并清一次过期残片。
+      unawaited(_primeResume());
     } on SocketException catch (e) {
       onLog('接收服务启动失败：${e.osError?.message ?? e.message}');
     }
+  }
+
+  /// 把账本挂到当前接收目录，并清掉超过 7 天的半截文件。
+  ///
+  /// 清理只针对"用户已经不管了"的残留；正在续的条目更新时间是新的，
+  /// 不会被这一趟删掉。
+  Future<void> _primeResume() async {
+    try {
+      final Directory dir = await _resolveDirectory();
+      await resume.attach(dir);
+      final int removed = await resume.gc();
+      if (removed > 0) {
+        onLog('清掉了 $removed 份过期的续传半截文件');
+      }
+    } catch (e) {
+      onLog('续传账本初始化失败（不影响正常收发）：$e');
+    }
+  }
+
+  /// 设置页要显示的续传缓存占用。
+  Future<int> resumeCacheBytes() async {
+    try {
+      await resume.attach(await _resolveDirectory());
+    } catch (_) {
+      // 目录不可用就按 0 报，界面不该因为这个转圈。
+    }
+    return resume.bytes;
+  }
+
+  /// 设置页「清理续传缓存」：删掉所有半截文件。
+  Future<void> clearResumeCache() async {
+    try {
+      await resume.attach(await _resolveDirectory());
+    } catch (_) {
+      return;
+    }
+    await resume.clear();
   }
 
   /// 停止接收。改端口、退出应用时用；会话一并作废，
@@ -448,12 +493,47 @@ class ReceiverService {
     final List<TransferFile> acceptedFiles =
         files.where((TransferFile f) => accepted.contains(f.id)).toList();
 
+    final Directory dir = await _resolveDirectory();
+    // 账本先挂上：下面要按"已经收到多少"给每个文件算继续点。
+    await resume.attach(dir);
+
+    // 断点续传：给每个文件算一个续传身份，再问账本"收到了多少"。
+    // 账本里没有、或半截文件已经不可信，就从 0 开始——宁可重传，
+    // 也不能拼出一个内容对不上的文件。
+    final String peerId = _peerIdentity(sender);
+    final Map<String, String> resumeKeys = <String, String>{};
+    final Map<String, int> resumeOffsets = <String, int>{};
+    for (final TransferFile file in acceptedFiles) {
+      final String key = ResumeStore.keyFor(
+        peer: peerId,
+        name: file.name,
+        size: file.size,
+        mtimeMs: file.mtimeMs,
+      );
+      resumeKeys[file.id] = key;
+      final ResumeEntry? entry = await resume.lookup(key);
+      final int offset = entry?.bytes ?? 0;
+      if (offset > 0) resumeOffsets[file.id] = offset;
+      // 先登记再收：进程中途被杀时账本里至少有"这个文件叫什么、多大"，
+      // 光靠 .part 恢复不出文件名，那份半截就只能当垃圾清掉。
+      await resume.record(
+        key: key,
+        name: file.name,
+        size: file.size,
+        bytes: offset,
+        peerAlias: sender.alias,
+      );
+    }
+
     // 空间预检：用户点了接收、发送方也已经开传之前就把"装不下"说出来。
     // 以前要等写到一半才由系统报磁盘满，半截文件还要删——失败得毫无价值。
     // 读不到可用空间（FFI 不支持、路径不存在）时 free 为 null，按旧行为放行。
-    final Directory dir = await _resolveDirectory();
-    final int neededBytes =
-        acceptedFiles.fold<int>(0, (int sum, TransferFile f) => sum + f.size);
+    // 续传的字节已经躺在盘上了，不能重复算进"还需要多少"，否则一个传了
+    // 九成的 4 GB 文件会被自己的预检挡在门外。
+    final int neededBytes = acceptedFiles.fold<int>(
+      0,
+      (int sum, TransferFile f) => sum + f.size - (resumeOffsets[f.id] ?? 0),
+    );
     final int? freeBytes = await DiskSpace.freeBytes(dir.path);
     final int? shortfall = DiskSpace.shortfall(needed: neededBytes, free: freeBytes);
     if (shortfall != null && shortfall > 0) {
@@ -487,11 +567,32 @@ class ReceiverService {
     }
 
     session.saveDir = dir.path;
-    _sessions[sessionId] = _ReceiveSession(session: session, directory: dir);
+    _sessions[sessionId] = _ReceiveSession(
+      session: session,
+      directory: dir,
+      resumeKeys: resumeKeys,
+    );
     onStarted?.call(session);
     onProgress(session);
 
-    await _json(request, 200, <String, dynamic>{'sessionId': sessionId, 'files': tokens});
+    await _json(request, 200, <String, dynamic>{
+      'sessionId': sessionId,
+      'files': tokens,
+      // 顶层新增字段：官方客户端会忽略它，Wisp 之间靠它知道"这几个文件能接着传"。
+      // 不塞进 files 里是为了守住 files 的既有形状（fileId → token 字符串）。
+      if (resumeOffsets.isNotEmpty) 'resumeOffsets': resumeOffsets,
+    });
+  }
+
+  /// 续传身份里的"谁发的"。
+  ///
+  /// 有真正的证书哈希就用它（2.7.0 起每台设备独立证书，换设备一定不同）；
+  /// 老版本的 32 位随机串也照用（至少能区分不同安装）；都没有才退回
+  /// 别名 + IP——这种情况下换 IP 会认不出是同一台，属于已知的退化。
+  String _peerIdentity(WispDevice sender) {
+    final String fp = sender.fingerprint.trim().toLowerCase();
+    if (fp.isNotEmpty) return fp;
+    return '${sender.alias.trim().toLowerCase()}@${sender.ip.trim()}';
   }
 
   Future<void> _handleUpload(HttpRequest request) async {
@@ -526,13 +627,22 @@ class ReceiverService {
     session.inFlight++;
     session.touched = true;
     final File target = await _reserveFile(session.directory, file.name);
+
+    // 断点续传的落地方式：内容先写进 `.wisp-resume/<key>.part`，长度和校验
+    // 都对得上才改名成最终文件。要是直接写到目标文件名，"续传"就没有立足点
+    // ——失败时要么在下载目录里留半截垃圾，要么删掉、下次只能从头再来。
+    final String key = session.resumeKeys[fileId] ?? '';
+    final File part = key.isEmpty ? target : resume.partFile(key);
+    final int requested =
+        int.tryParse(request.uri.queryParameters['offset'] ?? '') ?? 0;
+
     // 写盘用 RandomAccessFile 的异步接口，而不是 IOSink：
     // IOSink.add 实际是在主 isolate 里同步写，1MB 要几百毫秒（模拟器共享存储
     // 只有 3.1MB/s），这期间 socket 上的数据没人读，吞吐就被压到 0.4MB/s。
     // writeFrom 走 dart:io 的 IO 线程池，await 期间事件循环照常收包。
-    RandomAccessFile? raf = await target.open(mode: FileMode.write);
+    RandomAccessFile? raf;
     final _DigestSink digestSink = _DigestSink();
-    final ByteConversionSink hasher = sha256.startChunkedConversion(digestSink);
+    ByteConversionSink? hasher;
 
     // 攒批写盘：HTTP 上传的块在 TLS 下平均只有 3KB 左右，一块一写等于把
     // 100MB 拆成三万多系统调用。攒到 1MB 写一次，写次数降两个数量级。
@@ -542,8 +652,57 @@ class ReceiverService {
     // 循环一起拖垮，这里限到 10Hz，够看又不抖。
     const Duration progressInterval = Duration(milliseconds: 100);
     Stopwatch? progressClock;
+    bool committed = false;
 
     try {
+      int offset = requested < 0 ? 0 : requested;
+      int have = 0;
+      try {
+        if (await part.exists()) have = await part.length();
+      } catch (_) {
+        have = 0;
+      }
+
+      // 位置对不上时，把本机的真实位置回给对端，让它从那儿接着发。
+      // 这个 409 不是失败：发送端拿到 offset 会自动重来一次，用户看不见。
+      if (offset != have) {
+        if (offset != 0) {
+          onLog('续传位置对不上（对端说 $offset，本机有 $have），已让对端按实际位置重来');
+          await _json(request, 409, <String, dynamic>{
+            'message': 'resume mismatch',
+            'offset': have,
+          });
+          return;
+        }
+        // offset == 0：对端要从头传（老客户端根本不带这个参数）。
+        // 语义就是"重传"，旧半截不能留着，否则新旧内容会被拼在一起。
+        if (have > 0) {
+          try {
+            await part.delete();
+          } catch (_) {
+            // 删不掉就往后写覆盖（下面用 FileMode.write 截断）。
+          }
+        }
+        have = 0;
+      }
+
+      file.sent = have;
+      if (have > 0) {
+        // 续传：这次会话里省下来的字节数，界面要如实说"续传了多少"。
+        session.session.resumedBytes += have;
+      }
+
+      raf = await part.open(mode: have == 0 ? FileMode.write : FileMode.append);
+      hasher = sha256.startChunkedConversion(digestSink);
+
+      // 续传时 sha256 要覆盖整份内容，而前半截的摘要早就没了（进程重启过）。
+      // 只能把已有半截读一遍灌进哈希器：本地顺序读，比整份重传便宜两个数量级。
+      if (have > 0 && (file.sha256 ?? '').isNotEmpty) {
+        await for (final List<int> chunk in part.openRead(0, have)) {
+          hasher.add(chunk);
+        }
+      }
+
       await for (final List<int> chunk in request) {
         pending.add(chunk);
         if (pending.length >= writeBatchBytes) {
@@ -563,40 +722,74 @@ class ReceiverService {
       await raf.close();
       raf = null;
       hasher.close();
+      hasher = null;
       onProgress(session.session);
 
       final String? expected = file.sha256;
       final String? actual = digestSink.value?.toString();
+
       // 失败收尾必须把会话也落定：否则这条会话永远挂在"进行中"，
       // 界面停在一个不会动的进度条上，看起来就像应用卡死了。
-      Future<void> abortSession(String reason, int status, String message) async {
-        try {
-          if (await target.exists()) await target.delete();
-        } catch (_) {
-          // 删不掉就留着，至少状态是失败的，不会进历史。
-        }
+      //
+      // [keepPartial] 决定这份内容还有没有续传价值：对方断开时留着（下次
+      // 接着传），内容本身不对时删掉（拼下去只会更坏）。
+      Future<void> abortSession(
+        String reason,
+        int status,
+        String message, {
+        bool keepPartial = true,
+        Map<String, dynamic> extra = const <String, dynamic>{},
+      }) async {
+        if (!keepPartial) await resume.discard(key);
         session.session.status = TransferStatus.failed;
         session.session.error = reason;
         if (session.markFinished()) onFinished(session.session);
         _dropSession(sessionId);
-        await _json(request, status, <String, dynamic>{'message': message});
+        await _json(request, status, <String, dynamic>{'message': message, ...extra});
       }
 
       // 长度先对一遍：对端半路断开时，HTTP 流会正常结束，不看长度就会把
       // 半个文件当成功留在下载目录里——老客户端（不带 sha256）尤其会中招。
-      if (file.sent < file.size) {
+      if (file.sent > file.size) {
         await abortSession(
-          '对方只发出了 ${file.sent} / ${file.size} 字节就断开了',
+          '对方发来的内容比声明的 ${file.size} 字节还多，这次的内容不可信，已丢弃',
+          400,
+          'oversize upload',
+          keepPartial: false,
+        );
+        return;
+      }
+      if (file.sent < file.size) {
+        // 半截内容留着，并把"收到哪儿了"回给对端：它下一次带 offset 来就能接着传。
+        if (key.isNotEmpty) {
+          await resume.record(
+            key: key,
+            name: file.name,
+            size: file.size,
+            bytes: file.sent,
+            peerAlias: session.session.peerAlias,
+          );
+        }
+        await abortSession(
+          '对方只发出了 ${file.sent} / ${file.size} 字节就断开了'
+          '（下次再发会自动接着传）',
           400,
           'incomplete upload',
+          extra: <String, dynamic>{'offset': file.sent},
         );
         return;
       }
       if (expected != null && expected.isNotEmpty && actual != expected) {
         await abortSession('文件校验不通过（收到的内容与对方声明的不一致）', 422,
-            'checksum mismatch');
+            'checksum mismatch', keepPartial: false);
         return;
       }
+
+      // 内容确认无误：半截文件这一刻才变成正式文件。
+      if (key.isNotEmpty) {
+        await resume.commit(key, target);
+      }
+      committed = true;
 
       // 校验通过才记：这个 fileId 的真实落盘路径（safeFileName 改名 / 重名
       // 加后缀后的路径）。放在 onFinished 之前，保证生成历史记录时已填好；
@@ -650,11 +843,23 @@ class ReceiverService {
       } catch (_) {
         // 文件句柄已经坏了，忽略。
       }
-      // 半截文件没有任何用处，留在下载目录里只会越堆越多——直接删掉。
-      try {
-        if (await target.exists()) await target.delete();
-      } catch (_) {
-        // 文件被占用之类，删不掉就算了。
+      // 半截内容留在 .wisp-resume 里（不占用户看得见的下载目录），
+      // 下次同一个文件再发一次就能接着传；过期的由 GC 清。
+      if (!committed && key.isNotEmpty) {
+        try {
+          final File p = part;
+          if (await p.exists()) {
+            await resume.record(
+              key: key,
+              name: file.name,
+              size: file.size,
+              bytes: await p.length(),
+              peerAlias: session.session.peerAlias,
+            );
+          }
+        } catch (_) {
+          // 记不上就算了：账本只是加速，不是正确性的前提。
+        }
       }
       session.session.status = TransferStatus.failed;
       // 对端中途断掉（切网、被杀、锁屏）走的是 SocketException/HttpException，
@@ -664,7 +869,11 @@ class ReceiverService {
           : '保存文件失败：$e';
       if (session.markFinished()) onFinished(session.session);
       _dropSession(sessionId);
-      await _json(request, 500, <String, dynamic>{'message': 'write failed'});
+      try {
+        await _json(request, 500, <String, dynamic>{'message': 'write failed'});
+      } catch (_) {
+        // 对端已经走了，响应写不回去是正常的。
+      }
     } finally {
       // 上传请求结束（成功/失败/早退）都要放手，清理器才敢判死这个会话。
       session.inFlight--;
@@ -742,6 +951,11 @@ class ReceiverService {
     if (sessionId != null) {
       final _ReceiveSession? session = _sessions[sessionId];
       if (session != null) {
+        // 用户主动取消就等于放弃这次传输：半截内容没有续传价值了，
+        // 连账本一起清掉，别让「续传缓存」里留着用户已经不要的东西。
+        for (final String key in session.resumeKeys.values) {
+          await resume.discard(key);
+        }
         _dropSession(sessionId);
         session.session.status = TransferStatus.canceled;
         if (session.markFinished()) onFinished(session.session);
@@ -845,10 +1059,17 @@ class ReceiverService {
 }
 
 class _ReceiveSession {
-  _ReceiveSession({required this.session, required this.directory});
+  _ReceiveSession({
+    required this.session,
+    required this.directory,
+    Map<String, String> resumeKeys = const <String, String>{},
+  }) : resumeKeys = Map<String, String>.from(resumeKeys);
 
   final TransferSession session;
   final Directory directory;
+
+  /// 每个文件的续传身份（fileId → key）。上传按 offset 续写和落盘改名都要它。
+  final Map<String, String> resumeKeys;
   bool _finished = false;
 
   /// 正在进行的上传数：>0 时清理器不许碰这个会话。

@@ -1,11 +1,11 @@
 {
-  "version": "2.7.0",
-  "notes": "每台设备独立证书（私钥不再随包分发）、指纹回归证书 SHA-256、首次连接固定与证书变更确认、接收前磁盘空间预检（装不下直接回 507）。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-windows-x64-2.7.0-setup.exe",
+  "version": "2.8.0",
+  "notes": "断点续传：断线后从断点接着传，半截文件不进下载目录；续传身份按对端证书指纹 + 文件名 + 大小 + 修改时间四项判定，改过内容不会拼坏；设置里可查看并清理续传缓存。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.8.0/wisp-windows-x64-2.8.0-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-windows-x64-2.7.0-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-macos-2.7.0.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-linux-x64-2.7.0.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.7.0/wisp-android-2.7.0.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.8.0/wisp-windows-x64-2.8.0-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.8.0/wisp-macos-2.8.0.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.8.0/wisp-linux-x64-2.8.0.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.8.0/wisp-android-2.8.0.apk"
   }
 }

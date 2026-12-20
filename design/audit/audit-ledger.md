@@ -719,3 +719,46 @@
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-20 | Wisp 2.7.0 身份与前置条件轮 | 新增 WA-45 / WA-46 / WA-47 并置 fixed；新增 `lib/services/trust_store.dart`、`lib/services/disk_space.dart`、`test/identity_trust_test.dart`（18）、`test/trust_ui_test.dart`（4）；探针新增 `dlg-pinned` 场景；`pubspec` 加 `ffi`；README §八 第 1、2 条按新实现重写；版本号进位到 2.7.0 |- 全量 `flutter test` **607 过 / 0 败**（2.6.6 的 584 + 18 + 4 + 1）；goldens 重录 5 张，`03-transfer` 像素无变化已还原。
+
+## 2.8.0 · 断点续传（2026-12-20）
+
+### 范围
+
+- 一轮只做一件事：断线后从断点接着传。不碰加密、不碰接收策略、不改协议形状。
+- 判据仍是「用户能感知到的行为」：断一次是否白传、下载目录里会不会出现半个文件、传了九成的大文件会不会被空间预检挡掉。
+
+### 结论
+
+- 断线不再白传：进度留在接收端，下载目录只出现完整文件，续传身份四项缺一不可。
+- 元素 **38126 / 覆盖 38126 = 100%**、文字 31230、可点件 6896、**396 次采样 / 27 组**（新增 `settings-resume` 8 次、`dlg-resume-clear` 4 次）。
+- 新增 WA-48（断线整份重传 + 预检挡自己）并置 fixed。
+
+### 接口与语义
+
+- 进度：`<接收目录>/.wisp-resume/` 下 `<key>.part` + `index.json` 账本（name / size / bytes / updatedAt / peerAlias）；`commit()` 用 rename 落地，失败退 copy + delete。
+- 身份：`keyFor = sha256("wisp-resume-v1\npeer\nname\nsize\nmtime")[:32]`；`peer` 取发送方 `fingerprint`（证书 SHA-256），空则 `alias@ip`。四项缺一不可。
+- 协议：prepare 应答加 `resumeOffsets: {fileId: bytes}`；upload 加 `?offset=`；文件条目加 `mtime`。既有 `files: {fileId: token}` 形状不动。
+- 裁决：offset ≠ 盘上实长 → **409** `resume mismatch` + `offset`；长度不够 → **400** + `offset`（残片保留）；超量 → 400（丢弃）；校验失败 → **422**（丢弃）。
+- 兼容：老发送端不带 offset → 接收端 `FileMode.write` 截断重来；老接收端忽略未知 query；对方不声明 `resumeOffsets` 时发送端一律不带 offset。
+- 空间：507 改判 `sum(size - offset)`。
+- 校验：续传前先把已有 `.part` 顺序读一遍灌进哈希器，sha256 覆盖整份内容。
+- 生命周期：启动 `attach` + `gc(7 天)` + 清孤儿 `.part`；对端取消即清该会话全部残片。
+
+### 控制组
+
+- `test/resume_transfer_test.dart` **7 条**：身份四项敏感性（含 mtime 变即换身份）；账本 record / lookup / commit / discard 与 `store.bytes`；过期 GC + 孤儿 `.part` 清理；真链路 400 KB 推一半断开 → 400、下载目录无半截、第二次 prepare 拿到 offset、`uploadAll` 完成、两端 `resumedBytes` 一致、落盘逐字节相同；同大小改内容 + mtime → 不许续；老客户端整传且 `resumedBytes == 0`；取消后缓存归零且再 prepare 无续传位置。
+
+### 复验记录（2.8.0）
+
+- `flutter analyze lib test` No issues found。
+- 探针 **27 组全过**、396 次采样、2 分 28 秒；`ISSUE|` 零条；`EXEMPT|J4-gapZero` 556 / `J13-decoIcon` 430 / `J13-decoGraphic` 32 / `J2-tapSmall` 256；`scene-empty / probe-miss / scene-failed` 全零；`ORPHAN` 0；`clipHard` 恒 0；对比度 44/44。
+- 新场景：`settings-resume`（条件行）× 8 次采样、`dlg-resume-clear` × 4 次，四档均 `LAYER|dialog=2`，无截断、无小热区。
+- 元素覆盖 **38126/38126 = 100%**（比 2.7.0 多 1198）。
+- golden 重录 1 张：`15-release-notes`（149,435 → 144,389 B，图内「共 97 个版本，当前 v2.8.0」）；四张设置页基线零位移（条件行在测试环境里不出现，口径未变）。
+
+### 变更记录（2.8.0）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-20 | Wisp 2.8.0 断点续传轮 | 新增 WA-48 并置 fixed；新增 `lib/services/resume_store.dart`、`test/resume_transfer_test.dart`（7）；改 `transfer.dart` / `receiver_service.dart` / `sender_service.dart` / `app_state.dart` / `settings_page.dart` / `transfer_page.dart`；探针新增 `settings-resume`、`dlg-resume-clear` 两场景；README §八 新增第 3 条并顺延原 3–6；版本号进位到 2.8.0 |
+| 2026-12-20 | 同轮 | 全量 `flutter test` **614 过 / 0 败**（2.7.0 的 607 + 7）；goldens 仅 `15-release-notes` 重录 |

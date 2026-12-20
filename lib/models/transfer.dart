@@ -44,7 +44,8 @@ class TransferFile {
     this.mime = 'application/octet-stream',
     this.sha256,
     this.preview,
-  });
+    int? mtimeMs,
+  }) : _mtimeMs = mtimeMs;
 
   final String id;
   final String name;
@@ -56,6 +57,26 @@ class TransferFile {
   /// 官方 LocalSend 文字/剪贴板消息的正文：prepare-upload 里 `text/plain`
   /// 文件内联的预览文本。普通文件为 null。
   final String? preview;
+
+  int? _mtimeMs;
+
+  /// 源文件最后修改时间（毫秒）。断点续传靠它区分"同一个文件"和
+  /// "同名同大小的另一个文件"——只有名字和大小时，用户覆盖了内容再发，
+  /// 接收端会把两段不同内容拼成一个坏文件。
+  ///
+  /// 出站按需 stat 一次（构造时不算，避免选几百个文件时卡住）；
+  /// 入站直接取对端报文里的 `mtime`，老客户端没有就是 0。
+  int get mtimeMs => _mtimeMs ??= _readMtimeMs();
+
+  int _readMtimeMs() {
+    final String? p = path;
+    if (p == null) return 0;
+    try {
+      return File(p).lastModifiedSync().millisecondsSinceEpoch;
+    } catch (_) {
+      return 0;
+    }
+  }
 
   /// 已传字节，用于单文件进度条。
   int sent = 0;
@@ -71,6 +92,8 @@ class TransferFile {
         'fileType': mime,
         if (sha256 != null) 'sha256': sha256,
         if (preview != null) 'preview': preview,
+        // 非标准字段：官方客户端会忽略，Wisp 之间用来认"同一个文件"。
+        if (mtimeMs > 0) 'mtime': mtimeMs,
       };
 
   factory TransferFile.fromProtocolJson(String id, Map<String, dynamic> json) => TransferFile(
@@ -80,6 +103,7 @@ class TransferFile {
         mime: (json['fileType'] as String?) ?? 'application/octet-stream',
         sha256: json['sha256'] as String?,
         preview: json['preview'] as String?,
+        mtimeMs: (json['mtime'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -123,6 +147,13 @@ class TransferSession {
 
   /// 令牌：接收端为每个文件签发，发送端按文件回传。
   final Map<String, String> tokens = <String, String>{};
+
+  /// 对端在 prepare 应答里给的"还能从多少字节接着传"（协议扩展字段
+  /// `resumeOffsets`）。老接收端不给就是空表，等于全部从 0 开始。
+  final Map<String, int> resumeOffsets = <String, int>{};
+
+  /// 这次会话里靠续传省掉的字节数（只用于界面如实说明"续传了多少"）。
+  int resumedBytes = 0;
 
   /// 入站文件按 fileId 记录**真实落盘路径**（safeFileName 改名 / 重名加后缀
   /// 之后的路径）。出站恒为空。写历史记录时用它把 paths 与 fileNames 对齐，
