@@ -375,6 +375,7 @@ golden 依赖固定输入——测试里注入了写死的设备指纹（生产�
 另有一组实测工具：
 
 ```bash
+python tools/check_contract.py     # 静态契约体检：路径/Key/临时件/吞错四类，P0/P1 挡提交
 python tools/probe_localsend.py   # 模拟官方 LocalSend 客户端，验证组播发现是否互通
 python tools/probe_announce.py    # 抓 Wisp 自己发出的 announce，逐字段对照官方解析要求
 python tools/probe_send.py        # 模拟发送方向本机发文件，验证接收提醒全链路
@@ -391,6 +392,31 @@ python tools/gen_icon.py          # 从 1024 源图重新分发全平台图标�
 
 `probe_shot.py` 支持 `class` / `title` / `pid` 三种定位方式——**官方 LocalSend 与 Wisp
 同为 Flutter 应用、窗口类名完全相同**，同机对照时必须按 PID 取窗口，否则会截到对方。
+
+### 静态契约体检（check_contract.py）
+
+不跑 App 就能挡住「引用对不上」这一类错，口径取自 UFA 第十八把（`ui-feature-audit`
+的 `contract-probe.py`），按 Dart 的形态换成四条：**客户端用的协议路径接收端有没有分支**、
+**用例找的 Key lib 里有没有**、**同一函数里临时件创建与清理是否配对**、
+**catch 空着但 try 体里有写盘/改名/起进程**。分级沿用致命 P0 / 静默失效 P1 / 卫生 P2，
+只有 P0、P1 挡提交。
+
+```bash
+python tools/check_contract.py --self-test   # 先证会红：造四类缺陷，断言每条都会报、豁免与干净样本不报
+python tools/check_contract.py               # 查本项目，P0/P1 命中退出码 1
+python tools/check_contract.py --all         # 连 P2 卫生项
+python tools/check_contract.py --analyze     # 顺带跑 flutter analyze，语法交给它，不重复实现
+```
+
+口径写在仓库根 `contract-probe.json`（代码目录、测试目录、协议常量与接收端文件），
+要改只改它，不要就地改判据。确认某条是误判，在对应行写 `// noqa: SWALLOW <理由>`——
+理由写在同一行，事后查得到是谁决定不处理、为什么；裸空 catch 会被持续报红，这是故意的。
+
+挂成提交前钩子（可选，钩子随版本库走）：
+
+```bash
+git config core.hooksPath tools   # tools/pre-commit 里就是 check_contract.py
+```
 
 > 桌面通知卡用 GDI+ 逐像素 alpha 渲染（`UpdateLayeredWindow`），
 > 图形全部现画，不依赖位图贴图。

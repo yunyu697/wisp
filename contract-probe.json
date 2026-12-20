@@ -1,0 +1,9 @@
+{
+  "name": "Wisp",
+  "dart": ["lib"],
+  "test": ["test"],
+  "protocol": "lib/core/constants.dart",
+  "server": "lib/services/receiver_service.dart",
+  "exclude": ["lib/selftest", "tools/check_contract.py"],
+  "analyze": false
+}

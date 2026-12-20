@@ -643,7 +643,7 @@ class WispUpdateInstaller {
     try {
       await Process.run('open', <String>[path]);
     } catch (_) {
-      // 打不开就算了，消息里已经带了路径。
+      // noqa: SWALLOW 打不开就算了，消息里已经带了路径。
     }
   }
 }

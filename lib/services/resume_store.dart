@@ -343,7 +343,7 @@ class ResumeStore {
       await File('${dir.path}$_sep$indexName')
           .writeAsString(jsonEncode(payload), flush: true);
     } catch (_) {
-      // 写不进账本不影响传输：下次凭 .part 还能按磁盘长度续，只是少了文件名。
+      // noqa: SWALLOW 写不进账本不影响传输：下次凭 .part 还能按磁盘长度续，只是少了文件名。
     }
   }
 

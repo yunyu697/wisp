@@ -877,3 +877,31 @@
 | --- | --- | --- |
 | 2026-12-21 | Wisp 2.11.0 镜像下拉轮 | 新增 WA-51 并置 fixed；新增 `test/update_speed_test.dart`（5）；改 `lib/services/update_service.dart`（`WispSourceSpeed`/`WispSpeedVerdict`/`WispSourceProbe`）、`lib/ui/widgets/update_sheet.dart`（下拉带延迟、出口跟随所选、删除常驻镜像列与兜底清单）、`test/update_sheet_test.dart`（+1 并改写四处断言）；README §更新把「列出全部镜像入口」改写成下拉 + 测速 + 不参与选源；版本号进位到 2.11.0 |
 | 2026-12-21 | 同轮 | 全量 `flutter test` **644 过 / 0 败**（2.10.0 的 638 + 6）；goldens 重录 2 张；真实网络下的镜像测速未在实机逐条核（实机测试按用户要求搁置），以本地真服务端用例替代，不声称已实机验收 |
+
+## 静态契约体检接入 Wisp（2026-12-21，工具轮，不发版）
+
+### 范围
+
+把 UFA 第十八把（`ui-feature-audit` v1.58.3 的 `scripts/contract-probe.py`）的思路接到 Wisp：判据本体只认 Python + JS/HTML/CSS，直接套到 Flutter 项目会让六项全部打「未校验」再退 0——那是假绿。所以按 Dart 形态重写四条判据落在项目侧，判据口径（求差、三级分档、例外留痕）不加不减。
+
+### 结论
+
+- **C1 路径契约（P0）**：客户端引用的 `WispProtocol.*Path` 与接收端 `switch` 的 `case` 求差。当前 5 条路径两端齐。
+- **C2 元素契约（P0）**：用例 `find.byKey` 里的字面量 Key 必须在 lib 或同一批用例的夹具里存在；`ValueKey<String>('history-word-$word')` 这种插值按前缀认。
+- **C3 临时件配对（P0）**：按函数作用域计 `createTemp`/`openWrite` 与 `delete`/`rename`，创建多于清理就报。当前零命中。
+- **C4 吞错（P1/P2）**：`catch {}` 空块看 `try` 体里有没有写盘/改名/起进程定级；`// noqa: SWALLOW <理由>` 写在块内即可豁免。落地时命中两处真留痕缺口（`resume_store._writeIndex`、`update_installer._openPath`），补标记后归零。
+- **C5 语法**：不重复实现，`--analyze` 转给 `flutter analyze`。
+- 判据文件 `tools/check_contract.py`、口径 `contract-probe.json`、可选钩子 `tools/pre-commit`（`git config core.hooksPath tools` 才生效，未擅自改仓库配置）。
+
+### 控制组
+
+- `python tools/check_contract.py --self-test`：临时目录造四类缺陷，断言 path/key/tmp/swallow 各会红，且「已声明 SWALLOW」「已配对的临时件」「存在的 Key」三种干净样本不红。
+- `python tools/check_contract.py` 与本仓实跑：P0 0 / P1 2 → 补两处 `noqa: SWALLOW` → P0 0 / P1 0 / P2 59；`--analyze` 同批通过。
+- 三次误报都在自检与实跑里暴露并修掉：注释里写的 `Key('index-bar')` 被当成引用、`ValueKey<String>(...)` 泛型形态没匹配、插值 Key 全被当成缺失。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-21 | 静态契约体检接入 | 新增 `tools/check_contract.py`（四条判据 + `--self-test` + `--analyze`）、`contract-probe.json`、`tools/pre-commit`；`resume_store.dart` / `update_installer.dart` 两处既有吞错补 `noqa: SWALLOW` 留痕（只改注释，无行为变化）；README §七 增一节 |
+| 2026-12-21 | 同轮 | 不发版：门禁工具不属于产品行为；全量 `flutter test` 未重跑（仅注释变更），以 `flutter analyze` 覆盖 |
