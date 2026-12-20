@@ -1,11 +1,11 @@
 {
-  "version": "2.9.0",
-  "notes": "继续传输：断在半路的那条记录点一下就接着跑，对端已收下的字节不再重传；推之前先说清对方留了多少；失败批次不必整批重来，没传完的文件可单独重发。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.9.0/wisp-windows-x64-2.9.0-setup.exe",
+  "version": "2.10.0",
+  "notes": "入站验签：收到东西之前先回头核对发送方的证书，对不上就拒；核不上照收，但如实标成未核对。入站也记你了——同一台设备换了证书，弹层会写清两次指纹并停下问一句。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-windows-x64-2.10.0-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.9.0/wisp-windows-x64-2.9.0-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.9.0/wisp-macos-2.9.0.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.9.0/wisp-linux-x64-2.9.0.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.9.0/wisp-android-2.9.0.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-windows-x64-2.10.0-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-macos-2.10.0.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-linux-x64-2.10.0.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.10.0/wisp-android-2.10.0.apk"
   }
 }

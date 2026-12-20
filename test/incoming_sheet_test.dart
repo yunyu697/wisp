@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/transfer.dart';
+import 'package:wisp/services/inbound_identity.dart';
 import 'package:wisp/services/receiver_service.dart';
+import 'package:wisp/services/trust_store.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
 
@@ -283,5 +285,113 @@ void main() {
     expect(btn.onPressed, isNull, reason: '装不下时接收按钮必须按不动');
     expect(find.text('接收'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  group('身份一行（2.10.0）', () {
+    Future<void> pumpWith(
+      WidgetTester tester,
+      IncomingRequest request,
+    ) async {
+      final AppState state = AppState();
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: const MaterialApp(home: HomeShell()),
+        ),
+      );
+      await tester.pump();
+      state.handleIncomingRequest(request);
+      await _pumpSheet(tester);
+    }
+
+    testWidgets('核对通过：写「证书已核对」，不再提心吊胆', (WidgetTester tester) async {
+      await pumpWith(
+        tester,
+        IncomingRequest(
+          sender: WispDevice(
+            alias: '笔电',
+            ip: '127.0.0.1',
+            fingerprint: 'a1b2c3d4' * 8,
+            https: true,
+          ),
+          files: <TransferFile>[
+            TransferFile(id: 'f1', name: 'a.bin', size: 10),
+          ],
+          identity: InboundIdentity(
+            verdict: IdentityVerdict.verified,
+            basis: IdentityBasis.matched,
+            declared: 'a1b2c3d4' * 8,
+            actual: 'a1b2c3d4' * 8,
+          ),
+        ),
+      );
+      expect(find.textContaining('证书已核对'), findsOneWidget);
+      expect(find.textContaining('A1B2C3D4'), findsOneWidget,
+          reason: '要给出能对的数字，不然用户没法跟设置页那几条对上');
+      expect(find.text('接收'), findsOneWidget);
+    });
+
+    testWidgets('没能核对：如实说未核对，接收按钮照常可用', (WidgetTester tester) async {
+      await pumpWith(
+        tester,
+        IncomingRequest(
+          sender: WispDevice(
+            alias: '手机',
+            ip: '127.0.0.1',
+            fingerprint: 'a' * 64,
+            https: true,
+          ),
+          files: <TransferFile>[
+            TransferFile(id: 'f1', name: 'a.bin', size: 10),
+          ],
+          identity: InboundIdentity(
+            verdict: IdentityVerdict.unreachable,
+            basis: IdentityBasis.noAnswer,
+            declared: 'a' * 64,
+          ),
+        ),
+      );
+      expect(find.textContaining('没能核对证书'), findsOneWidget);
+      final FilledButton btn =
+          tester.widget<FilledButton>(find.widgetWithText(FilledButton, '接收'));
+      expect(btn.onPressed, isNotNull, reason: '没核对成不等于不能收');
+    });
+
+    testWidgets('换了证书：警示色说明两次指纹，不再显示普通那一行', (WidgetTester tester) async {
+      await pumpWith(
+        tester,
+        IncomingRequest(
+          sender: WispDevice(
+            alias: '笔电',
+            ip: '127.0.0.1',
+            fingerprint: 'b' * 64,
+            https: true,
+          ),
+          files: <TransferFile>[
+            TransferFile(id: 'f1', name: 'a.bin', size: 10),
+          ],
+          identity: InboundIdentity(
+            verdict: IdentityVerdict.verified,
+            basis: IdentityBasis.matched,
+            declared: 'b' * 64,
+            actual: 'b' * 64,
+          ),
+          trust: TrustCheck(
+            TrustVerdict.changed,
+            pinned: PinnedPeer(
+              alias: '笔电',
+              ip: '127.0.0.1',
+              fingerprint: 'c' * 64,
+              pinnedAtMs: 0,
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('这台设备换了证书'), findsOneWidget);
+      expect(find.textContaining('CCCCCCCC'), findsOneWidget);
+      expect(find.textContaining('BBBBBBBB'), findsOneWidget);
+      expect(find.textContaining('证书已核对'), findsNothing,
+          reason: '换了证书时不许同时说"已核对"，那会互相抵消');
+    });
   });
 }

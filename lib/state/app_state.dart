@@ -388,6 +388,14 @@ class AppState extends ChangeNotifier {
       // 已经有过会话的对端不再逐条确认文字消息——否则聊天气泡每发一句都要
       // 对方点一次"接收"。陌生人首条消息仍然走接收弹层。
       isKnownPeer: (WispDevice sender) => conversationOf(sender.key) != null,
+      // 入站 TOFU（2.10.0）：与发送侧共用一张固定表，判定规则同样走
+      // [PeerTrust.check]。这里只出结论，问不问、收不收由弹层和用户决定。
+      onTrustCheck: (WispDevice sender, String declared) => PeerTrust.check(
+        alias: sender.alias,
+        ip: sender.ip,
+        claimed: declared,
+        pins: pinnedPeers,
+      ),
     );
 
     final DiscoveryService discovery = DiscoveryService(
@@ -1887,10 +1895,15 @@ class AppState extends ChangeNotifier {
   }
 
   void acceptIncoming({Set<String>? fileIds}) {
-    if (incoming == null) return;
+    final IncomingRequest? request = incoming;
+    if (request == null) return;
     unawaited(DesktopService.setTrayFlashing(false));
     // 已确认接收：通知卡从「询问」推进到进度态（卡片本身不收）。
     if (_toastShown) _toastAccepted = true;
+    // 入站 TOFU（2.10.0）：用户收下了这台设备的东西，就把它的证书记下来，
+    // 下次同一位置换证书才有的比。只在用户点「接收」时记——被拒的那台
+    // 不该进固定表。老版本报的随机串形状记不进去（_pinPeer 自己会跳过）。
+    unawaited(_pinPeer(request.sender));
     _settleIncoming(ReceiveDecision.accept(fileIds: fileIds));
   }
 

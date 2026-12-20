@@ -801,3 +801,41 @@
 | --- | --- | --- |
 | 2026-12-20 | Wisp 2.9.0 继续传输轮 | 新增 WA-49 并置 fixed；新增 `test/continue_transfer_test.dart`（13）；改 `app_state.dart`（`filesFromRecord` / `deviceForRecord` / `canContinueRecord` / `continueRecord`）、`transfer.dart`（`resumableBytes`）、`history_page.dart`（记录动作首项）、`transfer_page.dart`（计划值一行 + 「重发这个」）、`resume_transfer_test.dart`（+1）；探针新增 `sheet-history-continue` 场景；README §八第 3 条补入口与单文件出口；版本号进位到 2.9.0 |
 | 2026-12-20 | 同轮 | 全量 `flutter test` **628 过 / 0 败**（2.8.0 的 614 + 14）；goldens 仅 `15-release-notes` 重录；真实跨机续传仍未跑（实机测试按用户要求搁置） |
+
+## 2.10.0 · 入站验签与接收弹层身份一行（2026-12-20）
+
+### 范围
+
+接收方向的设备身份：收到 prepare 后回连核对发送方证书（`mismatch` 拒、其余三态放行并如实标注），入站也进 TOFU 固定表，接收弹层多一行身份结论。不改协议字段、不加客户端证书，也不动发送侧既有校验。
+
+### 结论
+
+- **回连核对**：`GET https://<ip>:<port>/api/localsend/v2/info`，取握手证书的 SHA-256 与对方声明的 `fingerprint` 比对；`mismatch` 回 403 `identity mismatch` 且不建会话，`unreachable` / `unchecked` 照收但结论进弹层。
+- **缓存只缓存结论**：键「地址|端口|声明指纹」，TTL 5 分钟；只存 `verified` / `mismatch`。`unreachable` 是瞬时态（防火墙只放进了入站），不缓存。
+- **入站 TOFU**：`ReceiverService.onTrustCheck` 与发送侧共用 `PeerTrust.check` 与同一张固定表；`changed` 强制回落询问，用户点「接收」后 `AppState.acceptIncoming` 才写表，被拒的不写。
+- **界面**：弹层身份行三态互斥，`changed` 用警示色块并写清两次指纹前 8 位；`changed` 不与「已核对」同屏。
+
+### 接口与语义
+
+- `InboundIdentity`（`verdict` / `basis` / `declared` / `actual`，`allowsTransfer`、`badge`、`summary`）；`InboundIdentityProbe.verify(WispDevice)`；`IdentityCache.check(sender, probe)`。
+- `IncomingRequest.identity` / `.trust` / `.identityChanged`；`ReceiverService(identityProbe:, onTrustCheck:)`。
+- 判定口径：`allowsTransfer = verdict != mismatch`；`unchecked` 的三种根因分开写（明文 / 非指纹形状 / 地址不可回连）。
+
+### 控制组
+
+- `test/inbound_identity_test.dart` **7 条**：真 TLS 服务端五条（一致 / 不一致 / 连不上 / 明文与随机串与 0.0.0.0 / 缓存命中与不缓存）+ 接收端整路径两条（冒充 403 且无会话；未核对照收并把结论带进弹层）。
+- `test/incoming_sheet_test.dart` **+3 条**：核对通过 / 没能核对（接收按钮仍可用）/ 换了证书（警示块 + 两次指纹，且不出现「已核对」）。
+
+### 复验记录（2.10.0）
+
+- `flutter analyze lib test` No issues found。
+- 探针 27 组、400 次采样；`ISSUE|` 零条；`J2-tapSmall` 0、小字 0、`clipHard` 0、`orphan` 0；`TRUNC` 574 条全 `ellipsis`；对比度 44/44。
+- 元素覆盖 **38560/38560 = 100%**（比 2.9.0 多 10，全部来自弹层身份行）。
+- golden 重录 2 张：`24-incoming-460`（52,410 → 55,226 B）、`15-release-notes`（157,573 → 154,845 B，图内「共 99 个版本，当前 v2.10.0」）；其余零位移。
+
+### 变更记录（2.10.0）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-20 | Wisp 2.10.0 入站验签轮 | 新增 WA-50 并置 fixed；新增 `lib/services/inbound_identity.dart`、`test/inbound_identity_test.dart`（7）；改 `receiver_service.dart`（核对接线 + 入站 TOFU + 403 identity mismatch）、`app_state.dart`（`onTrustCheck` + 接收后固定）、`home_shell.dart`（身份一行）、`incoming_sheet_test.dart`（+3）；README §八第 2 条把「接收端无法验证发送方」改写成回连核对与残余风险；版本号进位到 2.10.0 |
+| 2026-12-20 | 同轮 | 全量 `flutter test` **638 过 / 0 败**（2.9.0 的 628 + 10）；goldens 重录 2 张；真实跨机入站验收仍未跑（实机测试按用户要求搁置），以真 TLS 服务端用例替代，不声称已实机验收 |

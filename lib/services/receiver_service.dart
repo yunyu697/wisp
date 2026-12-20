@@ -16,8 +16,10 @@ import '../models/transfer.dart';
 import 'android_platform.dart';
 import 'disk_space.dart';
 import 'discovery_service.dart';
+import 'inbound_identity.dart';
 import 'resume_store.dart';
 import 'settings_service.dart';
+import 'trust_store.dart';
 import 'tls_service.dart';
 
 /// 对方发来的传输请求，等待用户点"接收"。
@@ -25,11 +27,27 @@ import 'tls_service.dart';
 /// [text] 非空表示这是一条文字消息（官方协议的 text/plain + preview），
 /// 同样要过用户确认，只是确认弹层展示的是正文而不是文件清单。
 class IncomingRequest {
-  IncomingRequest({required this.sender, required this.files, this.text});
+  IncomingRequest({
+    required this.sender,
+    required this.files,
+    this.text,
+    // 默认按"明文"算：没有核对就是不核对，不留给"忘了传就当已核对"的口子。
+    this.identity = const InboundIdentity.unchecked(IdentityBasis.plainHttp),
+    this.trust = const TrustCheck(TrustVerdict.unknown),
+  });
 
   final WispDevice sender;
   final List<TransferFile> files;
   final String? text;
+
+  /// 回连核对证书的结论（2.10.0）。默认「没核对」，不给"忘了填就当通过"。
+  final InboundIdentity identity;
+
+  /// 入站 TOFU 的结论：同一位置是不是第一次见、有没有换过证书。
+  final TrustCheck trust;
+
+  /// 这台设备以前固定过、这次换了证书 —— 弹层要停下来问一句。
+  bool get identityChanged => trust.verdict == TrustVerdict.changed;
   final Completer<ReceiveDecision> _completer = Completer<ReceiveDecision>();
 
   bool get isMessage => text != null;
@@ -80,6 +98,8 @@ class ReceiverService {
     required this.onMessage,
     this.onRegistered,
     this.isKnownPeer,
+    this.onTrustCheck,
+    this.identityProbe,
     this.neverStartedAfter = const Duration(seconds: 30),
     ResumeStore? resume,
   }) : resume = resume ?? ResumeStore();
@@ -117,6 +137,17 @@ class ReceiverService {
   /// 文字消息用得着：已经聊过的对端说明用户此前接受过它，再逐条弹窗会让
   /// 聊天没法用；陌生对端则必须先问一次。文件接收不看这个回调，仍按策略走。
   final bool Function(WispDevice sender)? isKnownPeer;
+
+  /// 入站 TOFU：同一个「别名 + IP」以前是哪张证书。
+  ///
+  /// 与发送侧共用同一张固定表（[PeerTrust] 的键口径），只是方向反过来——
+  /// 以前只有"我要发给谁"会停下来问，"别人发给我"是闭着眼收的。
+  final TrustCheck Function(WispDevice sender, String declared)? onTrustCheck;
+
+  /// 回连核对发送方证书的执行者。测试注入用；生产走默认实现。
+  final InboundIdentityProbe? identityProbe;
+
+  final IdentityCache _identityCache = IdentityCache();
 
   /// 对方主动来握手（单播 HTTP register）时回调。
   ///
@@ -377,8 +408,10 @@ class ReceiverService {
 
     // 入站请求里的 `request.certificate` 只有在服务端**主动索取客户端证书**
     // 时才非空；Dart 的 HttpClient 不支持配置客户端证书，所以我们从不索取，
-    // 这里实际上恒为 null。保留这段是为了将来真做 mTLS 时能直接生效，
-    // 但**不要**把它当成"接收端已经验证了发送方身份"——现在的接收端做不到。
+    // 这里实际上恒为 null。保留这段是为了将来真做 mTLS 时能直接生效。
+    //
+    // 2.10.0 起"验证发送方"改走另一条路（见下面 _verifySender）：回连对方的
+    // info 端点，看那边端上摆的证书哈希是不是它声明的指纹。
     final bool? certOk =
         WispTls.certMatchesClaim(request.certificate, info['fingerprint'] as String?);
     if (certOk == false) {
@@ -394,6 +427,30 @@ class ReceiverService {
           '（本机「${_scopeLabel()}」，对方「${sender.username.trim().isEmpty ? '未设置' : sender.username.trim()}」）');
       await _json(request, 403, <String, dynamic>{'message': 'username mismatch'});
       return;
+    }
+
+    // 2.10.0 入站身份：回连核对证书 + TOFU。
+    //
+    // 顺序有讲究：核对（可拒）在询问之前，用户看到的弹层就已经带了结论；
+    // TOFU 只影响"要不要问"和"弹层怎么写"，不自己替用户做接收决定。
+    final InboundIdentity identity = await _verifySender(sender);
+    if (!identity.allowsTransfer) {
+      onLog('拒绝 $remoteIp 的传输请求：这个地址上的证书不是它声明的指纹'
+          '（声明 ${_shortFp(identity.declared)}，实际 ${_shortFp(identity.actual ?? '')}）');
+      await _json(request, 403, <String, dynamic>{'message': 'identity mismatch'});
+      return;
+    }
+    final TrustCheck trust = onTrustCheck?.call(sender, identity.declared) ??
+        const TrustCheck(TrustVerdict.unknown);
+    if (identity.verdict == IdentityVerdict.verified) {
+      onLog('已核对 $remoteIp 的身份：证书哈希与它声明的指纹一致');
+    } else if (identity.verdict == IdentityVerdict.unreachable) {
+      onLog('没能核对 $remoteIp 的证书：回连没有应答（照收，但要告诉用户）');
+    }
+    if (trust.verdict == TrustVerdict.changed) {
+      onLog('$remoteIp（${sender.alias}）换了证书：上次 '
+          '${_shortFp(trust.pinned?.fingerprint ?? '')}，这次 '
+          '${_shortFp(identity.declared)}');
     }
 
     // 官方 LocalSend 的文字/剪贴板消息：prepare-upload 里恰好一个 text/plain
@@ -413,13 +470,18 @@ class ReceiverService {
     // 免确认白名单按 fingerprint（对端自报值，是"免打扰"不是身份认证）判定，
     // 且文件数/字节数必须在护栏内；超限回落询问，防被灌盘。PIN / 用户名范围 /
     // 证书校验都在上面独立执行，自动接收不会绕过它们。
+    //
+    // 2.10.0 多一条：**同一位置换了证书**时一律回落询问。白名单认的是指纹，
+    // 换了证书的冒充者本来就进不了白名单；这里再挡一道，防的是"用户把新证书
+    // 形的随机串加进了白名单"这种自找的情况。
     final int totalBytes =
         files.fold<int>(0, (int sum, TransferFile f) => sum + f.size);
-    final bool autoAccept = settings.shouldAutoAccept(
-      fingerprint: sender.fingerprint,
-      fileCount: files.length,
-      totalBytes: totalBytes,
-    );
+    final bool autoAccept = trust.verdict != TrustVerdict.changed &&
+        settings.shouldAutoAccept(
+          fingerprint: sender.fingerprint,
+          fileCount: files.length,
+          totalBytes: totalBytes,
+        );
 
     if (isTextMessage) {
       final String text = files.first.preview!;
@@ -435,7 +497,13 @@ class ReceiverService {
       final ReceiveDecision decision = autoAccept || knownPeer
           ? const ReceiveDecision.accept()
           : await onIncoming(
-              IncomingRequest(sender: sender, files: files, text: text),
+              IncomingRequest(
+                sender: sender,
+                files: files,
+                text: text,
+                identity: identity,
+                trust: trust,
+              ),
             );
       if (decision.rejected) {
         onLog('拒绝 $remoteIp 的文字消息：用户选择不接收');
@@ -466,7 +534,12 @@ class ReceiverService {
       }
     }
 
-    final IncomingRequest incoming = IncomingRequest(sender: sender, files: files);
+    final IncomingRequest incoming = IncomingRequest(
+      sender: sender,
+      files: files,
+      identity: identity,
+      trust: trust,
+    );
     final ReceiveDecision decision = autoAccept
         ? ReceiveDecision.accept(fileIds: files.map((TransferFile f) => f.id).toSet())
         : await onIncoming(incoming);
@@ -583,6 +656,21 @@ class ReceiverService {
       if (resumeOffsets.isNotEmpty) 'resumeOffsets': resumeOffsets,
     });
   }
+
+  /// 回连核对发送方证书（2.10.0）。
+  ///
+  /// 走缓存是因为同一个对端紧接着还会发 upload / cancel / 文字消息，
+  /// 每条都重连一次会把这 1.2 秒叠成一片；缓存键含声明的指纹，
+  /// 对方一换证书就必然重新核对。
+  Future<InboundIdentity> _verifySender(WispDevice sender) {
+    final InboundIdentityProbe probe =
+        identityProbe ?? const InboundIdentityProbe();
+    return _identityCache.check(sender, probe.verify);
+  }
+
+  /// 日志里指纹只露前 8 位：整串 64 位塞进日志行会把结论挤没。
+  static String _shortFp(String fp) =>
+      fp.isEmpty ? '（无）' : '${fp.substring(0, fp.length < 8 ? fp.length : 8)}…';
 
   /// 续传身份里的"谁发的"。
   ///

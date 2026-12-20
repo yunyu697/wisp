@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
+import '../../core/design/wisp_icons.dart';
 import '../../core/utils/format.dart';
 import '../../models/device.dart';
 import '../../models/transfer.dart';
@@ -20,6 +21,16 @@ import '../responsive.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/wisp_bottom_nav.dart';
 import '../widgets/wisp_motion.dart';
+
+/// 指纹只露前 8 位，大写。
+///
+/// 弹层上写全 64 位没人读得下去；前 8 位够用户在两台设备之间对一眼"是不是
+/// 变过"，也够拿设置页「固定指纹」那几条对得上。
+String _shortFingerprint(String? raw) {
+  final String fp = (raw ?? '').replaceAll(RegExp(r'[:\s]'), '').toUpperCase();
+  if (fp.isEmpty) return '（未知）';
+  return fp.length <= 8 ? fp : '${fp.substring(0, 8)}…';
+}
 
 /// 主容器：四个页面（会话 / 联系人 / 文件 / 设置）+ 磨砂底栏 + 接收请求的拦截层。
 ///
@@ -374,6 +385,65 @@ class _IncomingSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
+            // 2.10.0 身份一行：谁发来的、核没核对过。
+            //
+            // 只在这一行说三件事——核对通过、没能核对、换了证书——不做第四种
+            // "看起来很安全"的装饰。换了证书就一定用警示色，并且把两次的
+            // 指纹都露前 8 位：用户手里的判断依据必须是数字，不是措辞。
+            if (request.identityChanged)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: WispColors.dangerOf(context).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '这台设备换了证书：上次 ${_shortFingerprint(request.trust.pinned?.fingerprint)}，'
+                    '这次 ${_shortFingerprint(request.identity.declared)}。'
+                    '可能是它重装了 Wisp，也可能是同网段有人在冒充——不确定就先拒绝。',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: WispColors.dangerOf(context),
+                    ),
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      request.identity.isVerified
+                          ? WispIcons.shieldCheck
+                          : WispIcons.shield,
+                      size: 13,
+                      color: WispColors.secondaryText(context),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        request.identity.isVerified
+                            ? '证书已核对'
+                                '（${_shortFingerprint(request.identity.declared)}）'
+                            : request.identity.summary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: WispColors.secondaryText(context),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (request.isMessage)
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 190),
