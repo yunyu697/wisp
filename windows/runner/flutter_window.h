@@ -93,6 +93,9 @@ class FlutterWindow : public Win32Window {
   RECT last_normal_rect_{0, 0, 0, 0};
   bool placement_maximized_ = false;
 
+  // 上一次推给 Dart 的最大化态，用来去重 WM_SIZE 连着来好几条的情况。
+  bool last_maximized_ = false;
+
   // --- custom toast notification (bottom-right card) ---
   HWND toast_window_ = nullptr;
   std::wstring toast_title_;

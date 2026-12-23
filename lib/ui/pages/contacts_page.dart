@@ -151,6 +151,7 @@ class _ContactsPageState extends State<ContactsPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SizedBox(
+          key: const ValueKey<String>('contacts-list'),
           width: AntMetrics.chatList,
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -1056,7 +1057,7 @@ class _ContactsPageState extends State<ContactsPage> {
             height: AntMetrics.listHead,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
+                constraints: const BoxConstraints(maxWidth: kReadingContentWidth),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Align(
@@ -1077,7 +1078,7 @@ class _ContactsPageState extends State<ContactsPage> {
           ),
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
+              constraints: const BoxConstraints(maxWidth: kReadingContentWidth),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                 child: Column(

@@ -64,8 +64,8 @@ class _HistoryPageState extends State<HistoryPage> {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         // 桌面不再把三条筛选项拉成整屏三等分：微信的文件列表就是一条紧凑列表，
-        // 宽度收在 760，右边留白，比一行字横跨 1100 更接近真实比例。
-        constraints: BoxConstraints(maxWidth: wide ? 760 : double.infinity),
+        // 宽度收在阅读页统一令牌 760，右边留白，比一行字横跨 1100 更接近真实比例。
+        constraints: BoxConstraints(maxWidth: wide ? kReadingContentWidth : double.infinity),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[

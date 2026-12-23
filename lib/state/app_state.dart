@@ -67,6 +67,9 @@ class AppState extends ChangeNotifier {
   /// 静止的——真隐藏了原生层会立刻推一条 false 过来。
   bool mainWindowVisible = true;
 
+  /// 主窗口是否处于最大化态（自绘标题栏据此切换最大化 / 还原字形）。
+  bool windowMaximized = false;
+
   /// 本机证书的 SHA-256 指纹（形如 F0:08:…），证书缺失时为 null。
   String? certFingerprint;
 
@@ -2077,6 +2080,13 @@ class AppState extends ChangeNotifier {
         _desktopSuppressed = true;
         _toastShown = false;
         _toastAccepted = false;
+        break;
+      case 'onWindowMaximized':
+        final bool maximized = args['maximized'] == true;
+        if (maximized != windowMaximized) {
+          windowMaximized = maximized;
+          notifyListeners();
+        }
         break;
       case 'onBubbleAction':
         // 事件名沿用原生层旧值（通知卡按钮），不要再引入新名称。

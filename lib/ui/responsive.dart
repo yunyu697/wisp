@@ -33,3 +33,9 @@ bool isConversationSplitLayout(BuildContext context) => isWideLayout(context);
 
 /// 内容最大宽度：只有设置、文件这类阅读型页面用，会话主场不受限。
 const double kMaxContentWidth = 980;
+
+/// 阅读型页面（文件 / 设置）正文列的统一最大宽度。
+///
+/// 原型稿 `.wrap` / `.page-head` 实测 760；WA-11 设置栏「分类栏 + 760 内容」
+/// 同口径。文件页、设置页共用这一条，不再各自写 760 / 860。
+const double kReadingContentWidth = 760;

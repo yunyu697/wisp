@@ -17,6 +17,7 @@ import 'package:wisp/ui/ant_metrics.dart';
 import 'package:wisp/ui/widgets/contact_inspector.dart';
 import 'package:wisp/ui/widgets/target_row.dart';
 import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
+import 'package:wisp/ui/widgets/wisp_title_bar.dart';
 
 /// 合同同视口实测：Flutter 侧也按 1440 / 420 两档量关键几何，
 /// 不靠手写期望值，也不让「稿子过了、实现没量」成为盲区。
@@ -86,10 +87,11 @@ void main() {
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
 
-    expectSize(tester, find.byType(WispNavRail), AntMetrics.rail, 900,
-        reason: '导航轨');
+    expectSize(tester, find.byType(WispNavRail), AntMetrics.rail,
+        900 - WispTitleBar.kTitleBarHeight, reason: '导航轨');
     expectSize(tester, find.byKey(const ValueKey<String>('messages-list')),
-        AntMetrics.chatList, 900, reason: '会话列表');
+        AntMetrics.chatList, 900 - WispTitleBar.kTitleBarHeight,
+        reason: '会话列表');
     // 对照稿 1112 = 54 + 337 + 721：桌面不常驻资料栏。
     expect(find.byType(ContactInspector), findsNothing);
     const double headWidth =
@@ -102,6 +104,40 @@ void main() {
     expect(send.height, closeTo(36, 1), reason: '发送文字高');
     expect(send.width, greaterThan(24), reason: '发送文字宽');
     expect(find.byType(WispBottomNav), findsNothing);
+  });
+
+  testWidgets('1440：联系人列表与会话列表同宽 337 贴轨，标题栏 32，轨内无头像/品牌圆标',
+      (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(seeded()));
+    await tester.pumpAndSettle();
+
+    // 自绘标题栏：32 高、贴顶、满宽。
+    expectSize(tester, find.byType(WispTitleBar), 1440,
+        WispTitleBar.kTitleBarHeight, reason: '标题栏');
+
+    await tester.tap(find.byTooltip('联系人'));
+    await tester.pumpAndSettle();
+
+    expectSize(tester, find.byType(WispNavRail), AntMetrics.rail,
+        900 - WispTitleBar.kTitleBarHeight, reason: '导航轨');
+    final Rect contactsList =
+        tester.getRect(find.byKey(const ValueKey<String>('contacts-list')));
+    expect(contactsList.width, closeTo(AntMetrics.chatList, 1.0),
+        reason: '联系人列表宽');
+    expect(contactsList.left, closeTo(AntMetrics.rail, 1.0),
+        reason: '联系人列表贴轨左缘');
+    expect(contactsList.top, closeTo(WispTitleBar.kTitleBarHeight, 1.0),
+        reason: '联系人列表顶缘');
+
+    // 轨内只剩四个导航项（会话 / 联系人 / 文件 / 设置）：品牌圆标与个人头像已删。
+    expect(find.byTooltip('会话'), findsOneWidget);
+    expect(find.byTooltip('联系人'), findsOneWidget);
+    expect(find.byTooltip('文件'), findsOneWidget);
+    expect(find.byTooltip('设置'), findsOneWidget);
   });
 
   testWidgets('420：底栏 50，列表满宽，聊天头 44 且底栏不消失',

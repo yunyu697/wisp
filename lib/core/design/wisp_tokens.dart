@@ -48,9 +48,6 @@ class WispMetrics {
   static const double railGap = 6;
   /// 轨内图标 18（稿 `Fill 1171` 18×18）。
   static const double railIcon = 18;
-  /// 轨顶 logo 32 / 头像 32（稿 `mastercard-line`、`Ellipse 13`）。
-  static const double railLogo = 32;
-  static const double railAvatar = 32;
   /// 会话列 337（稿 `Rectangle 11`），内容 291（稿 `Frame 6`）。
   static const double list = 337;
   static const double listContent = 291;

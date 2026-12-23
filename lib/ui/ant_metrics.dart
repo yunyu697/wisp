@@ -15,10 +15,6 @@ class AntMetrics {
   static const double railGap = 6;
   /// 轨内图标 18×18（`Fill 1171` 等），不是 20。
   static const double railIcon = 18;
-  /// 轨顶 logo 32×32（`mastercard-line` 32×32，左内距 11）。
-  static const double railLogo = 32;
-  /// 轨顶头像 32×32（`Ellipse 13`），在 logo 下方 15。
-  static const double railAvatar = 32;
   /// 选中项圆角 16（`Frame 19` cornerRadius=16），实心填 #27AE60。
   static const double railItemRadius = 21;
 

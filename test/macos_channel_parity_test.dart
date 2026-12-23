@@ -35,6 +35,12 @@ void main() {
     'debugCapture': '像素抓取基于 GDI BitBlt，仅 Windows 自测用',
     'debugFocusMain': '焦点模拟仅 Windows 自测用',
     'debugBlurMain': '焦点模拟仅 Windows 自测用',
+    // 自绘标题栏仅 Windows：macOS 保留系统原生标题栏，没有这组窗口控件通道。
+    'windowMinimize': '自绘标题栏仅 Windows，macOS 用系统原生标题栏',
+    'windowToggleMaximize': '自绘标题栏仅 Windows，macOS 用系统原生标题栏',
+    'windowClose': '自绘标题栏仅 Windows，macOS 用系统原生标题栏',
+    'windowStartDrag': '自绘标题栏拖曳仅 Windows，macOS 用系统原生标题栏',
+    'windowMaximized': '自绘标题栏最大化态仅 Windows 查询',
   };
 
   /// Dart 侧监听的原生事件。少发一个，对应的交互就哑掉。

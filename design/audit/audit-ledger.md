@@ -878,6 +878,45 @@
 | 2026-12-21 | Wisp 2.11.0 镜像下拉轮 | 新增 WA-51 并置 fixed；新增 `test/update_speed_test.dart`（5）；改 `lib/services/update_service.dart`（`WispSourceSpeed`/`WispSpeedVerdict`/`WispSourceProbe`）、`lib/ui/widgets/update_sheet.dart`（下拉带延迟、出口跟随所选、删除常驻镜像列与兜底清单）、`test/update_sheet_test.dart`（+1 并改写四处断言）；README §更新把「列出全部镜像入口」改写成下拉 + 测速 + 不参与选源；版本号进位到 2.11.0 |
 | 2026-12-21 | 同轮 | 全量 `flutter test` **644 过 / 0 败**（2.10.0 的 638 + 6）；goldens 重录 2 张；真实网络下的镜像测速未在实机逐条核（实机测试按用户要求搁置），以本地真服务端用例替代，不声称已实机验收 |
 
+## 2.12.0 · 主壳全局勘误：去冗余头像、列宽对齐、自绘标题栏（2026-12-23）
+
+### 范围
+
+四张主界面截图指出的三处全局外壳问题，按「一个产品一套几何」收口，而不是逐页补：① 图标轨顶部黑色「W」品牌圆标与下方灰色「M」个人头像都是死位置；② 各页侧栏 / 列宽各写一套，会话与联系人列表宽度不一致；③ Windows 原生标题栏跟随 OS 深浅主题，应用内切明暗主题时标题条与界面割裂。
+
+### 结论
+
+- **删两个冗余位**：导航轨顶部 `_RailMark('W')` 黑圆标与 `_RailAvatar` 灰底首字母圆（点击走 `onProfile`）整体移除；个人头像本就和沉底的「设置」导航项重复，品牌位挪到自绘标题条左侧。轨内只剩会话 / 联系人 / 文件 / 设置四项，清掉常量 `kRailLogo` / `kRailAvatar` 与两个旧图标族死常量。
+- **列宽收成全局令牌**：`responsive.dart` 新增 `kReadingContentWidth = 760`（阅读型正文列）；会话 / 联系人两张列表统一 337 贴 54 轨；文件、设置、资料卡正文列统一收 760，不再每页各写 760 / 860 / 980。外壳判定把联系人页并入列表型 fullBleed（`_index == 0 || _index == 1`），列表贴轨左缘；阅读型页（文件 / 设置）仍走 980 居中外框。
+- **自绘标题栏（Windows）**：新增 `WispTitleBar`，高 32，左 12 边距放 16px 应用图标 + 「Wisp」，Expanded 拖曳区（`onPanStart` → `windowStartDrag` 发 `WM_NCLBUTTONDOWN / HTCAPTION`，双击切最大化），右三钮 46×32（最小化 / 最大化·还原 / 关闭），关闭钮悬停翻红底白字。原生层 `OnCreate` 去掉 `WS_CAPTION`（保留 thickframe / sysmenu / min / max），通道 `wisp/desktop` 增 `windowMinimize / windowToggleMaximize / windowClose / windowStartDrag / windowMaximized` 五分支；`WM_SIZE` 在最大化态变化时回推 `onWindowMaximized` 事件。macOS / Linux 保留系统原生标题栏，组件在非 Windows 平台 `SizedBox.shrink()` 不占高度。
+
+### 接口与语义
+
+- `DesktopService.minimizeWindow / toggleMaximizeWindow / closeWindow / startDragWindow()`；`AppState.windowMaximized` + `onWindowMaximized` 事件（去重后 notify）。
+- `WispTitleBar.kTitleBarHeight = 32`；`kReadingContentWidth = 760`；列表宽沿用 `AntMetrics.chatList = 337`，轨宽沿用 `AntMetrics.rail = 54`。
+- 标题栏颜色只取 `chrome / line / secondaryText / hover / dangerOf / onAccent` 既有令牌，不新增主色。
+
+### 控制组
+
+- `test/design_parity_test.dart` +1 条：1440 下断言标题栏满宽 32、联系人列表 337 贴轨（left = 54、top = 32）、轨内只有会话 / 联系人 / 文件 / 设置四个导航 tooltip；既有轨高断言改扣标题栏 32。
+- `test/macos_channel_parity_test.dart`：五个窗口控制方法列入 `windowsOnly` 豁免（自绘标题栏仅 Windows），带理由留痕。
+- `contacts_page.dart` 列表列加 `ValueKey('contacts-list')` 供几何断言。
+
+### 复验记录（2.12.0）
+
+- `flutter analyze lib test` No issues found。
+- 探针 27 组 / 400 次采样；`ISSUE|` 零条；`orphan` 0、`clipHard` 0、`tapSmall` 0；`TRUNC` 574 条全 `ellipsis`；对比度 44/44；元素覆盖 **38794/38794 = 100%**（标题条三钮 + 图标 + 标签进壳层场景，净增 202）。
+- golden 重录 12 张：`14-min-window`、`15-release-notes`（图内「共 101 个版本，当前 v2.12.0」）、`19-shell-three-column`、`20-shell-three-column-dark`、`24-incoming-460`、`30-settings-desktop`、`31-search-hit-list`、`32-search-hit-chat`、`33-search-jump-1440`、`34-recent-search-1440`、`35-attachment-actions-1440`、`36-attachment-actions-900`。
+- 全量 `flutter test --exclude-tags golden` **609 过 / 0 败**（上轮 608 + 1 条几何用例）；golden 套件 36 过。
+- Windows debug 构建编译链接通过（`build\windows\x64\runner\Debug\wisp.exe`）；原生去 caption 后的缩放边框 / Aero snap / 三钮悬停 / 拖曳与双击最大化等真机表现未实机核（实机测试按用户要求搁置），不声称已实机验收。
+
+### 变更记录（2.12.0）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-23 | Wisp 2.12.0 主壳勘误轮 | 删轨顶 W 圆标与 M 头像（`wisp_bottom_nav.dart` 去回调 / 常量 / 两类）；`responsive.dart` 增 `kReadingContentWidth`；`home_shell.dart` 联系人并入 fullBleed、body 包 `WispTitleBar`；`history / settings / contacts` 三页正文列改用 760 令牌；新增 `wisp_title_bar.dart`；`desktop_service.dart` 增五方法、`app_state.dart` 增最大化态；`flutter_window.cpp / .h` 去 `WS_CAPTION` + 五通道分支 + `WM_SIZE` 回推；版本号进位到 2.12.0 |
+| 2026-12-23 | 同轮 | 全量非 golden **609 过 / 0 败**；goldens 重录 12 张；macOS/Linux 保留原生标题栏；真机标题条交互与明暗两态未实机取证（实机测试搁置），以几何用例与 golden 明暗壳图替代 |
+
 ## 静态契约体检接入 Wisp（2026-12-21，工具轮，不发版）
 
 ### 范围

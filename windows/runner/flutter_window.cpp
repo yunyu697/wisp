@@ -749,6 +749,17 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
 
+  // 自绘标题栏：去掉系统 caption（标题条），保留 thickframe（缩放边框）、
+  // sysmenu（Alt+空格）、最小化 / 最大化框。标题条背景由 Dart 自绘，
+  // 跟随应用内明暗主题，不再跟着 OS 主题割裂。
+  if (HWND hwnd = GetHandle(); hwnd != nullptr) {
+    LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
+    style &= ~WS_CAPTION;
+    SetWindowLongPtr(hwnd, GWL_STYLE, style);
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                 SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
+  }
+
   // 先把窗口摆到该在的位置（记忆的位置 / 首次启动的竖屏居中），
   // 再按最终客户区尺寸创建引擎视图——顺序反了会先按 1280×720 建一次表面，
   // 再缩到竖屏，白闪一帧。
@@ -907,6 +918,25 @@ bool FlutterWindow::OnCreate() {
         } else if (name == "showWindow") {
           RestoreWindow();
           result->Success();
+        } else if (name == "windowMinimize") {
+          ShowWindow(GetHandle(), SW_MINIMIZE);
+          result->Success();
+        } else if (name == "windowToggleMaximize") {
+          // 最大化 / 还原切换；WM_SIZE 会把新状态推回 Dart 换字形。
+          ShowWindow(GetHandle(), IsZoomed(GetHandle()) ? SW_RESTORE
+                                                        : SW_MAXIMIZE);
+          result->Success();
+        } else if (name == "windowClose") {
+          // 走与系统关闭按钮同一条 WM_CLOSE：按设置收托盘或退出。
+          PostMessage(GetHandle(), WM_CLOSE, 0, 0);
+          result->Success();
+        } else if (name == "windowStartDrag") {
+          // 把拖曳交给系统标题条循环：点住标题带拖动、双击最大化。
+          ReleaseCapture();
+          PostMessage(GetHandle(), WM_NCLBUTTONDOWN, HTCAPTION, 0);
+          result->Success();
+        } else if (name == "windowMaximized") {
+          result->Success(IsZoomed(GetHandle()) != 0);
         } else if (name == "isSupported") {
           result->Success(true);
         } else if (name == "serviceStatus") {
@@ -1871,6 +1901,17 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     if (!IsIconic(hwnd) && !IsZoomed(hwnd)) {
       RECT rc{};
       if (GetWindowRect(hwnd, &rc)) last_normal_rect_ = rc;
+    }
+  }
+
+  // 最大化态变化推给 Dart：自绘标题栏据此切换最大化 / 还原字形。
+  if (message == WM_SIZE) {
+    const bool maximized = IsZoomed(hwnd) != 0;
+    if (maximized != last_maximized_) {
+      last_maximized_ = maximized;
+      InvokeDart("onWindowMaximized",
+                 flutter::EncodableMap{{flutter::EncodableValue("maximized"),
+                                        flutter::EncodableValue(maximized)}});
     }
   }
 

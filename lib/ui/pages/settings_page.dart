@@ -227,11 +227,11 @@ class SettingsPage extends StatefulWidget {
       builder: (BuildContext context, BoxConstraints constraints) {
         // 父约束已经扣掉 64px 导航轨；不能再拿全屏 MediaQuery 算，
         // 否则 900 最小窗口会按 900 算成 180 + 720，溢出 64px。
-        // 内容在剩余宽度里居中，最宽 860：1440 下不再右侧空 500。
+        // 内容在剩余宽度里居中，最宽走阅读页统一令牌 760（与文件页同口径）。
         final double available =
             (constraints.maxWidth - AntMetrics.settingsRail)
                 .clamp(0.0, double.infinity);
-        final double contentWidth = available.clamp(0.0, 860.0);
+        final double contentWidth = available.clamp(0.0, kReadingContentWidth);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[

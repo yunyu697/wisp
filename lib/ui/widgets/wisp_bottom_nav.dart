@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 
 import '../../core/design/app_colors.dart';
 import '../../core/design/app_motion.dart';
 import '../../core/design/wisp_icons.dart';
-import '../../state/app_state.dart';
 
 class WispNavItem {
   const WispNavItem(this.label, this.glyph);
@@ -38,9 +36,6 @@ const double kRailItemRadius = kRailItemSize / 2;
 const double kRailGap = 6;
 /// 图标 18（稿 `Fill 1171` 18×18，在 42 方块里右/下各留 10）。
 const double kRailIcon = 18;
-/// 轨顶品牌位 32（稿 `mastercard-line` 32×32，x=11、y=73）、头像 32（`Ellipse 13`）。
-const double kRailLogo = 32;
-const double kRailAvatar = 32;
 /// 兼容旧断言里的名字：轨道不再有收起态，两者同值。
 const double kSiderWidth = kRailWidth;
 const double kSiderCollapsedWidth = kRailWidth;
@@ -200,7 +195,6 @@ class WispNavRail extends StatefulWidget {
     required this.index,
     required this.onChanged,
     this.unread = 0,
-    this.onProfile,
   });
 
   final int index;
@@ -209,9 +203,6 @@ class WispNavRail extends StatefulWidget {
   /// 「会话」上的未读数，0 表示不显示角标。
   final int unread;
 
-  /// 点头像的行为；为空时切到设置。
-  final VoidCallback? onProfile;
-
   @override
   State<WispNavRail> createState() => _WispNavRailState();
 }
@@ -219,8 +210,6 @@ class WispNavRail extends StatefulWidget {
 class _WispNavRailState extends State<WispNavRail> {
   @override
   Widget build(BuildContext context) {
-    final String me = context.watch<AppState>().settings.alias.trim();
-
     return Container(
       key: const ValueKey<String>('nav-rail'),
       width: kRailWidth,
@@ -228,32 +217,8 @@ class _WispNavRailState extends State<WispNavRail> {
       color: WispColors.chrome(context),
       child: Column(
         children: <Widget>[
-          // 稿：logo y=73（应用本体起 52 → 轨内 21），32×32，x=11 即左右各 11。
-          const SizedBox(height: 21),
-          _RailMark(text: 'W'),
-          // logo 下 14 是头像（稿 73+32 → 119）。
-          const SizedBox(height: 14),
-          _RailAvatar(
-            text: me.isEmpty ? 'W' : me.characters.first.toUpperCase(),
-            tooltip: me,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              if (widget.onProfile != null) {
-                widget.onProfile!.call();
-              } else {
-                widget.onChanged(3);
-              }
-            },
-          ),
-          // 头像下 23 是分隔线（稿 y=174，1px，36 宽、左右各 9）。
-          const SizedBox(height: 23),
-          Container(
-            width: 36,
-            height: 1,
-            color: WispColors.line(context),
-          ),
-          // 分隔线下 13 起导航组（稿 `Frame 25` y=188）。
-          const SizedBox(height: 13),
+          // 首枚导航项与会话列标题行居中对齐（列表标题顶 27、字高 23，轨项 42）。
+          const SizedBox(height: 18),
           for (int i = 0; i < 3; i++) ...<Widget>[
             _RailItem(
               item: wispNavItems[i],
@@ -283,78 +248,6 @@ class _WispNavRailState extends State<WispNavRail> {
           ),
           const SizedBox(height: 6),
         ],
-      ),
-    );
-  }
-}
-
-/// 轨顶品牌位：稿是一枚 32 的黑色线稿标记，这里沿用应用自己的「W」单色标（不用渐变）。
-class _RailMark extends StatelessWidget {
-  const _RailMark({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: kRailLogo,
-      height: kRailLogo,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: WispColors.text(context),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: WispColors.onAccent(context),
-          fontSize: 15,
-          height: 1,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-/// 轨顶头像：稿 `Ellipse 13` 32×32，与 logo 同宽、同左缘。
-class _RailAvatar extends StatelessWidget {
-  const _RailAvatar({
-    required this.text,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final String text;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip.isEmpty ? '我的设备' : tooltip,
-      waitDuration: const Duration(milliseconds: 300),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          width: kRailAvatar,
-          height: kRailAvatar,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: WispColors.field(context),
-          ),
-          child: Text(
-            text,
-            style: TextStyle(
-              color: WispColors.text(context),
-              fontSize: 13,
-              height: 1,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
       ),
     );
   }

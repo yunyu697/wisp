@@ -21,6 +21,7 @@ import '../responsive.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/wisp_bottom_nav.dart';
 import '../widgets/wisp_motion.dart';
+import '../widgets/wisp_title_bar.dart';
 
 /// 指纹只露前 8 位，大写。
 ///
@@ -291,34 +292,44 @@ class _HomeShellState extends State<HomeShell> {
     }
 
     // 横屏 / 宽窗口：侧边导航 + 内容区。
-    // 一般页面限宽居中（kMaxContentWidth）避免被拉伸；但会话页一旦进入
-    // 分栏主场就要铺满，才放得下「会话栏 / 消息流（/ 身份卡）」。
+    // 列表型页面（会话 / 联系人）与会话主场一样铺满：列表列 337 贴轨、
+    // 次区 Expanded，两页列宽与左缘必须齐平。阅读型页面（文件 / 设置）
+    // 在 980 内居中，正文列统一走 kReadingContentWidth（设置还要留分类栏）。
     // 只认三栏会让 900~1100 的窗口被限宽居中，两栏挤在 980 里留白。
-    final bool fullBleed = _index == 0 && isConversationSplitLayout(context);
+    final bool listPage = (_index == 0 || _index == 1) &&
+        isConversationSplitLayout(context);
     return Scaffold(
-      body: Row(
+      body: Column(
         children: <Widget>[
-          WispNavRail(
-            index: _index,
-            onChanged: _select,
-            unread: _unread,
-            onProfile: () => _select(3),
-          ),
+          const WispTitleBar(),
           Expanded(
-            child: SafeArea(
-              // 四页 Stack 始终待在同一棵树位置。旧写法用
-              // `fullBleed ? pages : Center(ConstrainedBox(pages))` 两套结构：
-              // 从会话页切到别的页时，fullBleed true→false，父节点从 SafeArea
-              // 变成 Center，页面被卸载重建，点设置/联系人会没反应。
-              // 层数恒定、只切约束，页面状态才能跨导航保留。
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: fullBleed ? double.infinity : kMaxContentWidth,
-                  ),
-                  child: pages,
+            child: Row(
+              children: <Widget>[
+                WispNavRail(
+                  index: _index,
+                  onChanged: _select,
+                  unread: _unread,
                 ),
-              ),
+                Expanded(
+                  child: SafeArea(
+                    // 四页 Stack 始终待在同一棵树位置。旧写法用
+                    // `fullBleed ? pages : Center(ConstrainedBox(pages))` 两套结构：
+                    // 从会话页切到别的页时，fullBleed true→false，父节点从 SafeArea
+                    // 变成 Center，页面被卸载重建，点设置/联系人会没反应。
+                    // 层数恒定、只切约束，页面状态才能跨导航保留。
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: listPage
+                              ? double.infinity
+                              : kMaxContentWidth,
+                        ),
+                        child: pages,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -151,6 +151,61 @@ class DesktopService {
     }
   }
 
+  /// 自绘标题栏：最小化主窗口。
+  static Future<void> minimizeWindow() async {
+    try {
+      await _channel.invokeMethod<void>('windowMinimize');
+    } on MissingPluginException {
+      // 忽略。
+    } on PlatformException {
+      // 忽略。
+    }
+  }
+
+  /// 自绘标题栏：最大化 / 还原切换。
+  static Future<void> toggleMaximizeWindow() async {
+    try {
+      await _channel.invokeMethod<void>('windowToggleMaximize');
+    } on MissingPluginException {
+      // 忽略。
+    } on PlatformException {
+      // 忽略。
+    }
+  }
+
+  /// 自绘标题栏：走与系统关闭按钮同一条 WM_CLOSE 路径（按设置收托盘或退出）。
+  static Future<void> closeWindow() async {
+    try {
+      await _channel.invokeMethod<void>('windowClose');
+    } on MissingPluginException {
+      // 忽略。
+    } on PlatformException {
+      // 忽略。
+    }
+  }
+
+  /// 自绘标题栏：把拖曳交给系统标题条循环（点住标题带拖动 / 双击最大化）。
+  static Future<void> startDragWindow() async {
+    try {
+      await _channel.invokeMethod<void>('windowStartDrag');
+    } on MissingPluginException {
+      // 忽略。
+    } on PlatformException {
+      // 忽略。
+    }
+  }
+
+  /// 主窗口当前是否最大化（标题栏据此切换最大化 / 还原字形）。
+  static Future<bool> isWindowMaximized() async {
+    try {
+      return await _channel.invokeMethod<bool>('windowMaximized') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   /// 启动一个本地安装程序（自动更新用）。
   ///
   /// Windows 必须走原生 ShellExecuteW（runas）：安装器要求管理员权限，
