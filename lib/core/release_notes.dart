@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.12.0';
+  static const String currentVersion = '2.12.1';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.12.1', changes: <String>[
+      '导航轨右缘补一条 1px 发丝线。文件页这类没有白色列表列的页面，轨和内容同为浅底，色差分不出边界，整片糊在一起；现在轨右缘始终有一条分隔线，会话、联系人、文件、设置四页的边界口径一致',
+      '设置分类栏贴导航轨左缘。此前设置页整体套在一个居中外框里，分类栏和导航轨之间留出一段空档，与会话、联系人列表的左缘不齐；现在分类栏与列表同一左缘，内容列在右侧剩余空间收在 760',
+      'Windows 去掉标题栏上方那条系统色窄带。原生窗口客户区铺满整窗，还原态不再露出顶部非客户区边框；边缘缩放、窗口吸附、标题带拖曳与双击最大化都保留。macOS / Linux 仍保留系统原生标题栏',
+    ]),
     WispReleaseEntry(version: '2.12.0', changes: <String>[
       '标题栏改成应用自己画。此前窗口最顶那条标题栏跟着系统的浅色/深色走，应用内换主题时它还是系统那一套，深浅割裂；现在标题条、应用名和最小化 / 最大化 / 关闭三个钮都由应用绘制，跟随应用内明暗主题，点住标题带拖动、双击最大化照常工作',
       '导航轨去掉两个多余位置。轨顶黑色品牌圆标和下面的个人头像都删了——头像本来就和底部「设置」重复，品牌位挪到标题条左边；轨内只剩会话 / 联系人 / 文件 / 设置四项，不再堆两个点不到也用不上的圆标',

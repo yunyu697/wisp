@@ -213,8 +213,15 @@ class _WispNavRailState extends State<WispNavRail> {
     return Container(
       key: const ValueKey<String>('nav-rail'),
       width: kRailWidth,
-      // 稿里轨与列表同族浅底、之间**不画线**：分隔靠 #FAFAFA 与 #FFFFFF 的色差。
-      color: WispColors.chrome(context),
+      // 轨右缘 1px 发丝线定义边界：文件 / 设置这类没有白列表列的页面，
+      // 轨 chrome(#FAFAFA) 与内容 bg(#FAFAFA) 同色，色差分不出边界，
+      // 必须靠这条线把轨与内容隔开（原型 `.rail` 同款 border-right）。
+      decoration: BoxDecoration(
+        color: WispColors.chrome(context),
+        border: Border(
+          right: BorderSide(color: WispColors.line(context)),
+        ),
+      ),
       child: Column(
         children: <Widget>[
           // 首枚导航项与会话列标题行居中对齐（列表标题顶 27、字高 23，轨项 42）。

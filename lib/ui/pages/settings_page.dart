@@ -236,6 +236,7 @@ class SettingsPage extends StatefulWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Container(
+              key: const ValueKey<String>('settings-sider'),
               width: AntMetrics.settingsRail,
               decoration: BoxDecoration(
                 // Ant 的设置侧栏是一块白色 Sider，靠 1px 分隔线与内容区

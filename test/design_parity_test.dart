@@ -155,6 +155,27 @@ void main() {
     expect(find.byTooltip('设置'), findsOneWidget);
   });
 
+  testWidgets('1440：设置分类栏贴轨左缘，与会话/联系人列表同一左缘',
+      (WidgetTester tester) async {
+    emulateWindows();
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(seeded()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('设置'));
+    await tester.pumpAndSettle();
+
+    final Rect sider =
+        tester.getRect(find.byKey(const ValueKey<String>('settings-sider')));
+    expect(sider.left, closeTo(AntMetrics.rail, 1.0),
+        reason: '设置分类栏贴轨左缘');
+    expect(sider.width, closeTo(AntMetrics.settingsRail, 1.0),
+        reason: '设置分类栏宽');
+  });
+
   testWidgets('420：底栏 50，列表满宽，聊天头 44 且底栏不消失',
       (WidgetTester tester) async {
     emulateMobile();

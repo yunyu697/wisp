@@ -1878,6 +1878,48 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     return 0;
   }
 
+  // 自绘标题栏：客户区铺满整窗，去掉系统按 thickframe 预留的顶部 / 侧边
+  // 非客户区，避免还原态标题栏上方露出一条系统框色窄带。最大化态交给系统
+  // 保留显示器边距，不强行铺满。
+  if (message == WM_NCCALCSIZE && wparam == TRUE) {
+    auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam);
+    const LRESULT default_result =
+        DefWindowProc(hwnd, message, wparam, lparam);
+    if (!IsZoomed(hwnd)) {
+      RECT window_rect{};
+      if (GetWindowRect(hwnd, &window_rect)) {
+        params->rgrc[0] = window_rect;
+      }
+    }
+    return default_result | WVR_REDRAW;
+  }
+
+  // 保留 thickframe 的边缘缩放热区：NCCALCSIZE 把客户区铺满后，默认命中测试
+  // 的边缘热区会收掉，这里按窗口矩形在四周边缘内返回缩放命中。最大化态不返回
+  // 边缘热区；标题带拖曳仍由 Dart 通道发 HTCAPTION，不走这里。
+  if (message == WM_NCHITTEST && !IsZoomed(hwnd)) {
+    POINT pt{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+    RECT rc{};
+    if (GetWindowRect(hwnd, &rc)) {
+      const int frame =
+          GetSystemMetrics(SM_CXFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER);
+      const int edge = ScaleFor(hwnd, 8);
+      const int border = frame > edge ? frame : edge;
+      const bool left = pt.x >= rc.left && pt.x < rc.left + border;
+      const bool right = pt.x < rc.right && pt.x >= rc.right - border;
+      const bool top = pt.y >= rc.top && pt.y < rc.top + border;
+      const bool bottom = pt.y < rc.bottom && pt.y >= rc.bottom - border;
+      if (top && left) return HTTOPLEFT;
+      if (top && right) return HTTOPRIGHT;
+      if (bottom && left) return HTBOTTOMLEFT;
+      if (bottom && right) return HTBOTTOMRIGHT;
+      if (left) return HTLEFT;
+      if (right) return HTRIGHT;
+      if (top) return HTTOP;
+      if (bottom) return HTBOTTOM;
+    }
+  }
+
   if (message == WM_CLOSE && minimize_to_tray_) {
     // 关闭按钮只收进托盘，接收服务继续在后台跑。
     close_requested_ = true;

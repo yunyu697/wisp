@@ -292,12 +292,14 @@ class _HomeShellState extends State<HomeShell> {
     }
 
     // 横屏 / 宽窗口：侧边导航 + 内容区。
-    // 列表型页面（会话 / 联系人）与会话主场一样铺满：列表列 337 贴轨、
-    // 次区 Expanded，两页列宽与左缘必须齐平。阅读型页面（文件 / 设置）
-    // 在 980 内居中，正文列统一走 kReadingContentWidth（设置还要留分类栏）。
+    // 列表型页面（会话 / 联系人）贴轨铺满，列表列 337 贴 54 图标轨；
+    // 设置页分类栏同样贴轨左缘，不套居中外框，与会话 / 联系人同一左缘；
+    // 文件页仍是阅读型正文列，在 980 框内居中，正文列走 kReadingContentWidth 760。
     // 只认三栏会让 900~1100 的窗口被限宽居中，两栏挤在 980 里留白。
     final bool listPage = (_index == 0 || _index == 1) &&
         isConversationSplitLayout(context);
+    final bool settingsPage = _index == 3;
+    final bool fullBleed = listPage || settingsPage;
     return Scaffold(
       body: Column(
         children: <Widget>[
@@ -320,7 +322,7 @@ class _HomeShellState extends State<HomeShell> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          maxWidth: listPage
+                          maxWidth: fullBleed
                               ? double.infinity
                               : kMaxContentWidth,
                         ),
