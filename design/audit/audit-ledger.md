@@ -916,6 +916,7 @@
 | --- | --- | --- |
 | 2026-12-23 | Wisp 2.12.0 主壳勘误轮 | 删轨顶 W 圆标与 M 头像（`wisp_bottom_nav.dart` 去回调 / 常量 / 两类）；`responsive.dart` 增 `kReadingContentWidth`；`home_shell.dart` 联系人并入 fullBleed、body 包 `WispTitleBar`；`history / settings / contacts` 三页正文列改用 760 令牌；新增 `wisp_title_bar.dart`；`desktop_service.dart` 增五方法、`app_state.dart` 增最大化态；`flutter_window.cpp / .h` 去 `WS_CAPTION` + 五通道分支 + `WM_SIZE` 回推；版本号进位到 2.12.0 |
 | 2026-12-23 | 同轮 | 全量非 golden **609 过 / 0 败**；goldens 重录 12 张；macOS/Linux 保留原生标题栏；真机标题条交互与明暗两态未实机取证（实机测试搁置），以几何用例与 golden 明暗壳图替代 |
+| 2026-12-23 | Wisp 2.12.0 发包 | `update.json` 升到 2.12.0（notes + 四平台地址）；CI 质量门首轮挂在两条 1440 几何用例——标题栏仅 Windows 渲染，ubuntu runner 上收缩成 0 高，导航轨/列表高度少 32px；用例显式注入 windows 平台后通过。CI 四平台构建全绿，`update.json`（带四平台 sha256）随 Release 发布；macOS 首轮被 runner 取消，重跑成功。发布物：`wisp-windows-x64-2.12.0-setup.exe / .msi / .zip`、`wisp-macos-2.12.0.dmg / .zip`、`wisp-linux-x64-2.12.0.AppImage / .deb / .rpm / .tar.gz`、`wisp-android-2.12.0.apk` |
 
 ## 静态契约体检接入 Wisp（2026-12-21，工具轮，不发版）
 
