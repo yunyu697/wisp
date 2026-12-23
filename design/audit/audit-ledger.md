@@ -12,13 +12,13 @@
 | WA-06 | 2026-12-03 | 设置 / 分类导航 | 状态 | P2 | fixed | 手动滚动内容后分类高亮不跟随，导航态与内容区不一致 | `settings_page.dart:117-130,174-187`；无滚动监听。复验：ScrollController 帧后读位置，阈值 32；900 拖 -1400 后选中「接收」，420 横向条同样跟随，点分类回位；`evidence/settings-scrolled-900-fixed.png` |
 | WA-07 | 2026-12-03 | 联系人 / 次级动作 | 交互 | P2 | fixed | 右键与长按都落到底部动作单，不在指针处；附近设备行无详情/次级入口 | `contacts_page.dart:411-412,503-510,297-365`；复验：`showMenu` 指针处弹出，右键/长按/行尾 ⋯ 三入口一致；附近设备补 28×28「附近设备操作」；`evidence/contacts-menu-900-fixed.png` |
 | WA-08 | 2026-12-03 | 联系人/设置/会话 | 触控 | P3 | deferred | 发消息 chip 上下 5px 内距 + 12 字号、宽栏分类 36、会话 ⋯ 28，低于 HIG 44；扩热区不改变视觉 | `contacts_page.dart:574`；`settings_page.dart:189`；`messages_page.dart:714-716` |
-| WA-09 | 2026-12-03 | 设置 / 1440 落位 | 对齐 | P3 | deferred | 设置内容整体居中，rail 与 210 分类栏之间约 158px 空档 | `evidence/settings-1440.png` 几何 |
+| WA-09 | 2026-12-03 | 设置 / 1440 落位 | 对齐 | P3 | fixed | 设置内容整体居中，rail 与 210 分类栏之间空档；2.12.1 分类栏贴轨左缘，与会话/联系人列表同一左缘 54 | `home_shell.dart` fullBleed；`settings_page.dart:236` sider 加 `settings-sider` Key；复验：1440 几何用例断言 sider.left ≈ rail 54、宽 ≈ settingsRail 200 |
 | WA-10 | 2026-12-03 | 聊天 / 资料弹层 | 交互 | P3 | fixed | 资料弹层无可见关闭按钮；Esc 实测可用，鼠标仍只能点遮罩/拖拽 | `chat_page.dart:594-617`；复验：头部 44 关闭按钮 + Esc |
 
 ## 延后项
 
 - **WA-08**：不阻塞 2.3.0 主壳发布；触发条件：下一次统一处理 HIG 点击目标或改联系人/设置行时一起做。
-- **WA-09**：合同没有 1440 设置状态，先记为观感项；触发条件：补设置页合同状态或重排宽窗设置时定稿。
+- **WA-09**：2.12.1 收口——设置分类栏贴轨左缘，不再套 980 居中外框。
 
 ## 复验记录
 
@@ -917,6 +917,41 @@
 | 2026-12-23 | Wisp 2.12.0 主壳勘误轮 | 删轨顶 W 圆标与 M 头像（`wisp_bottom_nav.dart` 去回调 / 常量 / 两类）；`responsive.dart` 增 `kReadingContentWidth`；`home_shell.dart` 联系人并入 fullBleed、body 包 `WispTitleBar`；`history / settings / contacts` 三页正文列改用 760 令牌；新增 `wisp_title_bar.dart`；`desktop_service.dart` 增五方法、`app_state.dart` 增最大化态；`flutter_window.cpp / .h` 去 `WS_CAPTION` + 五通道分支 + `WM_SIZE` 回推；版本号进位到 2.12.0 |
 | 2026-12-23 | 同轮 | 全量非 golden **609 过 / 0 败**；goldens 重录 12 张；macOS/Linux 保留原生标题栏；真机标题条交互与明暗两态未实机取证（实机测试搁置），以几何用例与 golden 明暗壳图替代 |
 | 2026-12-23 | Wisp 2.12.0 发包 | `update.json` 升到 2.12.0（notes + 四平台地址）；CI 质量门首轮挂在两条 1440 几何用例——标题栏仅 Windows 渲染，ubuntu runner 上收缩成 0 高，导航轨/列表高度少 32px；用例显式注入 windows 平台后通过。CI 四平台构建全绿，`update.json`（带四平台 sha256）随 Release 发布；macOS 首轮被 runner 取消，重跑成功。发布物：`wisp-windows-x64-2.12.0-setup.exe / .msi / .zip`、`wisp-macos-2.12.0.dmg / .zip`、`wisp-linux-x64-2.12.0.AppImage / .deb / .rpm / .tar.gz`、`wisp-android-2.12.0.apk` |
+
+## 2.12.1 · 主壳勘误：轨内容边界线、设置贴轨、标题栏去系统窄带（2026-12-23）
+
+### 范围
+
+2.12.0 自绘标题栏与列宽收口后，用户三张截图指出三处仍未对齐的主壳问题，本轮一次修完：① 文件页导航轨与内容区同为浅底，没有白色列表列隔开，轨与内容糊成一片、层次混乱；② 设置页分类栏脱离导航轨，与会话/联系人列表的左缘不齐；③ Windows 还原态标题栏上方露出一条系统框色窄带，与应用内标题条颜色不一致。
+
+### 结论
+
+- **轨右缘发丝线**：`wisp_bottom_nav.dart` 的 `WispNavRail` 外层由纯 `color: chrome` 改为 `BoxDecoration(color: chrome, border: Border(right: BorderSide(line)))`。浅色下 `chrome == bg == #FAFAFA`，无白列表列的页面（文件）色差分不出边界；这条 1px 线照原型 `.rail` 的 `border-right`，对四页统一生效，不改任何卡片底色。
+- **设置分类栏贴轨**：`home_shell.dart` 增 `settingsPage = _index == 3`、`fullBleed = listPage || settingsPage`，设置页不再套 980 居中外框，分类栏与 54 轨贴齐；文件页（index 2）仍是阅读型正文列，在 980 框内居中收 760。`settings_page.dart` 宽屏 sider 容器加 `ValueKey('settings-sider')` 供几何断言。
+- **原生去顶部窄带（Windows）**：`flutter_window.cpp` 补 `WM_NCCALCSIZE`（`wParam=TRUE` 时先取默认结果，非最大化把 `rgrc[0]` 置整窗矩形，返回 `default_result | WVR_REDRAW`；最大化态保留系统边距）与 `WM_NCHITTEST`（非最大化按窗口矩形四周 `max(SM_CXFRAME+SM_CXPADDEDBORDER, ScaleFor(8))` 返回八个边缘缩放命中；最大化态不返回边缘热区；标题带拖曳仍走 Dart 通道 `WM_NCLBUTTONDOWN / HTCAPTION`）。macOS / Linux 仍保留系统原生标题栏。
+
+### 接口与语义
+
+- 无新增 Dart 公开方法；`settings-sider`、`nav-rail` 为纯测试锚点 Key。
+- 边界线只取既有 `line` 令牌，不新增色值；边缘缩放热区宽度 = 框架度量与 `ScaleFor(8)` 取大者。
+
+### 控制组
+
+- `test/design_parity_test.dart` +1 条：1440 宽窗注入 windows，点「设置」后断言 `settings-sider` 的 `left ≈ AntMetrics.rail(54)`、`width ≈ AntMetrics.settingsRail(200)`，与会话/联系人列表同一左缘。
+- 既有壳层 golden 10 张因轨右缘发丝线重录（`14-min-window`、`19-shell-three-column`、`20-shell-three-column-dark`、`24-incoming-460`、`31-search-hit-list`、`32-search-hit-chat`、`33-search-jump-1440`、`34-recent-search-1440`、`35-attachment-actions-1440`、`36-attachment-actions-900`）；`30-settings-desktop` standalone 无轨，未变；`15-release-notes` 随版本号与条目数重录（图内「共 102 个版本，当前 v2.12.1」）。
+
+### 复验记录（2.12.1）
+
+- `flutter analyze lib test` No issues found。
+- 全量 `flutter test --exclude-tags golden` **610 过 / 0 败**（2.12.0 的 609 + 1 条设置贴轨几何用例）；golden 套件 **28 过**。
+- 原生 `WM_NCCALCSIZE` / `WM_NCHITTEST` 改动本机无 MSVC，未编译链接；缩放边框、Aero snap、边缘拖曳、双击最大化、最小化还原在真机的表现待官方 CI 打包产物装机复核，不声称已实机验收。
+
+### 变更记录（2.12.1）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-23 | Wisp 2.12.1 主壳勘误轮 | `wisp_bottom_nav.dart` 轨右缘补 line 发丝线；`home_shell.dart` 设置并入 fullBleed 贴轨；`settings_page.dart` sider 加 Key；`flutter_window.cpp` 补 NCCALCSIZE + NCHITTEST；`design_parity_test.dart` +1 几何用例；版本号进位到 2.12.1+101，`release_notes.dart` / `update.json` 同步；WA-09 置 fixed |
+| 2026-12-23 | 同轮 | 非 golden **610 过 / 0 败**；golden 重录 11 张（含 15-release-notes）；原生窗口行为待 CI 包装机复核，本机 GUI 通道不可用，未取真机截图 |
 
 ## 静态契约体检接入 Wisp（2026-12-21，工具轮，不发版）
 
