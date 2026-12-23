@@ -944,7 +944,7 @@
 
 - `flutter analyze lib test` No issues found。
 - 全量 `flutter test --exclude-tags golden` **610 过 / 0 败**（2.12.0 的 609 + 1 条设置贴轨几何用例）；golden 套件 **28 过**。
-- 原生 `WM_NCCALCSIZE` / `WM_NCHITTEST` 改动本机无 MSVC，未编译链接；缩放边框、Aero snap、边缘拖曳、双击最大化、最小化还原在真机的表现待官方 CI 打包产物装机复核，不声称已实机验收。
+- 原生 `WM_NCCALCSIZE` / `WM_NCHITTEST` 改动本机无 MSVC，未编译链接；CI Windows 构建在 MSVC 下编译链接通过（5m0s），缩放边框、Aero snap、边缘拖曳、双击最大化、最小化还原在真机的表现仍待官方打包产物装机复核，不声称已实机验收。
 
 ### 变更记录（2.12.1）
 
@@ -952,6 +952,7 @@
 | --- | --- | --- |
 | 2026-12-23 | Wisp 2.12.1 主壳勘误轮 | `wisp_bottom_nav.dart` 轨右缘补 line 发丝线；`home_shell.dart` 设置并入 fullBleed 贴轨；`settings_page.dart` sider 加 Key；`flutter_window.cpp` 补 NCCALCSIZE + NCHITTEST；`design_parity_test.dart` +1 几何用例；版本号进位到 2.12.1+101，`release_notes.dart` / `update.json` 同步；WA-09 置 fixed |
 | 2026-12-23 | 同轮 | 非 golden **610 过 / 0 败**；golden 重录 11 张（含 15-release-notes）；原生窗口行为待 CI 包装机复核，本机 GUI 通道不可用，未取真机截图 |
+| 2026-12-23 | Wisp 2.12.1 发包 | CI 运行 51381049722：质量门 analyze + 610 非 golden 测试通过；windows/linux/android 构建一次成功，macOS 前两次在运行器分配阶段被取消（未进编译、runnerName 为空，非代码问题），第三次分到运行器后编译、zip、dmg、上传全成功；Release `v2.12.1` 发布，11 个产物 + `update.json`（四平台 sha256 由 CI 算入）；Windows setup.exe 下载后逐字节复核 sha256 与清单一致。产物：`wisp-windows-x64-2.12.1-setup.exe / .msi / .zip`、`wisp-macos-2.12.1.dmg / .zip`、`wisp-linux-x64-2.12.1.AppImage / .deb / .rpm / .tar.gz`、`wisp-android-2.12.1.apk` |
 
 ## 静态契约体检接入 Wisp（2026-12-21，工具轮，不发版）
 
