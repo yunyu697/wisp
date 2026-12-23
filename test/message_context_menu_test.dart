@@ -1,7 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/chat_page.dart';
 
@@ -25,8 +24,10 @@ void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.windows);
   });
+
+  tearDown(() => DesktopService.debugSetDesktopPlatform(null));
 
   Widget host(Widget child, AppState state) =>
       ChangeNotifierProvider<AppState>.value(
@@ -75,7 +76,6 @@ void main() {
 
     expect(find.text('复制文字'), findsOneWidget);
     expect(find.text('删除这条消息'), findsOneWidget);
-    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('桌面右键文件消息：菜单有打开文件/所在文件夹/复制文件名', (WidgetTester tester) async {
@@ -119,7 +119,6 @@ void main() {
     expect(find.text('打开文件'), findsOneWidget);
     expect(find.text('打开所在文件夹'), findsOneWidget);
     expect(find.text('删除这条消息'), findsOneWidget);
-    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('桌面右键多附件消息：动作收成一个入口，不平铺每个文件', (WidgetTester tester) async {
@@ -165,6 +164,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('附件（2）'), findsOneWidget);
     expect(find.byTooltip('复制文件名'), findsNWidgets(2));
-    debugDefaultTargetPlatformOverride = null;
   });
 }

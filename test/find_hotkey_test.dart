@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +8,7 @@ import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/core/hotkeys.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/chat_page.dart';
 import 'package:wisp/ui/pages/messages_page.dart';
@@ -68,7 +67,7 @@ void main() {
   testWidgets('焦点不在任何控件上（窄窗口进来不抢输入框），Ctrl+F 仍进会话搜索',
       (WidgetTester tester) async {
     // 移动平台 + 窄窗口：进会话刻意不聚焦输入框，焦点停在根 scope。
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(700, 800);
     addTearDown(tester.view.reset);
@@ -95,7 +94,7 @@ void main() {
       expect(focusLabel(), 'chat-search');
     } finally {
       // 必须在本体内复位：addTearDown 跑在 debug 变量校验之后，会被判"改了全局变量"。
-      debugDefaultTargetPlatformOverride = null;
+      DesktopService.debugSetDesktopPlatform(null);
     }
   });
 

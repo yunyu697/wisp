@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wisp/core/design/app_theme.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/settings_page.dart';
 
@@ -72,6 +73,8 @@ void main() {
 
   testWidgets('420 窄窗横向分类条也跟随滚动，点回能归位',
       (WidgetTester tester) async {
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(420, 690);
     addTearDown(tester.view.reset);

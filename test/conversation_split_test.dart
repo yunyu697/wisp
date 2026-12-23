@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/state/app_state.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/ui/pages/chat_page.dart';
 import 'package:wisp/ui/pages/contacts_page.dart';
 import 'package:wisp/ui/pages/history_page.dart';
@@ -38,6 +39,13 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = logical;
     addTearDown(tester.view.reset);
+  }
+
+  /// 平台判定单一源头是 [DesktopService.platform]：模拟手机档必须在这里
+  /// 注入 mobile，不能再靠 `defaultTargetPlatform` 的测试默认值。
+  void emulateMobile() {
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
   }
 
   Widget host(AppState state) => ChangeNotifierProvider<AppState>.value(
@@ -133,6 +141,7 @@ void main() {
 
   testWidgets('手机竖屏：壳内聊天 + 顶部返回键 + 底栏常驻，返回回到会话列表',
       (WidgetTester tester) async {
+    emulateMobile();
     viewport(tester, const Size(390, 844));
     await tester.pumpWidget(host(stateWithChats()));
     await tester.pumpAndSettle();
@@ -153,6 +162,7 @@ void main() {
 
   testWidgets('手机横屏 844x390：不误判成分栏，仍是单栏 + 返回',
       (WidgetTester tester) async {
+    emulateMobile();
     viewport(tester, const Size(844, 390));
     await tester.pumpWidget(host(stateWithChats()));
     await tester.pumpAndSettle();

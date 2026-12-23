@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +10,7 @@ import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
 import 'package:wisp/models/transfer.dart';
 import 'package:wisp/state/app_state.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/ui/pages/send_page.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
 import 'package:wisp/ui/ant_metrics.dart';
@@ -74,6 +74,12 @@ void main() {
     final Rect rect = tester.getRect(finder);
     expect(rect.width, closeTo(w, 1.0), reason: '${reason ?? finder} 宽');
     expect(rect.height, closeTo(h, 1.0), reason: '${reason ?? finder} 高');
+  }
+
+  /// 平台判定单一源头是 [DesktopService.platform]：模拟手机档在这里注入 mobile。
+  void emulateMobile() {
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
   }
 
   testWidgets('1440：rail 54 / list 337 / 无资料栏 / head 61 / 发送为文字',
@@ -142,6 +148,7 @@ void main() {
 
   testWidgets('420：底栏 50，列表满宽，聊天头 44 且底栏不消失',
       (WidgetTester tester) async {
+    emulateMobile();
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(420, 900);
     addTearDown(tester.view.reset);
@@ -199,6 +206,7 @@ void main() {
 
   testWidgets('420：资料是右侧 340 抽屉，不压成底部弹层',
       (WidgetTester tester) async {
+    emulateMobile();
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(420, 900);
     addTearDown(tester.view.reset);
@@ -298,8 +306,8 @@ void main() {
 
   testWidgets('桌面平台 899 宽也保持侧栏，不降级成手机底栏',
       (WidgetTester tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.windows);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(899, 900);
     addTearDown(tester.view.reset);
@@ -309,6 +317,5 @@ void main() {
 
     expect(find.byType(WispNavRail), findsOneWidget);
     expect(find.byType(WispBottomNav), findsNothing);
-    debugDefaultTargetPlatformOverride = null;
   });
 }

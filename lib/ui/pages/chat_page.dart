@@ -2,8 +2,6 @@ import 'dart:async' show unawaited;
 import 'dart:io' show File;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -22,6 +20,7 @@ import '../../models/contact.dart';
 import '../../models/device.dart';
 import '../../models/message.dart';
 import '../../models/transfer.dart';
+import '../../services/desktop_service.dart';
 import '../../state/app_state.dart';
 import '../flows/send_flow.dart';
 import '../responsive.dart';
@@ -1640,9 +1639,7 @@ _settleAfterSend();
     if (actions.isEmpty) return;
 
     final bool desktop = position != null &&
-        (defaultTargetPlatform == TargetPlatform.windows ||
-            defaultTargetPlatform == TargetPlatform.macOS ||
-            defaultTargetPlatform == TargetPlatform.linux);
+        DesktopService.platform != DesktopPlatform.mobile;
     if (desktop) {
       _showDesktopMenu(position, actions);
     } else {

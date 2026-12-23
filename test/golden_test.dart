@@ -16,6 +16,7 @@ import 'package:wisp/models/contact.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
 import 'package:wisp/models/transfer.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/services/receiver_service.dart';
 import 'package:wisp/services/settings_service.dart';
 import 'package:wisp/services/tls_service.dart';
@@ -107,6 +108,10 @@ void main() {
   void usePhone(WidgetTester tester) {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3.0;
+    // 平台判定单一源头是 [DesktopService.platform]：手机档必须显式注入 mobile，
+    // 不能再靠测试默认 `defaultTargetPlatform`；用例结束复位，避免污染后续用例。
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
     addTearDown(tester.view.reset);
   }
 
@@ -329,6 +334,8 @@ void main() {
   void useNarrowWindow(WidgetTester tester) {
     tester.view.physicalSize = const Size(840, 1280);
     tester.view.devicePixelRatio = 2.0;
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
     addTearDown(tester.view.reset);
   }
 
@@ -350,6 +357,8 @@ void main() {
   void useLandscape(WidgetTester tester) {
     tester.view.physicalSize = const Size(2532, 1170);
     tester.view.devicePixelRatio = 3.0;
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
     addTearDown(tester.view.reset);
   }
 

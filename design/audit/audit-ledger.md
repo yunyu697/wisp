@@ -976,3 +976,31 @@
 | --- | --- | --- |
 | 2026-12-21 | 判据移植轮 | 删 `tools/check_contract.py`；新增 `tools/audit.py`（薄壳）；改 `contract-probe.json`、`tools/pre-commit`、README §七；判据实现移入 `ui-feature-audit/scripts/contract-probe-dart.py`，移植规程写入该技能 `references/contract-probe-porting.md` |
 | 2026-12-21 | 同轮 | 不发版：门禁工具不属于产品行为；未改产品代码，不重跑全量用例；实测以薄壳与真身两条命令同值、自检通过为准 |
+
+## 平台判定单源收口（2026-12-23，内部一致性轮，不发版）
+
+### 范围
+
+UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopService.platform`（读 dart:io）双源分叉；测试侧靠 flutter test 默认 `defaultTargetPlatform=android` 落手机档。本轮把 UI 门控收成单一源头、测试改服务层注入；不改产品行为、不改真机视觉口径。
+
+### 结论
+
+- `lib/ui/responsive.dart`：`isDesktopPlatform` 由 `defaultTargetPlatform == win/mac/linux` 改读 `DesktopService.platform != mobile`；删 foundation 导入，引 desktop_service。
+- `lib/ui/pages/chat_page.dart`：右键菜单桌面/手机门控同切 `DesktopService.platform`；删 foundation 导入。
+- 测试迁移：非 golden 10 文件 + `golden_test` / `shot_compare_test` / `release_notes_test` / `ui_audit_probe_test` 原靠 `debugDefaultTargetPlatformOverride` 或测试默认值落档，改 `DesktopService.debugSetDesktopPlatform(...)` 注入并在 tearDown / finally 复位 `null`；探针 420p 档注入 mobile、桌面档注入 windows。
+- 度量审计（只审计不改值）：圆角 4 / 6 / 8 / 12 / 91 / 999 与字号 10 / 12 / 14 / 16 / 20 / 23 基本落在合同 ladder；离群字号 10.5（`contacts_page.dart:722`）、13（`messages_page.dart:1481`）与胶囊 `circular(91)`（与 999 同为全圆角、视觉等价）留台账观察，本轮不换字面量（零视觉 churn），不动规格值。
+
+### 复验记录
+
+- `flutter analyze lib test` No issues found。
+- 契约探针 `python tools/audit.py`：P0 0 / P1 0（P2 67 卫生项，既有基线）。
+- 探针普查 400 采样：`clipHard / tapSmall / fontSmall / centerOff / orphan / gapZero` 全 0，`trunc` 574（只统计），`unlabeled` 336，与基线同值。
+- golden 套件 36 过；`15-release-notes` 背景滚动偏移重录一张（弹层主体像素未变，图内仍为「共 101 个版本，当前 v2.12.0」）。
+- 非 golden 全量分 11 批跑：除 `discovery_pinning_test` 一条 30s 超时（独立重跑 +3 全过，判为环境抖动）外全绿。
+- 真机表现未实机取证（实机验收按既定口径搁置）；本轮为内部一致性收口，真机视觉无变化。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-23 | 平台判定单源收口轮 | `responsive.dart` / `chat_page.dart` 门控切 `DesktopService.platform`；测试 14 文件改服务层注入；探针读数与 golden 复跑；不进位版本（无产品行为变更）；离群字号 10.5 / 13 与胶囊 91 留观察 |

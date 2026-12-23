@@ -6,7 +6,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +21,7 @@ import 'package:wisp/models/message.dart';
 import 'package:wisp/models/network.dart';
 import 'package:wisp/models/transfer.dart';
 import 'package:wisp/services/receiver_service.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/services/settings_service.dart';
 import 'package:wisp/services/trust_store.dart';
 import 'package:wisp/state/app_state.dart';
@@ -1199,7 +1199,7 @@ void main() {
       final Size size = w[1] as Size;
 
       testWidgets('$widthName/$theme 页面普查', (WidgetTester tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        DesktopService.debugSetDesktopPlatform(DesktopPlatform.windows);
         tester.view.devicePixelRatio = 1.0;
         tester.view.physicalSize = size;
         try {
@@ -1209,7 +1209,7 @@ void main() {
                 (AppState state) => actPage(tester, scene, state));
           }
         } finally {
-          debugDefaultTargetPlatformOverride = null;
+          DesktopService.debugSetDesktopPlatform(null);
           tester.view.reset();
         }
       }, timeout: const Timeout(Duration(minutes: 8)));
@@ -1225,7 +1225,7 @@ void main() {
       final Size size = w[1] as Size;
 
       testWidgets('$widthName/$theme 弹层普查', (WidgetTester tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        DesktopService.debugSetDesktopPlatform(DesktopPlatform.windows);
         tester.view.devicePixelRatio = 1.0;
         tester.view.physicalSize = size;
         try {
@@ -1234,7 +1234,7 @@ void main() {
                 (AppState state) => actOverlay(tester, scene, state));
           }
         } finally {
-          debugDefaultTargetPlatformOverride = null;
+          DesktopService.debugSetDesktopPlatform(null);
           tester.view.reset();
         }
       }, timeout: const Timeout(Duration(minutes: 8)));
@@ -1252,7 +1252,7 @@ void main() {
 
       testWidgets('$widthName/$theme 弹层补采（确认/选择/输入）',
           (WidgetTester tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        DesktopService.debugSetDesktopPlatform(DesktopPlatform.windows);
         tester.view.devicePixelRatio = 1.0;
         tester.view.physicalSize = size;
         try {
@@ -1262,7 +1262,7 @@ void main() {
                 (AppState state) => actOverlayDeep(tester, scene, state));
           }
         } finally {
-          debugDefaultTargetPlatformOverride = null;
+          DesktopService.debugSetDesktopPlatform(null);
           tester.view.reset();
         }
       }, timeout: const Timeout(Duration(minutes: 12)));
@@ -1271,7 +1271,7 @@ void main() {
 
   for (final String theme in <String>['light', 'dark']) {
     testWidgets('420p/$theme 弹层补采（手机分支）', (WidgetTester tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
       tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = const Size(420, 900);
       try {
@@ -1280,7 +1280,7 @@ void main() {
               (AppState state) => actOverlayDeep(tester, scene, state));
         }
       } finally {
-        debugDefaultTargetPlatformOverride = null;
+        DesktopService.debugSetDesktopPlatform(null);
         tester.view.reset();
       }
     }, timeout: const Timeout(Duration(minutes: 6)));
@@ -1290,7 +1290,7 @@ void main() {
   // windows override 的「窄桌面」，手机档其实没覆盖。
   for (final String theme in <String>['light', 'dark']) {
     testWidgets('420p/$theme 手机普查', (WidgetTester tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
       tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = const Size(420, 900);
       try {
@@ -1300,7 +1300,7 @@ void main() {
               (AppState state) => actPage(tester, scene, state));
         }
       } finally {
-        debugDefaultTargetPlatformOverride = null;
+        DesktopService.debugSetDesktopPlatform(null);
         tester.view.reset();
       }
     }, timeout: const Timeout(Duration(minutes: 8)));
@@ -1319,7 +1319,7 @@ void main() {
       final Size size = w[1] as Size;
 
       testWidgets('$widthName/$theme 传输页真实链路普查', (WidgetTester tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        DesktopService.debugSetDesktopPlatform(DesktopPlatform.windows);
         tester.view.devicePixelRatio = 1.0;
         tester.view.physicalSize = size;
         try {
@@ -1328,7 +1328,7 @@ void main() {
                 (AppState state) => actTransfer(tester, scene, state));
           }
         } finally {
-          debugDefaultTargetPlatformOverride = null;
+          DesktopService.debugSetDesktopPlatform(null);
           tester.view.reset();
         }
       }, timeout: const Timeout(Duration(minutes: 10)));
@@ -1337,7 +1337,7 @@ void main() {
 
   for (final String theme in <String>['light', 'dark']) {
     testWidgets('420p/$theme 传输页真实链路普查', (WidgetTester tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
       tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = const Size(420, 900);
       try {
@@ -1346,7 +1346,7 @@ void main() {
               (AppState state) => actTransfer(tester, scene, state));
         }
       } finally {
-        debugDefaultTargetPlatformOverride = null;
+        DesktopService.debugSetDesktopPlatform(null);
         tester.view.reset();
       }
     }, timeout: const Timeout(Duration(minutes: 10)));

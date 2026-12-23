@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../core/design/wisp_tokens.dart';
+import '../services/desktop_service.dart';
 
 /// 响应式断点：移动端只认窗口宽度；桌面端永远走侧栏宽布局。
 ///
@@ -16,10 +16,11 @@ import '../core/design/wisp_tokens.dart';
 /// 右侧详情在 1.x 里是常驻第四栏，2.5.0 起一律走右侧浮层 / 抽屉，
 /// 由聊天头的「联系人资料」打开。少一栏，聊天区就多 280 的宽度，
 /// 「右侧那部分不协调」也就不存在了。
+/// 平台判定只认 [DesktopService.platform] 一个源头：它读 dart:io 的
+/// `Platform.isX`，并允许测试用 `debugSetDesktopPlatform` 注入。早年这里另走
+/// `defaultTargetPlatform`，测试注入平台后组件仍按真机 OS 渲染，两边各说各话。
 bool get isDesktopPlatform =>
-    defaultTargetPlatform == TargetPlatform.windows ||
-    defaultTargetPlatform == TargetPlatform.macOS ||
-    defaultTargetPlatform == TargetPlatform.linux;
+    DesktopService.platform != DesktopPlatform.mobile;
 
 double viewportWidth(BuildContext context) => MediaQuery.sizeOf(context).width;
 

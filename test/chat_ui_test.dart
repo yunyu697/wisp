@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/chat_page.dart';
 import 'package:wisp/ui/pages/messages_page.dart';
@@ -65,6 +66,9 @@ void main() {
   });
 
   testWidgets('会话列表显示未读角标，点进去打开聊天页', (WidgetTester tester) async {
+    // 默认测试视口 800 宽走手机档；平台判定单一源头在 DesktopService，显式注入 mobile。
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
     final AppState state = await _pump(
       tester,
       const MessagesPage(),

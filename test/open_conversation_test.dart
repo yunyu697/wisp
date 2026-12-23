@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/contact.dart';
 import 'package:wisp/models/device.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
 import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
@@ -17,6 +18,8 @@ import 'package:wisp/ui/widgets/wisp_bottom_nav.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    // 平台判定单一源头是 [DesktopService.platform]：手机视口要显式注入 mobile。
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
     final TestWidgetsFlutterBinding binding =
         TestWidgetsFlutterBinding.ensureInitialized();
     final TestFlutterView view = binding.platformDispatcher.implicitView!;
@@ -25,6 +28,7 @@ void main() {
   });
 
   tearDown(() {
+    DesktopService.debugSetDesktopPlatform(null);
     final TestWidgetsFlutterBinding binding =
         TestWidgetsFlutterBinding.ensureInitialized();
     binding.platformDispatcher.implicitView!.reset();

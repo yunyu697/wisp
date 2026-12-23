@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/chat_page.dart';
 import 'package:wisp/ui/pages/messages_page.dart';
@@ -94,7 +93,7 @@ void main() {
   testWidgets('窄窗口进会话不抢焦点（免得一进去就弹软键盘）',
       (WidgetTester tester) async {
     // 软键盘只有移动端有，所以"让位"这条只在移动平台上成立。
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
     try {
       await pumpMessages(tester, size: const Size(640, 800));
       await openFirstConversation(tester);
@@ -103,13 +102,13 @@ void main() {
       expect(focusLabel(), isNot('chat-input'), reason: '手机宽度下抢焦点就是弹键盘');
     } finally {
       // 必须在本体内复位：addTearDown 跑在 debug 变量校验之后，会被判"改了全局变量"。
-      debugDefaultTargetPlatformOverride = null;
+      DesktopService.debugSetDesktopPlatform(null);
     }
   });
 
   testWidgets('桌面窗口拉窄到手机宽度，进会话照样直接能打字',
       (WidgetTester tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.windows);
     try {
       // 640 < 900：老实现按窗口宽度判，这里会被当成手机、不抢焦点——
       // 但桌面根本不弹软键盘，这条让位没有任何理由。
@@ -120,13 +119,13 @@ void main() {
       expect(focusLabel(), 'chat-input',
           reason: '桌面窄窗也是一样的软件，没软键盘可弹，凭什么少一步');
     } finally {
-      debugDefaultTargetPlatformOverride = null;
+      DesktopService.debugSetDesktopPlatform(null);
     }
   });
 
   testWidgets('单栏里从会话退回列表，焦点回到刚才那一行',
       (WidgetTester tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
     try {
       await pumpMessages(tester, size: const Size(640, 800));
       await openFirstConversation(tester);
@@ -139,7 +138,7 @@ void main() {
       expect(focusLabel(), 'conversation-row',
           reason: '退回列表焦点落在根 scope 上，等于让键盘用户从零开始找刚才那一行');
     } finally {
-      debugDefaultTargetPlatformOverride = null;
+      DesktopService.debugSetDesktopPlatform(null);
     }
   });
 
@@ -179,6 +178,8 @@ void main() {
   });
 
   testWidgets('单栏窄窗口 Esc 两下退回列表', (WidgetTester tester) async {
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
     await pumpMessages(tester, size: const Size(640, 800));
     await openFirstConversation(tester);
     expect(find.byType(ChatPage), findsOneWidget);

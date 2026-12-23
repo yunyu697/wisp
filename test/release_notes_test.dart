@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/core/release_notes.dart';
 import 'package:wisp/models/device.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/services/settings_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/settings_page.dart';
@@ -169,6 +170,9 @@ void main() {
     shadowTest('golden: 更新日志弹层', tags: 'golden', (WidgetTester tester) async {
       tester.view.physicalSize = const Size(840, 1120);
       tester.view.devicePixelRatio = 2.0;
+      // 窄帧（<900）走手机档，显式注入 mobile，复现基准图的窄窗布局。
+      DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+      addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(host());

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/message.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/pages/messages_page.dart';
 
@@ -94,6 +95,8 @@ void main() {
   });
 
   testWidgets('420 手机档窄列下，状态前缀仍完整显示', (WidgetTester tester) async {
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
     await pumpList(tester, seeded(), const Size(420, 900));
 
     final Finder failed = find.textContaining('[发送失败]');

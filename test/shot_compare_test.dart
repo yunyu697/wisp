@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:wisp/core/design/app_theme.dart';
 import 'package:wisp/models/device.dart';
 import 'package:wisp/models/message.dart';
+import 'package:wisp/services/desktop_service.dart';
 import 'package:wisp/services/settings_service.dart';
 import 'package:wisp/state/app_state.dart';
 import 'package:wisp/ui/shell/home_shell.dart';
@@ -115,6 +116,11 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
+      // 窄帧（<900）走手机档，显式注入 mobile；宽帧在桌面/手机下都落宽布局。
+      if (size.width < 900) {
+        DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+        addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
+      }
       final AppState state = build();
       await tester.pumpWidget(host(state, mode: mode));
       await tester.pumpAndSettle();
