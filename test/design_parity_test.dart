@@ -82,8 +82,16 @@ void main() {
     addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
   }
 
+  /// 自绘标题栏仅 Windows 渲染；非 Windows 宿主（CI ubuntu）上它收缩成 0 高，
+  /// 这条 Windows 几何用例必须显式注入 windows，标题栏才会按 Windows 路径占 32px。
+  void emulateWindows() {
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.windows);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
+  }
+
   testWidgets('1440：rail 54 / list 337 / 无资料栏 / head 61 / 发送为文字',
       (WidgetTester tester) async {
+    emulateWindows();
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(1440, 900);
     addTearDown(tester.view.reset);
@@ -114,6 +122,7 @@ void main() {
 
   testWidgets('1440：联系人列表与会话列表同宽 337 贴轨，标题栏 32，轨内无头像/品牌圆标',
       (WidgetTester tester) async {
+    emulateWindows();
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(1440, 900);
     addTearDown(tester.view.reset);
