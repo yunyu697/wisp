@@ -135,6 +135,15 @@ jobs:
         if: matrix.target == 'windows'
         run: flutter build windows --release
 
+      # 真实窗口几何门：起刚打出的 Windows 产物，从外部量主窗口外框 == 客户区 ==
+      # Flutter 子视图，跨两档缩放一致。Dart 探针 / golden 都在假视口里，读不到
+      # 真实 HWND；这一步补上原生消息层几何盲区（2.12.1 错位那类问题）。
+      # 只在 Windows 构建矩阵跑：其它平台没有这套 NCCALCSIZE 客户区语义。
+      - name: Geometry smoke (windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: python tools/window_geometry_check.py "build/windows/x64/runner/Release/wisp.exe"
+
       - name: Build (macos)
         if: matrix.target == 'macos'
         run: flutter build macos --release

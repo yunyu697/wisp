@@ -1367,7 +1367,7 @@ class _UnreadDot extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: WispColors.accent(context),
-        borderRadius: BorderRadius.circular(91),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         count > 99 ? '99+' : '$count',
@@ -1478,8 +1478,8 @@ class _RecentWordState extends State<_RecentWord> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
-                        height: 18 / 13,
+                        fontSize: 12,
+                        height: 16 / 12,
                         color: WispColors.secondaryText(context),
                       ),
                     ),

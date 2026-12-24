@@ -388,6 +388,7 @@ python tools/probe_shot_nopil.py class WISP_TOAST toast.png  # 同上，但不�
 python tools/probe_https.py       # 连接收端的 /info 并打印证书 SHA-256 指纹（验 TLS 真的开了）
 python tools/probe_click.py 180 673           # 物理坐标真实点击（Flutter 只认真实输入）
 python tools/gen_icon.py          # 从 1024 源图重新分发全平台图标资产
+python tools/window_geometry_check.py <wisp.exe>  # 起真实窗口，量外框 == 客户区 == 子视图（CI 几何门，仅 Windows）
 ```
 
 `probe_shot.py` 支持 `class` / `title` / `pid` 三种定位方式——**官方 LocalSend 与 Wisp

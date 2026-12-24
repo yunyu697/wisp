@@ -2266,15 +2266,15 @@ class _UnseenPill extends StatelessWidget {
     return Material(
       color: WispColors.surface(context),
       // 胶囊而不是方牌：它是个"顺手的开关"，不是一个信息块。
-      borderRadius: BorderRadius.circular(91),
+      borderRadius: BorderRadius.circular(999),
       child: InkWell(
-        borderRadius: BorderRadius.circular(91),
+        borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: Container(
           key: const ValueKey<String>('unseen-pill'),
           padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(91),
+            borderRadius: BorderRadius.circular(999),
             border: Border.all(color: WispColors.line(context)),
           ),
           child: Row(

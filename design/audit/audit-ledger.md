@@ -1094,3 +1094,40 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-24 | 原生几何护栏轮 | `windows_native_guard_test.dart` +1 NCCALCSIZE 结构回归断言；离档字号 / 圆角复核入账（10.5 / 13 / 91 / 14 留观察）；不进位版本 |
+
+## 2.12.2 后续 · 真实窗口几何 CI 门 + 离档令牌归并（2026-12-24，内部一致性轮，不发版）
+
+### 范围
+
+承接上轮护栏轮留观察项，两条线并行：① 补原生消息层盲区的自动门禁——起真实包后从外部量 Outer == Client == 子视图，不再只靠装机人工看；② 四个离档字号 / 圆角照合同 / 原型稿逐一定档收敛，保留项写明依据。
+
+### 结论
+
+**任务 A · 真实窗口几何门（外部观察者，产品原生代码零改动）**
+
+- 既有 `wisp/desktop` 通道只吐 toast 矩形、不吐主窗 / 子视图；在 app 内加几何上报通道要改 C++ + Dart 服务面。改用外部 harness：`tools/window_geometry_check.py` 起真实进程，ctypes user32 从外部读 HWND 几何，参照仓库既有 `tools/verify_tray.py` 的 EnumWindows / Popen / SendMessage 模式。
+- 读数口径：`GetWindowRect`=外框；`GetClientRect` + `ClientToScreen`=客户区；`GetWindow(hwnd, GW_CHILD)`=Flutter 子视图；boot 帧 + 两档 resize（2400×1500、2000×1300，均高于最小窗 900×600 避免被钳位）后各读一帧；三元组（原点 + 宽高）全等才 PASS。进程内设 per-monitor v2 DPI awareness，避免跨进程读数被 DPI 虚拟化 ÷2。找不到 exe 时兜底 `GEOMETRY|FAIL|无法启动...` 干净退出 1。
+- CI 接入：`release.yml` 在 `Build (windows)` 后新增 `Geometry smoke (windows)` 步骤（`if: matrix.target == 'windows'`，pwsh，调 `python tools/window_geometry_check.py build/windows/x64/runner/Release/wisp.exe`）。NCCALCSIZE 客户区语义为 Windows 特有，macOS / Linux 无外框 / 客户区对比，不纳入。
+- 本机实测：对已装官方产物 2.12.2+102（`C:\Program Files\Wisp\wisp.exe`）三帧 outer == client == child 全等，退出 0；缺失 exe 路径干净退出 1。CI hosted windows runner 为交互式会话（非 session 0 服务），可拉起 GUI 窗口；本仓 workflow 仅 tag / dispatch 触发，该步骤尚未在线上跑过，待下次 build / RC 在线复核。
+
+**任务 B · 离档令牌归并（依据已取证，非就近取整）**
+
+合同 `design/ant-contract.json`：字号 steps `[10,12,14,16,20,23]`；圆角 `{2,4,6,8,12,16,999}`；`radiusPill=999`、`radiusCard=12`。原型稿 `design/prototype/Wisp 主壳交互稿.html`：`.pill/.chip/.dchip` 用 `--r-pill:999px`，`--r-card:12px`；稿内无 A–Z 索引条、无最近搜索词行。
+
+- **圆角 91 → 999（胶囊，4 处全圆角）**：`chat_page.dart` `_UnseenPill` 三处（2269 / 2271 / 2277，注释自述「胶囊而不是方牌」）、`messages_page.dart:1370` 未读徽标 `_UnreadDot`（高 14 / minWidth 14 / h-padding 3）。沿用仓库既有惯例写字面量 `BorderRadius.circular(999)`（settings / update_sheet / chat 2164 均为字面量 999，未用 radiusPill 常量）。
+- **字号 13 → 12**：`messages_page.dart:1481` `_RecentWord` 最近搜索词行（secondaryText）。同页同类 secondaryText 兄弟行 `messages_page.dart:335`（排序）、`1306` 均为 12 / 16 / 12，13 是唯一离档；改 `fontSize: 12, height: 16/12`，行高固定 SizedBox 30，不影响布局。
+- **圆角 14 → 12**：`send_page.dart:517` `_DraftList` 草稿列表卡（WispCard，内部分隔线 + 添加行）。结构与 settings_page 6 张分组列表卡同构（全部 `radius: 12`），原型 `--r-card:12px`、合同 radiusCard 12；改字面量 `radius: 12`（settings 同口径用字面量，未加 token 导入）。
+- **字号 10.5 保留不改**：`contacts_page.dart:722` A–Z 索引条字母（tertiaryText，height 16/10.5）。探针 J1 把标签档 9.5–10.5 单列为合法档（`ui_audit_probe_test.dart:1615` 注释，DPP §7.4 正文下限 11，标签自成一档 9.5–10.5 入表即可不判红）；索引条被 `Key('index-bar')` 豁免；历史 WA-19 曾回归到 10 被判过小，2.5.28 复验改回 10.5 / 28×24；合同 / 原型均无索引条选择器，强压 10 或 12 属无依据就近取整。记为「标签档合法值，非离档正文」，不纳入正文字号 ladder。
+
+### 复验记录
+
+- `flutter analyze lib test` No issues found。
+- 非 golden **611 过 / 0 败**；golden **28 过**；契约探针 `python tools/audit.py`：P0 0 / P1 0（P2 67 既有卫生基线）；`python tools/check_imports.py` 退出 0（14 处 Dart 导入启发式为既有基线）。
+- golden 重录：13→12 使 `test/goldens/34-recent-search-1440.png` 栅格变化；先备份旧图至 `$env:TEMP\34-old.png`，单跑 `--update-goldens --plain-name` 生成后套件上下文差 0.02%（索引条 / 词字抗锯齿上下文差异），改为不带 plain-name 全量上下文 `--update-goldens` 重录，全量 28 绿，仅这一张图改动；肉眼比对新旧图词字略小，行位置 / 间距 / 其余界面零变化。
+- 探针快照 `design/render-audit/2.5.27/ui-audit-probe.json` 提交前已 `git checkout` 还原。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-24 | 几何门 + 令牌归并轮 | 新增 `tools/window_geometry_check.py`；`release.yml` windows 矩阵加 Geometry smoke 步骤；`chat_page` 3 处 / `messages_page` 1 处 91→999；`messages_page:1481` 13→12；`send_page:517` 14→12；重录 `34-recent-search-1440.png`；`contacts_page:722` 10.5 保留（标签档）；不进位版本；CI 几何门待下次 build 线上复核 |

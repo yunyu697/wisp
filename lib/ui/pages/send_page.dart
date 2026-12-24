@@ -514,7 +514,7 @@ class _DraftList extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<TransferFile> files = state.draft;
     return WispCard(
-      radius: 14,
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Column(
         children: <Widget>[
