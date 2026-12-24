@@ -115,7 +115,7 @@ class TrustStore {
         return result;
       }
     } on FormatException {
-      // 落盘损坏时退回空表：下一次握手会重新固定，不会误拦。
+      // noqa: SWALLOW 落盘损坏时退回空表：下一次握手会重新固定，不会误拦。
     }
     return <String, PinnedPeer>{};
   }

@@ -38,7 +38,7 @@ String contactInitial(String name) {
         }
       }
     } catch (_) {
-      // 字典没覆盖的生僻字归到 #，别让整个列表崩掉。
+      // noqa: SWALLOW 字典没覆盖的生僻字归到 #，别让整个列表崩掉。
     }
   }
   return '#';
@@ -59,7 +59,7 @@ String contactSortKey(String name) {
       ).toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
       if (pinyin.isNotEmpty) return pinyin;
     } catch (_) {
-      // 退回原名排序。
+      // noqa: SWALLOW 退回原名排序。
     }
   }
   return trimmed.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');

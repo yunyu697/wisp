@@ -118,9 +118,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('setMinimizeToTray', <String, bool>{'enabled': enabled});
     } on MissingPluginException {
-      // 该平台没有实现这个能力，忽略。
+      // noqa: SWALLOW 该平台没有实现这个能力，忽略。
     } on PlatformException {
-      // 原生层报错不应该影响主流程。
+      // noqa: SWALLOW 原生层报错不应该影响主流程。
     }
   }
 
@@ -134,9 +134,9 @@ class DesktopService {
       await _channel.invokeMethod<void>(
           'setStartupVisible', <String, bool>{'visible': visible});
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -145,9 +145,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('showWindow');
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -156,9 +156,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('windowMinimize');
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -167,9 +167,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('windowToggleMaximize');
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -178,9 +178,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('windowClose');
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -189,9 +189,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('windowStartDrag');
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -336,9 +336,9 @@ class DesktopService {
       await _channel.invokeMethod<void>(
           'debugSetMainVisible', <String, bool>{'visible': visible});
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -347,9 +347,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('debugFocusMain');
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -358,9 +358,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('debugBlurMain');
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -392,9 +392,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('setTrayFlashing', <String, bool>{'enabled': enabled});
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -431,9 +431,9 @@ class DesktopService {
         'progress': progress,
       });
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -450,9 +450,9 @@ class DesktopService {
         'progress': progress,
       });
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 
@@ -461,9 +461,9 @@ class DesktopService {
     try {
       await _channel.invokeMethod<void>('hideToast');
     } on MissingPluginException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     } on PlatformException {
-      // 忽略。
+      // noqa: SWALLOW 原生通道调用：平台无实现或原生异常忽略，不打断主流程。
     }
   }
 

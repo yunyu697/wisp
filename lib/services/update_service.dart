@@ -383,7 +383,7 @@ class WispUpdateService {
         final WispUpdateInfo? info = await _fetchOne(url, timeout);
         if (info != null && info.latestVersion.isNotEmpty) return info;
       } catch (_) {
-        // 换下一个源。单个源失败是常态，不在这里记日志刷屏。
+        // noqa: SWALLOW 换下一个源。单个源失败是常态，不在这里记日志刷屏。
       }
     }
     return null;

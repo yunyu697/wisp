@@ -9,10 +9,13 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.12.7';
+  static const String currentVersion = '2.12.8';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.12.8', changes: <String>[
+      '把一批刻意静默的异常处理逐条标注为有意保留：原生通道未实现、读失败回退缺省值、清理删不掉留待下次重试，这些在不影响主链路时按既定口径忽略，每条都记清了为什么不处理；界面与操作不变。',
+    ]),
     WispReleaseEntry(version: '2.12.7', changes: <String>[
       '资料抽屉与发现方式选择器补上界面基准：右侧资料浮层、窄窗口抽屉和网络组发现方式选择器各有一张真实渲染图把关，后续改动走样会被自动检出。',
       '清理一处遗留的重复动效定义，不影响现有操作与外观。',

@@ -70,7 +70,7 @@ class WispTls {
       try {
         return await runtime.readAsBytes();
       } catch (_) {
-        // 读不到就回落到安装包资产。
+        // noqa: SWALLOW 读不到就回落到安装包资产。
       }
     }
     return _load('assets/certs/$name');
@@ -156,7 +156,7 @@ class WispTls {
     try {
       if (await file.exists()) await file.delete();
     } catch (_) {
-      // 删不掉就继续尝试生成，生成会覆盖写。
+      // noqa: SWALLOW 删不掉就继续尝试生成，生成会覆盖写。
     }
   }
 

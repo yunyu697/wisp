@@ -415,7 +415,7 @@ class SenderService {
       final HttpClientRequest request = await client.postUrl(uri);
       await request.close();
     } catch (_) {
-      // 对端可能已经断开，取消失败无需打扰用户。
+      // noqa: SWALLOW 对端可能已经断开，取消失败无需打扰用户。
     } finally {
       client.close(force: true);
     }
@@ -481,7 +481,7 @@ class SenderService {
             final HttpClientRequest cancelRequest = await client.postUrl(cancelUri);
             await cancelRequest.close();
           } catch (_) {
-            // 清理僵尸会话失败无需打扰用户，静默。
+            // noqa: SWALLOW 清理僵尸会话失败无需打扰用户，静默。
           }
         }
         throw SendFailure('对方不支持文字消息（请升级到新版本）', statusCode: 200);

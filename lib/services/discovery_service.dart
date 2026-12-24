@@ -86,7 +86,7 @@ class DiscoveryService {
             .invokeMethod<bool>('acquireMulticastLock')
             .timeout(const Duration(seconds: 3));
       } catch (_) {
-        // 通道不可用（如宿主侧未实现）不打断发现流程，扫描模式仍可用。
+        // noqa: SWALLOW 通道不可用（如宿主侧未实现）不打断发现流程，扫描模式仍可用。
       }
     }
 
@@ -183,7 +183,7 @@ class DiscoveryService {
         Uint8List.fromList(InternetAddress(ip).rawAddress),
       ));
     } catch (_) {
-      // 平台不支持该选项，保持系统默认。
+      // noqa: SWALLOW 平台不支持该选项，保持系统默认。
     }
   }
 
@@ -201,7 +201,7 @@ class DiscoveryService {
     try {
       _socket?.close();
     } catch (_) {
-      // 已经关掉了也无所谓。
+      // noqa: SWALLOW 已经关掉了也无所谓。
     }
     _socket = null;
     _multicastOk = false;
@@ -233,7 +233,7 @@ class DiscoveryService {
       try {
         _handleDatagram(datagram);
       } catch (_) {
-        // 单条报文有问题不影响后续报文。
+        // noqa: SWALLOW 单条报文有问题不影响后续报文。
       }
     }
   }
@@ -434,7 +434,7 @@ class DiscoveryService {
           _remember(device);
           return;
         } catch (_) {
-          // 绝大多数 IP 上并没有设备，探测失败属于常态，静默跳过。
+          // noqa: SWALLOW 绝大多数 IP 上并没有设备，探测失败属于常态，静默跳过。
         }
       }
     }
@@ -595,7 +595,7 @@ class DiscoveryService {
       try {
         await _androidChannel.invokeMethod<void>('releaseMulticastLock');
       } catch (_) {
-        // 进程退出时锁会被系统回收，这里失败无须处理。
+        // noqa: SWALLOW 进程退出时锁会被系统回收，这里失败无须处理。
       }
     }
   }

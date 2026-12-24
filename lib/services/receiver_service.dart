@@ -221,7 +221,7 @@ class ReceiverService {
     try {
       await resume.attach(await _resolveDirectory());
     } catch (_) {
-      // 目录不可用就按 0 报，界面不该因为这个转圈。
+      // noqa: SWALLOW 目录不可用就按 0 报，界面不该因为这个转圈。
     }
     return resume.bytes;
   }
@@ -768,7 +768,7 @@ class ReceiverService {
           try {
             await part.delete();
           } catch (_) {
-            // 删不掉就往后写覆盖（下面用 FileMode.write 截断）。
+            // noqa: SWALLOW 删不掉就往后写覆盖（下面用 FileMode.write 截断）。
           }
         }
         have = 0;
@@ -907,7 +907,7 @@ class ReceiverService {
           try {
             await target.delete();
           } catch (_) {
-            // 删不掉也不影响用户：公共目录里那份才是他要的。
+            // noqa: SWALLOW 删不掉也不影响用户：公共目录里那份才是他要的。
           }
         } else {
           onLog('没能放进系统「下载」目录，文件仍留在应用私有目录：${target.path}');
@@ -929,7 +929,7 @@ class ReceiverService {
       try {
         await raf?.close();
       } catch (_) {
-        // 文件句柄已经坏了，忽略。
+        // noqa: SWALLOW 文件句柄已经坏了，忽略。
       }
       // 半截内容留在 .wisp-resume 里（不占用户看得见的下载目录），
       // 下次同一个文件再发一次就能接着传；过期的由 GC 清。
@@ -946,7 +946,7 @@ class ReceiverService {
             );
           }
         } catch (_) {
-          // 记不上就算了：账本只是加速，不是正确性的前提。
+          // noqa: SWALLOW 记不上就算了：账本只是加速，不是正确性的前提。
         }
       }
       session.session.status = TransferStatus.failed;
@@ -960,7 +960,7 @@ class ReceiverService {
       try {
         await _json(request, 500, <String, dynamic>{'message': 'write failed'});
       } catch (_) {
-        // 对端已经走了，响应写不回去是正常的。
+        // noqa: SWALLOW 对端已经走了，响应写不回去是正常的。
       }
     } finally {
       // 上传请求结束（成功/失败/早退）都要放手，清理器才敢判死这个会话。

@@ -150,7 +150,7 @@ class WispUpdateInstaller {
         try {
           await File(path).delete();
         } catch (_) {
-          // 删不掉（被杀软占用之类）也要继续换源。
+          // noqa: SWALLOW 删不掉（被杀软占用之类）也要继续换源。
         }
         tampered = true;
         lastError = StateError('安装包校验失败（来源 $url），已丢弃');
@@ -316,7 +316,7 @@ class WispUpdateInstaller {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.setString(_pendingKey, jsonEncode(apk.toJson()));
     } catch (_) {
-      // 记不住不影响这次安装，只是下次少了入口，不打断用户。
+      // noqa: SWALLOW 记不住不影响这次安装，只是下次少了入口，不打断用户。
     }
   }
 
@@ -355,7 +355,7 @@ class WispUpdateInstaller {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.remove(_pendingKey);
     } catch (_) {
-      // 清不掉最多是下次多问一遍，不值得抛给用户。
+      // noqa: SWALLOW 清不掉最多是下次多问一遍，不值得抛给用户。
     }
   }
 
@@ -376,7 +376,7 @@ class WispUpdateInstaller {
         await clearPendingApk();
       }
     } catch (_) {
-      // 收尾失败不影响使用，下次启动再试。
+      // noqa: SWALLOW 收尾失败不影响使用，下次启动再试。
     }
   }
 
@@ -394,14 +394,14 @@ class WispUpdateInstaller {
       final Directory? dir = await getDownloadsDirectory();
       if (dir != null && dir.path.isNotEmpty) return dir;
     } catch (_) {
-      // 测试环境没有平台通道，按环境变量兜底。
+      // noqa: SWALLOW 测试环境没有平台通道，按环境变量兜底。
     }
     if (Platform.isAndroid) {
       try {
         final Directory? external = await getExternalStorageDirectory();
         if (external != null) return external;
       } catch (_) {
-        // 继续兜底。
+        // noqa: SWALLOW 继续兜底。
       }
       return Directory.systemTemp;
     }

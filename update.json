@@ -1,11 +1,11 @@
 {
-  "version": "2.12.7",
-  "notes": "资料抽屉与发现方式选择器补上界面基准：右侧资料浮层、窄窗口抽屉和网络组发现方式选择器各有一张真实渲染图把关，后续改动走样会被自动检出；另清理一处遗留的重复动效定义。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-windows-x64-2.12.7-setup.exe",
+  "version": "2.12.8",
+  "notes": "把一批刻意静默的异常处理逐条标注为有意保留：原生通道未实现、读失败回退缺省值、清理删不掉留待下次重试，按既定口径忽略并记清理由；界面与操作不变。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.8/wisp-windows-x64-2.12.8-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-windows-x64-2.12.7-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-macos-2.12.7.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-linux-x64-2.12.7.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-android-2.12.7.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.8/wisp-windows-x64-2.12.8-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.8/wisp-macos-2.12.8.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.8/wisp-linux-x64-2.12.8.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.8/wisp-android-2.12.8.apk"
   }
 }

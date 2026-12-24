@@ -1281,3 +1281,31 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-25 | 2.12.7 批次1 基准/卫生 | 新增 38/39/40 三张 golden；`check_imports.py` 更正 showDeviceSheet 映射并剥离注释；删 orphan `WispMotion` 旧类；版本 / 清单同步 2.12.7+107；本地 release 编译 + 几何 smoke PASS；CI run `51661486572` 四平台 + Release success；Windows 安装包哈希 MATCH；装机读回 2.12.7+107 |
+
+## 2.12.8 · 批次2：SWALLOW 空 catch 分级收口（2026-12-25）
+
+### 范围
+
+2.12.7 发版后批次 2（P2 工程卫生）：探针报出的 67 处空 catch（SWALLOW）按 try 体分级收口。勘查确认 67 处在源码里本就写了最佳努力理由，只是缺探针认的豁免标记；仓库无共享 logger、也没有被漏记的静默失败写路径。沿用 `resume_store.dart:346` 既有豁免约定，逐条补 `// noqa: SWALLOW <理由>`，不改行为、不新引入日志槽位；进位 patch 发版 2.12.8+108。
+
+### 结论
+
+- **67 处全部判为有意最佳努力**，分三类：
+  - 原生 MethodChannel 通道：平台无实现或原生异常忽略，不打断主链路（`desktop_service` 28 处、`discovery_service` 通道/锁/选项、`external` 落回 explorer、`sender` 会话清理）。
+  - 读失败回退缺省 / 空值：拼音解析、`jsonDecode` 落盘损坏、目录列举、长度 / 头像读取等，读不到按缺省值处理，不崩界面（`contact_index`、`settings_service`、`trust_store`、`tls_service` 回落、`resume_store` 长度读）。
+  - 清理 / 删除重试：删不掉留待下次 GC 或覆盖写，不影响当前收发（`resume_store` GC 重试、`receiver_service` 半截 / 句柄清理、`update_installer` 残留换源、`tls_service` 旧证书覆盖）。
+- **未新增 logger 或错误回调**：各服务错误上报走自带回调（receiver `onLog`、discovery `onError`），无共享 logger；这些 catch 是作者刻意静默以免刷屏，注释已写明理由，补日志会改变噪声行为并与现有注释冲突。故沿用既有豁免写法，把决定与理由固化到探针可识别的标记里。
+- **仅注释改动**：13 个源文件 67 行增 / 67 行删，`git diff` 校验无代码行改动；无行为、界面或协议变化。
+
+### 复验记录
+
+- `flutter analyze lib test` 0 问题；非 golden **613 过 / 0 败**；golden **31 过**；更新日志 / 更新链路单测 **28 过**；`check_balance.py` 0；`check_imports.py` 0 处；契约探针 **P0 0 / P1 0 / P2 0**（67 处 SWALLOW 全部豁免后清零）。
+- 版本进位后重录 `15-release-notes.png`（当前 v2.12.8、badge v2.12.8、一条 bullet，下方 v2.12.7）。
+- 探针快照 `design/render-audit/2.5.27/ui-audit-probe.json` 提交前已 `git checkout` 还原。
+- 取证限制同前：本会话取交互式合成帧为黑帧（Impeller GPU 面 + CU 工具不可用），本轮无界面改动，以基准图、探针、门禁为佐证。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-25 | 2.12.8 批次2 SWALLOW 收口 | 13 个源文件 67 处 catch 逐条补 `noqa: SWALLOW` 豁免理由（通道 / 读回退 / 删除重试三类）；版本 / 清单同步 2.12.8+108；重录 15 基准；门禁全绿，探针 P2 清零 |

@@ -145,11 +145,11 @@ class ResumeStore {
         try {
           await entity.delete();
         } catch (_) {
-          // 删不掉下次再试。
+          // noqa: SWALLOW 删不掉下次再试。
         }
       }
     } catch (_) {
-      // 目录被移走之类：账本照常可用。
+      // noqa: SWALLOW 目录被移走之类：账本照常可用。
     }
 
     // 账本只当提示：真实长度以 .part 为准，缺文件的条目直接丢掉。
@@ -178,7 +178,7 @@ class ResumeStore {
           final File part = partFile(key);
           if (await part.exists()) await part.delete();
         } catch (_) {
-          // 删不掉不影响接收，下次 attach 还会再试。
+          // noqa: SWALLOW 删不掉不影响接收，下次 attach 还会再试。
         }
       }
       await _writeIndex();
@@ -247,7 +247,7 @@ class ResumeStore {
       try {
         await part.delete();
       } catch (_) {
-        // 复制成功、旧半截删不掉：删不掉的那份会在 GC 时清。
+        // noqa: SWALLOW 复制成功、旧半截删不掉：删不掉的那份会在 GC 时清。
       }
       moved = await target.exists();
     }
@@ -263,7 +263,7 @@ class ResumeStore {
       final File part = partFile(key);
       if (await part.exists()) await part.delete();
     } catch (_) {
-      // 删不掉就留着，GC 会再试。
+      // noqa: SWALLOW 删不掉就留着，GC 会再试。
     }
     _diskBytes = await _measure();
     await _writeIndex();
@@ -282,11 +282,11 @@ class ResumeStore {
           try {
             await entity.delete();
           } catch (_) {
-            // 单个删不掉不影响其余。
+            // noqa: SWALLOW 单个删不掉不影响其余。
           }
         }
       } catch (_) {
-        // 目录被移走之类：账本清空即算完成。
+        // noqa: SWALLOW 目录被移走之类：账本清空即算完成。
       }
     }
     _diskBytes = 0;
@@ -310,7 +310,7 @@ class ResumeStore {
         final File part = partFile(key);
         if (await part.exists()) await part.delete();
       } catch (_) {
-        // 删不掉的那份下次再删。
+        // noqa: SWALLOW 删不掉的那份下次再删。
       }
     }
     if (gone.isNotEmpty) {
@@ -327,7 +327,7 @@ class ResumeStore {
         final File part = partFile(key);
         if (await part.exists()) total += await part.length();
       } catch (_) {
-        // 读不到就当 0：这只是个显示值。
+        // noqa: SWALLOW 读不到就当 0：这只是个显示值。
       }
     }
     return total;

@@ -63,9 +63,9 @@ Future<ExternalOpenResult> openExternal(String url) async {
             opened: false, message: '没能唤起浏览器，请手动复制链接下载');
       }
     } on MissingPluginException {
-      // 通道不存在，往下走。
+      // noqa: SWALLOW 通道不存在，往下走。
     } on PlatformException {
-      // 原生层异常，往下走。
+      // noqa: SWALLOW 原生层异常，往下走。
     }
     try {
       await Process.run('explorer.exe', <String>[url]);

@@ -410,7 +410,7 @@ class SettingsService {
       final Object? decoded = jsonDecode(raw);
       if (decoded is Map<String, dynamic>) return WispSettings.fromJson(decoded);
     } on FormatException {
-      // 落盘数据损坏时不要崩，退回默认值。
+      // noqa: SWALLOW 落盘数据损坏时不要崩，退回默认值。
     }
     return WispSettings.defaults();
   }

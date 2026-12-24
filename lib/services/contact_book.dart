@@ -65,7 +65,7 @@ class ContactBook {
       await prefs.setString(
           _key, jsonEncode(contacts.map((Contact c) => c.toJson()).toList()));
     } on MissingPluginException {
-      // 身份层落盘失败不能打断设备发现 / 文件传输这条主链路，
+      // noqa: SWALLOW 身份层落盘失败不能打断设备发现 / 文件传输这条主链路，
       // 下一次成功写入时会把当前内存里的全量联系人补上。
     }
   }
