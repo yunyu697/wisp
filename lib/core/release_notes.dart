@@ -9,10 +9,14 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.12.2';
+  static const String currentVersion = '2.12.3';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.12.3', changes: <String>[
+      '界面细节对齐到统一规格。最近搜索词、草稿列表卡片，以及新消息浮条、未读徽标两处胶囊的字号与圆角，收回到设计合同的标准档位；与同类次级文字、卡片面和胶囊形状口径一致，不再有个别离档数值',
+      '发布前多一道真实窗口自检：起安装包后自动核对窗口外框、客户区和应用视图三者尺寸一致，跨两档缩放都对齐。这类原生窗口错位此前只靠装机人工看，现在编译检查之外补了运行时几何断言',
+    ]),
     WispReleaseEntry(version: '2.12.2', changes: <String>[
       '修复窗口被挤出主壳的错位。Windows 无边框窗口在计算客户区时，用了上一次的窗口快照去覆写系统给出的客户区，客户区被钉在初始尺寸；窗口按记忆位置还原或缩放后，表面比外框还宽，导航轨、会话列和标题栏被裁到窗外，只露出右侧空态。现在客户区始终跟随本次提议的外框，记忆位置、缩放、最大化 / 还原都不再错位',
     ]),
