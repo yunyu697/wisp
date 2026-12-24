@@ -1883,15 +1883,19 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // 保留显示器边距，不强行铺满。
   if (message == WM_NCCALCSIZE && wparam == TRUE) {
     auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam);
-    const LRESULT default_result =
-        DefWindowProc(hwnd, message, wparam, lparam);
-    if (!IsZoomed(hwnd)) {
-      RECT window_rect{};
-      if (GetWindowRect(hwnd, &window_rect)) {
-        params->rgrc[0] = window_rect;
-      }
+    // 最大化态交还系统：保留任务栏避让与边框，不自铺。
+    if (IsZoomed(hwnd)) {
+      return DefWindowProc(hwnd, message, wparam, lparam);
     }
-    return default_result | WVR_REDRAW;
+    // 入口时 rgrc[0] 是本次提议的窗口外框。先让 DefWindowProc 走完非客户区
+    // 计算，再把客户区铺满整个提议外框（自绘标题栏占据顶部那条带）。
+    // 不能用 GetWindowRect 快照覆写 rgrc[0]：快照是上一次的陈旧外框，会把客户区
+    // 钉在初始尺寸；窗口随后缩放时表面比外框还宽，导航轨 / 会话列被挤出窗外
+    // （2.12.1 主壳错位的根因）。
+    const RECT proposed_outer = params->rgrc[0];
+    DefWindowProc(hwnd, message, wparam, lparam);
+    params->rgrc[0] = proposed_outer;
+    return WVR_REDRAW;
   }
 
   // 保留 thickframe 的边缘缩放热区：NCCALCSIZE 把客户区铺满后，默认命中测试

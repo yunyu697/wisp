@@ -9,10 +9,13 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.12.1';
+  static const String currentVersion = '2.12.2';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.12.2', changes: <String>[
+      '修复窗口被挤出主壳的错位。Windows 无边框窗口在计算客户区时，用了上一次的窗口快照去覆写系统给出的客户区，客户区被钉在初始尺寸；窗口按记忆位置还原或缩放后，表面比外框还宽，导航轨、会话列和标题栏被裁到窗外，只露出右侧空态。现在客户区始终跟随本次提议的外框，记忆位置、缩放、最大化 / 还原都不再错位',
+    ]),
     WispReleaseEntry(version: '2.12.1', changes: <String>[
       '导航轨右缘补一条 1px 发丝线。文件页这类没有白色列表列的页面，轨和内容同为浅底，色差分不出边界，整片糊在一起；现在轨右缘始终有一条分隔线，会话、联系人、文件、设置四页的边界口径一致',
       '设置分类栏贴导航轨左缘。此前设置页整体套在一个居中外框里，分类栏和导航轨之间留出一段空档，与会话、联系人列表的左缘不齐；现在分类栏与列表同一左缘，内容列在右侧剩余空间收在 760',
