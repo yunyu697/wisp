@@ -1069,3 +1069,28 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-23 | 平台判定单源收口轮 | `responsive.dart` / `chat_page.dart` 门控切 `DesktopService.platform`；测试 14 文件改服务层注入；探针读数与 golden 复跑；不进位版本（无产品行为变更）；离群字号 10.5 / 13 与胶囊 91 留观察 |
+
+## 2.12.2 后续 · 原生几何回归护栏与令牌离档复核（2026-12-24，内部一致性轮，不发版）
+
+### 范围
+
+回应「明显 UI 问题为什么门禁没发现」：先厘清现有门禁的真实覆盖边界，再把 2.12.2 修好的 NCCALCSIZE 几何形态钉成提交前回归断言；复核全站离档字号 / 圆角，区分合同 ladder 内与留观察项。
+
+### 结论
+
+- **漏检根因（有据）**：现有两层门禁都在 Dart VM 内——`windows_native_guard_test.dart` 把 `.cpp/.h` 当纯文本正则扫（const 正确性、默认 / 最小窗宽、头文件声明），不编译、不运行；`probe_geometry_test.dart` 与 golden 都在 flutter_test 假视口里量 widget 矩形 / 光栅化，不碰真实 HWND、外框、客户区。原生层没有运行时几何断言，CI 只过 C++ 编译链接、不起真实窗口。2.12.1 的 NCCALCSIZE 陈旧外框快照覆写属原生消息层语义，正落在这片空档里，当时只能靠装机人工看。
+- **回归护栏**：`windows_native_guard_test.dart` 新增 NCCALCSIZE 块结构断言：最大化 `IsZoomed` 交还 `DefWindowProc`；正常态先存 `proposed_outer = params->rgrc[0]`，`DefWindowProc` 走完非客户区计算后回填；本支内禁止 `GetWindowRect(` 取值覆写 `rgrc[0]`；返回 `WVR_REDRAW`；`DefWindowProc` 共两处。变异自检：回插 `GetWindowRect` 快照覆写后该用例提交前即红，还原后通过。
+- **离档复核（只审计不改值）**：合同字号 steps `[10,12,14,16,20,23]`、圆角 `{2,4,6,8,12,16,999}`。
+  - 落档：字号 10 / 12 / 14 / 16 / 20 / 23；圆角 4 / 6 / 8 / 12 / 16 / 999。
+  - 留观察（视觉等价或需对稿，本轮不换字面量、零视觉 churn）：字号 10.5（`contacts_page.dart:722` 索引条）、13（`messages_page.dart:1481` 最近搜索词）；圆角 91（`messages_page.dart:1370`、`chat_page.dart:2269/2271/2277`，与 999 同为全圆角）、14（`send_page.dart:517` 卡片，上轮台账漏列）。
+
+### 复验记录
+
+- `flutter analyze lib test` No issues；非 golden **611 过 / 0 败**（基线 610 + 新增护栏 1 条）；golden **28 过**；对比度 **44/44**。
+- 本轮未改任何 `lib` 产品代码；原生 `.cpp/.h` 零改动（护栏为源码结构断言）。真机几何仍以 2.12.2 官方 CLI 装机验收为准。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-24 | 原生几何护栏轮 | `windows_native_guard_test.dart` +1 NCCALCSIZE 结构回归断言；离档字号 / 圆角复核入账（10.5 / 13 / 91 / 14 留观察）；不进位版本 |

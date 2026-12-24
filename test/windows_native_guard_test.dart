@@ -91,4 +91,47 @@ void main() {
           reason: 'cpp 里有 FlutterWindow::$name 的定义，头文件却找不到声明');
     }
   });
+
+  test('NCCALCSIZE 客户区不能用陈旧外框快照覆写（2.12.1 错位根因回归）', () {
+    // 只取 WM_NCCALCSIZE 这一支的 if 体，不把后面 WM_NCHITTEST 里的
+    // GetWindowRect 边缘热区算进来——那一支读数是允许的。
+    final RegExp nc = RegExp(r'message == WM_NCCALCSIZE\b');
+    final Match? ncMatch = nc.firstMatch(cppText);
+    expect(ncMatch, isNotNull, reason: '必须保留 WM_NCCALCSIZE 原生处理块');
+    // 关键词在最外层 if 内部，向前回溯取最外层 `if (`，避免误取内层 IsZoomed 分支。
+    final int ifOpen = cppText.lastIndexOf('if (', ncMatch!.start);
+    expect(ifOpen, greaterThan(0), reason: '定位不到 NCCALCSIZE 的 if 语句');
+    final String body = bodyOf(cppText, cppText.indexOf('{', ifOpen));
+
+    // 最大化态交还系统：保留任务栏避让与边框，不自铺。
+    expect(body, contains('IsZoomed(hwnd)'),
+        reason: '最大化态必须用 IsZoomed 判定并交还系统');
+    expect(body, contains('return DefWindowProc(hwnd, message, wparam, lparam);'),
+        reason: '最大化分支必须走 DefWindowProc 交还默认处理');
+
+    // 正常态：先存本次提议外框，DefWindowProc 走完非客户区计算，再回填该外框。
+    final int captureIdx =
+        body.indexOf('const RECT proposed_outer = params->rgrc[0];');
+    expect(captureIdx, greaterThanOrEqualTo(0),
+        reason: '必须先把本次提议外框存到 proposed_outer，不能读陈旧快照');
+    final int normalProcIdx = body.indexOf('DefWindowProc', captureIdx);
+    expect(normalProcIdx, greaterThan(captureIdx),
+        reason: '必须先存提议外框，再走 DefWindowProc 算非客户区');
+    final int restoreIdx = body.indexOf('params->rgrc[0] = proposed_outer;');
+    expect(restoreIdx, greaterThan(normalProcIdx),
+        reason: 'DefWindowProc 之后再把客户区铺回本次提议外框');
+
+    // 陈旧外框快照是 2.12.1 主壳错位的根因：本支内禁止 GetWindowRect 调用覆写 rgrc[0]。
+    // 注释里提到该名字不算调用，这里只拦真实的 `GetWindowRect(` 取值。
+    expect(body, isNot(contains('GetWindowRect(')),
+        reason: 'NCCALCSIZE 支内禁止用 GetWindowRect 陈旧快照覆写客户区');
+    expect(body, contains('WVR_REDRAW'),
+        reason: '自绘标题栏铺满客户区后必须返回 WVR_REDRAW 重绘');
+
+    // DefWindowProc 应有两处：最大化交还 + 正常态计算非客户区。
+    final int procCount =
+        'DefWindowProc(hwnd, message, wparam, lparam)'.allMatches(body).length;
+    expect(procCount, greaterThanOrEqualTo(2),
+        reason: '最大化与正常态各应有一次 DefWindowProc');
+  });
 }
