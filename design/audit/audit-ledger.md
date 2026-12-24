@@ -1188,3 +1188,33 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-24 | 2.12.4 圆角回归 | `flutter_window.cpp` OnCreate 显式 `DWMWCP_ROUND`；护栏测试补圆角偏好断言；版本/清单/基准图同步；本地 release 编译通过；CI 四平台 + Release 组装通过，Windows 安装包哈希 MATCH，装机读回圆角偏好=2 |
+
+## 2.12.5 · 窗口可调尺寸、设置分组过滤导航、分隔线与卡片阴影归一（2026-12-24）
+
+### 范围
+
+2.12.4 装机后走查提出四类界面问题：①分隔线粗细不一、颜色深浅不一；②容器阴影有的有、有的没有；③窗口不能拖边调尺寸、只能最大化；④设置页摊成一长条，未按分组只显示当前内容。本轮逐项收口。
+
+### 结论
+
+- **窗口可调尺寸（根因）**：铺满客户区的 FLUTTERVIEW 子视图把系统命中测试收走，其原过程一律返回 HTCLIENT，顶层窗口自定义的四边/四角缩放热区永远收不到；样式本身带 `WS_THICKFRAME`、最小尺寸 900×600 已在。修复在 `win32_window.cpp` 的 `SetChildContent` 对子视图做窗口过程替换（`ChildViewProc`）：`WM_NCHITTEST` 先 `SendMessage` 顶层窗口判定，返回非 HTCLIENT 直接用，内部区域再退回引擎视图原过程；`Destroy` 还原原过程。最小尺寸沿用既有 900×600（两栏下限：导航轨 56 + 会话栏 280 + 聊天区 564），即 UI 不变形不错位的档位。
+- **设置分组过滤导航**：右侧只渲染当前分组 `groups[active]`，点分类只 `setState` 切分组；删除长列表 scroll-spy（跟随滚动高亮、Timer、分组键列表）。窄档横条与宽档左栏复用同一 `settings-cat-$index` 语义键；接收分组（active=2）后挂 `_sideColumn`。原 WA-06 的滚动跟随机制被本过滤模型取代。
+- **分隔线归一**：统一到同一套 1px 中性 `line(context)`；去掉三处透明度衰减变浅（line alpha 0.7/0.8）与两处半宽 0.5 细线。
+- **卡片阴影归一**：按合同 `shadow.card=none`（卡片靠明度分档 + 描边读层级），独立卡片去掉双层投影，与共享 `WispCard` 扁平口径一致；浮层/弹层保留 `floatShadow`。删除已无引用的 `cardShadow` 令牌。
+- **护栏**：`windows_native_guard_test.dart` 补源码断言，钉死「子视图过程替换 + NCHITTEST 转发 + 退回原过程」链。
+
+### 复验记录
+
+- 发版前：`flutter analyze lib test` 0 问题；非 golden **613 过**；golden **27 过**；更新日志单测 **6 过**；`check_imports.py` 退出 0（14 处既有待确认）；契约探针 P0 0 / P1 0（P2 67 既有基线）；`check_balance.py` 0 问题。
+- 基准图：旧 scroll-spy 快照 `25-settings-scrolled-900.png` 随机制删除；重录 `30/04/09/11-settings`、`18/26/27-contacts`、`15-release-notes`；新设置基准（宽/窄/横屏/手机）右栏仅当前分组，卡片扁平描边。
+- 本地 `flutter build windows --release` 编译通过；`window_geometry_check.py` 几何门 PASS（外框 == 客户区 == 子视图，跨两档一致）。
+- CI 运行 `51570358604`（tag v2.12.5）：质量门 ✓；linux/android/windows ✓（Windows 几何 smoke ✓）；macOS 两次因 GitHub macOS arm64 runner 容量未被拾取而取消（环境性，与改动无关），重跑后 ✓；Publish Release ✓。
+- Release `v2.12.5` 四平台产物 + `update.json`；清单 version 2.12.5、四枚 sha256 齐全；Windows `wisp-windows-x64-2.12.5-setup.exe` 本地下载 SHA256 `bb85b18f…ee562e` **MATCH**，体积 15,183,082 字节。
+- 装机官方包后版本 `2.12.5+105`；运行时对真实主窗口 / FLUTTERVIEW 发 `WM_NCHITTEST`：左缘 child=10(HTLEFT)/parent=10、右缘 11/11、下缘 15/15、中心 1/1，子视图边缘热区已转发可达。
+- 取证限制：本会话取交互式桌面合成帧仍为黑帧（Impeller GPU 面 + CU 工具不可用），分隔线与扁平卡片的目视截图留待用户从托盘唤出窗口后确认；以基准图、几何门、运行时命中读回为佐证。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-24 | 2.12.5 界面收口 | `win32_window.cpp/.h` 子视图过程替换与 NCHITTEST 转发；`settings_page.dart` 分组过滤导航；分隔线/卡片阴影按合同归一；移除 `cardShadow` 令牌；护栏测试 + 契约用例更新；重录 8 张基准图、删除 1 张过时快照；CI 四平台 + Release 通过，Windows 包哈希 MATCH，装机命中读回 PASS |
