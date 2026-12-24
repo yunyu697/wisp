@@ -1268,8 +1268,16 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 - 探针快照提交前已 `git checkout` 还原。
 - 取证限制同前：本会话取交互式合成帧为黑帧（Impeller GPU 面 + CU 工具不可用），抽屉 / 分段选中块目视截图留待用户唤出窗口后确认；以基准图、几何门、探针为佐证。
 
+### 发版事实（CI / 产物 / 装机）
+
+- CI run `51661486572`，最终 **success**：质量门 Analyze & test 通过；android / linux / windows / macos 四平台构建 + Publish Release 通过。首跑 Build macos 在 17m26s 被 runner 取消（conclusion `cancelled`，步骤未持久化，与本轮 Dart 改动无关——质量门 ubuntu analyze 已过、改动不触及 macOS 原生层）；`gh run rerun --failed` 重跑仅 macos，一次通过。
+- Release `v2.12.7`：10 个产物 + `update.json`。Windows 便携 zip 18,597,860、setup.exe 15,181,706、msi 15,810,560；macos dmg 29,326,089 / zip 26,031,741；linux tar.gz 16,162,271 / deb 16,109,010 / rpm 16,101,012 / AppImage 25,963,000；android apk 32,781,378。
+- 本地下载 Windows setup.exe 复核：15,181,706 字节，SHA256 `7c81239cf9c07169cd42eb96c1a219ae0fd620b22524db1f0ae4df9c750b541d`，与 `update.json` windows 条目 **MATCH**。
+- 清单四枚 sha256：windows `7c81239c…7541d`；macos `f7af4199…3f7338`；linux `fbbb2be5…8b9da77`；android `a8178e40…80c36`。
+- 官方安装包静默装机，已装 `C:\Program Files\Wisp\wisp.exe` 读回 **2.12.7+107**（FileVersion / ProductVersion 一致）。
+
 ### 变更记录
 
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
-| 2026-12-25 | 2.12.7 批次1 基准/卫生 | 新增 38/39/40 三张 golden；`check_imports.py` 更正 showDeviceSheet 映射并剥离注释；删 orphan `WispMotion` 旧类；版本 / 清单同步 2.12.7+107；本地 release 编译 + 几何 smoke PASS；CI 与装机复核待补 |
+| 2026-12-25 | 2.12.7 批次1 基准/卫生 | 新增 38/39/40 三张 golden；`check_imports.py` 更正 showDeviceSheet 映射并剥离注释；删 orphan `WispMotion` 旧类；版本 / 清单同步 2.12.7+107；本地 release 编译 + 几何 smoke PASS；CI run `51661486572` 四平台 + Release success；Windows 安装包哈希 MATCH；装机读回 2.12.7+107 |
