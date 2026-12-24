@@ -1,11 +1,11 @@
 {
-  "version": "2.12.2",
-  "notes": "修复 Windows 窗口被挤出主壳的错位：无边框窗口计算客户区时沿用了上一次的窗口快照，客户区被钉在初始尺寸；按记忆位置还原或缩放后，导航轨、会话列和标题栏被裁到窗外，只露出右侧空态。现在客户区始终跟随当前外框，记忆位置、缩放、最大化 / 还原都不再错位。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-windows-x64-2.12.2-setup.exe",
+  "version": "2.12.3",
+  "notes": "界面细节对齐到统一规格：最近搜索词、草稿卡片和两处胶囊的字号与圆角收回到标准档位；发布前新增真实窗口几何自检，装机自动核对外框、客户区与应用视图一致，跨缩放不再错位。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-windows-x64-2.12.3-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-windows-x64-2.12.2-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-macos-2.12.2.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-linux-x64-2.12.2.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-android-2.12.2.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-windows-x64-2.12.3-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-macos-2.12.3.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-linux-x64-2.12.3.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-android-2.12.3.apk"
   }
 }
