@@ -1237,10 +1237,13 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 - 发版前：`flutter analyze lib test` 0 问题；非 golden **613 过 / 0 败**；golden **28 过**；更新日志单测 **6 过**；`check_balance.py` 0 问题；`check_imports.py` 14 处既有待确认基线；契约探针 P0 0 / P1 0 / P2 67（既有卫生基线）。
 - 基准图：新增 `37-settings-appearance-1440.png`；新增 2.12.6 条目后重录 `15-release-notes.png`（新图「当前 v2.12.6」、badge v2.12.6、三条新 bullet，下方 v2.12.5）；23 张既有基准随角标 / 分段栅格变化重录。
 - 本地 `flutter build windows --release` 编译通过；`window_geometry_check.py` 几何门 PASS：boot + 两档 resize（2400×1500、2000×1300）outer == client == child 全等，退出 0。
+- CI 运行 `51596953442`（tag v2.12.6）：Analyze & test ✓；linux / android / windows / macos ✓；Publish GitHub Release ✓。Release `v2.12.6` 四平台产物 + `update.json`；清单 version 2.12.6、四枚 sha256 齐全；Windows `wisp-windows-x64-2.12.6-setup.exe` 本地下载 SHA256 `1c651a16…bb38a8f` **MATCH**，体积 15,181,868 字节。
+- 装机官方包后磁盘读回版本 `2.12.6+106`。
+- 取证限制：本会话取交互式桌面合成帧仍为黑帧（Impeller GPU 面 + CU 工具不可用），角标药丸 / 分段选中块的目视截图留待用户从托盘唤出窗口后确认；以基准图、几何门、运行时读回为佐证。
 - 探针快照 `design/render-audit/2.5.27/ui-audit-probe.json` 提交前已 `git checkout` 还原。
 
 ### 变更记录
 
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
-| 2026-12-24 | 2.12.6 界面一致性收口 | 新增共享 `wisp_segmented.dart`；`WispBadge` 改 accent 药丸 + dense 开关，删会话行私有 `_UnreadDot`；历史筛选 / 设置三处选择器改走共享分段；搜索图标走 secondaryText；新增 `onBrand` / `scrim()` 令牌；新增 37 基准、重录 15 与 23 张既有基准；版本 / 清单同步 2.12.6+106；本地 release 编译 + 几何 smoke PASS |
+| 2026-12-24 | 2.12.6 界面一致性收口 | 提交 `ec76100`；tag `v2.12.6`；新增共享 `wisp_segmented.dart`；`WispBadge` 改 accent 药丸 + dense 开关，删会话行私有 `_UnreadDot`；历史筛选 / 设置三处选择器改走共享分段；搜索图标走 secondaryText；新增 `onBrand` / `scrim()` 令牌；新增 37 基准、重录 15 与 23 张既有基准；版本 / 清单同步 2.12.6+106；本地 release 编译 + 几何 smoke PASS；CI 四平台 + Release 通过，Windows 包哈希 MATCH，装机读回 2.12.6+106 |
