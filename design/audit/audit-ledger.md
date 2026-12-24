@@ -1178,9 +1178,13 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 - 重录 `test/goldens/15-release-notes.png`：新增 2.12.4 首条后栅格变化，备份旧图到 TEMP 后 `--update-goldens` 重录；新图「当前 v2.12.4」、badge v2.12.4、圆角恢复首条，下方 v2.12.3，其余界面零变化。
 - 本地 `flutter build windows --release` 编译通过，runner 初始化正常（GDI+ 启动日志、进程响应）。
 - 探针快照 `design/render-audit/2.5.27/ui-audit-probe.json` 提交前已 `git checkout` 还原。
+- CI 运行 `51540162552`（tag v2.12.4）：质量门 ✓、linux/android/windows ✓（含 Windows 真实窗口几何 smoke）；macos 首跑被 runner 取消（环境性，与本次改动无关），重跑 ✓；Release 组装 ✓。
+- 产物清单：`update.json` version 2.12.4，四平台下载地址 + 四枚 sha256 齐全；Windows `wisp-windows-x64-2.12.4-setup.exe` 本地算 SHA256 `998a4c06…f1c77`，与清单 MATCH。
+- 装机官方 CLI 包后版本 `2.12.4+104`；对真实主窗口 HWND 读回 `DWMWA_WINDOW_CORNER_PREFERENCE(33)=2`（`DWMWCP_ROUND`），旧 2.12.3 同属性读回 `0`（default）。
+- 取证限制：本代理会话取交互式桌面合成帧失败（屏幕截图与 `PrintWindow` 对 Impeller GPU 面均为黑帧，CU 设备工具本机不可用），四角圆弧的目视截图未能在本会话产出；以「属性读回=2 + 此前同机运行时置 2 已见圆弧 + CI 几何门通过」为佐证，四角圆弧目检留待用户从托盘唤出窗口后确认。
 
 ### 变更记录
 
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
-| 2026-12-24 | 2.12.4 圆角回归 | `flutter_window.cpp` OnCreate 显式 `DWMWCP_ROUND`；护栏测试补圆角偏好断言；版本/清单/基准图同步；本地 release 编译通过 |
+| 2026-12-24 | 2.12.4 圆角回归 | `flutter_window.cpp` OnCreate 显式 `DWMWCP_ROUND`；护栏测试补圆角偏好断言；版本/清单/基准图同步；本地 release 编译通过；CI 四平台 + Release 组装通过，Windows 安装包哈希 MATCH，装机读回圆角偏好=2 |
