@@ -1,11 +1,11 @@
 {
-  "version": "2.12.1",
-  "notes": "导航轨右缘补一条发丝线，文件页轨与内容不再同色糊在一起；设置分类栏贴导航轨左缘，不再留出一段空档；Windows 去掉标题栏上方那条系统色窄带，边缘缩放与拖曳照常。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.1/wisp-windows-x64-2.12.1-setup.exe",
+  "version": "2.12.2",
+  "notes": "修复 Windows 窗口被挤出主壳的错位：无边框窗口计算客户区时沿用了上一次的窗口快照，客户区被钉在初始尺寸；按记忆位置还原或缩放后，导航轨、会话列和标题栏被裁到窗外，只露出右侧空态。现在客户区始终跟随当前外框，记忆位置、缩放、最大化 / 还原都不再错位。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-windows-x64-2.12.2-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.1/wisp-windows-x64-2.12.1-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.1/wisp-macos-2.12.1.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.1/wisp-linux-x64-2.12.1.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.1/wisp-android-2.12.1.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-windows-x64-2.12.2-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-macos-2.12.2.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-linux-x64-2.12.2.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.2/wisp-android-2.12.2.apk"
   }
 }
