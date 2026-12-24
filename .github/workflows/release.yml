@@ -142,6 +142,8 @@ jobs:
       - name: Geometry smoke (windows)
         if: matrix.target == 'windows'
         shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
         run: python tools/window_geometry_check.py "build/windows/x64/runner/Release/wisp.exe"
 
       - name: Build (macos)

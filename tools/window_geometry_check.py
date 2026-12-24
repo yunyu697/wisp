@@ -19,6 +19,15 @@ import subprocess
 import sys
 import time
 
+# CI Windows runner 的 stdout 默认 cp1252，诊断串里的中文会触发
+# UnicodeEncodeError 把门禁打崩（几何其实已通过）。强制 UTF-8 输出，
+# 实在编码不了的字符替换掉，而不是让脚本退出非 0。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 user32 = ctypes.windll.user32
 
 # per-monitor v2：跨进程读数不被系统按 DPI 虚拟化 ÷2，拿到物理像素。
