@@ -954,6 +954,34 @@
 | 2026-12-23 | 同轮 | 非 golden **610 过 / 0 败**；golden 重录 11 张（含 15-release-notes）；原生窗口行为待 CI 包装机复核，本机 GUI 通道不可用，未取真机截图 |
 | 2026-12-23 | Wisp 2.12.1 发包 | CI 运行 51381049722：质量门 analyze + 610 非 golden 测试通过；windows/linux/android 构建一次成功，macOS 前两次在运行器分配阶段被取消（未进编译、runnerName 为空，非代码问题），第三次分到运行器后编译、zip、dmg、上传全成功；Release `v2.12.1` 发布，11 个产物 + `update.json`（四平台 sha256 由 CI 算入）；Windows setup.exe 下载后逐字节复核 sha256 与清单一致。产物：`wisp-windows-x64-2.12.1-setup.exe / .msi / .zip`、`wisp-macos-2.12.1.dmg / .zip`、`wisp-linux-x64-2.12.1.AppImage / .deb / .rpm / .tar.gz`、`wisp-android-2.12.1.apk` |
 
+## 2.12.2 · 主壳几何错位根治：NCCALCSIZE 客户区不再用陈旧外框快照覆写（2026-12-24）
+
+### 范围
+
+2.12.1 装机后真机主壳错位：导航轨、会话列、自绘标题栏被挤出窗外，只露右侧空态。2.12.1 轮补的 NCCALCSIZE 块是在根因未明时引入的，本轮先 A/B 定位再从原生层根治。
+
+### 结论
+
+- **根因**：`windows/runner/flutter_window.cpp` 的 `WM_NCCALCSIZE` 覆写先 `DefWindowProc` 算客户区，再用 `GetWindowRect` 快照覆写 `params->rgrc[0]`；快照是上一次的陈旧外框，客户区被钉在初始尺寸。窗口按记忆位置还原或缩放后，表面比新外框还宽，左侧轨与会话列被裁出窗外。A/B 把该块整体交还默认处理后，外框、客户区、子视图吻合，由此确认是 NCCALCSIZE 覆写本身，而非记忆位置、启动顺序或 Dart 侧。
+- **修法**：最大化态交还 `DefWindowProc`；正常态先存入口 `rgrc[0]`（本次提议外框），`DefWindowProc` 走完非客户区计算，再把 `rgrc[0]` 设回该提议外框，返回 `WVR_REDRAW`。把 `rgrc[2]`（内嵌客户区）覆写已实测同样不行，不作方案。根因未明时加的延后放置、显式 RelayoutChildContent、自定义消息、诊断日志全部还原，只留这一块修正。
+
+### 接口与语义
+
+- 无新增 Dart 公开接口；原生仅改 NCCALCSIZE 一块，NCHITTEST 边缘缩放与拖曳维持 2.12.1 口径。
+
+### 复验记录（2.12.2）
+
+- `flutter analyze lib test` No issues found；非 golden **610 过 / 0 败**；golden 套件 **28 过**；WCAG AA 对比度门 **44/44**。
+- 真机（7B54，200% 缩放、DPI 192）官方 CLI release 产物装机 2.12.2+102：记忆还原 Outer == Client == 子视图；最大化 3864×2184 / 客户区 3840×2160（系统任务栏边距）；还原 1800×1200；手动缩放 1100×700 Outer == Client。DPI 感知物理截屏三栏完整：标题栏图标 + 三钮、导航轨、会话列、右侧空态齐全。
+- CI 运行 51494098350：质量门通过；macOS 首次在运行器分配阶段被取消（runnerName 为空，非代码问题），重跑后分到运行器编译、打包、上传全成功；Release `v2.12.2` 发布，11 个产物 + `update.json`（四平台 sha256 由 CI 算入）；Windows setup.exe 下载逐字节复核 sha256 与清单一致。
+
+### 变更记录（2.12.2）
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-24 | Wisp 2.12.2 主壳错位根治 | `flutter_window.cpp` NCCALCSIZE 块修正：正常态客户区铺回本次提议外框、最大化交还系统；版本号进位到 2.12.2+102，`release_notes.dart` / `update.json` 同步；前期探索改动全部还原 |
+| 2026-12-24 | 同轮 | 非 golden 610 过、golden 28 过、对比度 44/44；官方 CLI release 装机真机几何复测三栏完整；CI 四平台产物与清单 sha256 复核一致 |
+
 ## 静态契约体检接入 Wisp（2026-12-21，工具轮，不发版）
 
 ### 范围
