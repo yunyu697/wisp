@@ -276,7 +276,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: WispColors.onBrand,
                   ),
                 ),
               ),

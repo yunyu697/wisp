@@ -288,6 +288,20 @@ void main() {
         matchesGoldenFile('goldens/30-settings-desktop.png'));
   });
 
+  // 「外观」分组挂着主题 / 密度两个共享分段控件；此前基准只停在「本机」，
+  // 分段规格（灰底容器 + 选中白块 + 软投影）没有一张可对照的真实渲染图。
+  shadowTest('golden: 设置·外观分段 1440', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(host(const SettingsPage()));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.tap(find.text('外观'));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(SettingsPage),
+        matchesGoldenFile('goldens/37-settings-appearance-1440.png'));
+  });
+
   shadowTest('golden: 发送', (WidgetTester tester) async {
     usePhone(tester);
     await tester.pumpWidget(host(const SendPage()));

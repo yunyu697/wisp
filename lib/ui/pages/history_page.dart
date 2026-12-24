@@ -10,6 +10,7 @@ import '../../state/app_state.dart';
 import '../responsive.dart';
 import '../ant_metrics.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/wisp_segmented.dart';
 
 /// 文件页，按微信 PC 的「文件传输助手」列表重做：
 ///
@@ -128,20 +129,19 @@ class _HistoryPageState extends State<HistoryPage> {
               // 容器 32 + 内边距 2×2 时里面只剩 28，触屏按不够 32；
               // 触屏把外层抬到 36，内格正好 32（WA-25）。
               height: wide ? 32 : 36,
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  // Ant Segmented：容器是 4% 灰底，选中项才是白块。
-                  color: WispColors.hover(context),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    _filterTab(context, '全部', records.length, _HistoryFilter.all),
-                    _filterTab(context, '发送', outgoing, _HistoryFilter.outgoing),
-                    _filterTab(context, '接收', incoming, _HistoryFilter.incoming),
-                  ],
-                ),
+              child: WispSegmented<_HistoryFilter>(
+                items: <WispSegmentItem<_HistoryFilter>>[
+                  WispSegmentItem(
+                      value: _HistoryFilter.all,
+                      label: '全部',
+                      count: records.length),
+                  WispSegmentItem(
+                      value: _HistoryFilter.outgoing, label: '发送', count: outgoing),
+                  WispSegmentItem(
+                      value: _HistoryFilter.incoming, label: '接收', count: incoming),
+                ],
+                value: _filter,
+                onChanged: (_HistoryFilter value) => setState(() => _filter = value),
               ),
             ),
           ),
@@ -167,68 +167,6 @@ class _HistoryPageState extends State<HistoryPage> {
         ),
       ),
     );
-  }
-
-  Widget _filterTab(
-    BuildContext context,
-    String label,
-    int count,
-    _HistoryFilter filter,
-  ) {
-    final bool selected = _filter == filter;
-    final Color tint =
-        selected ? WispColors.accent(context) : WispColors.secondaryText(context);
-    final Widget tab = Semantics(
-      button: true,
-      selected: selected,
-      label: '只看$label',
-      child: Material(
-        color: selected ? WispColors.surface(context) : Colors.transparent,
-        borderRadius: BorderRadius.circular(4),
-        child: InkWell(
-          onTap: () => setState(() => _filter = filter),
-          borderRadius: BorderRadius.circular(4),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 100),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(4),
-              boxShadow: selected
-                  ? const <BoxShadow>[
-                      BoxShadow(
-                        color: Color(0x0F000000),
-                        blurRadius: 4,
-                        offset: Offset(0, 1),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: tint,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: tint.withValues(alpha: selected ? 0.9 : 0.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    return Expanded(child: tab);
   }
 
   Widget _list(

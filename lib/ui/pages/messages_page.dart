@@ -21,6 +21,7 @@ import '../widgets/drop_target.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/target_picker.dart';
 import '../widgets/transfer_banner.dart';
+import '../widgets/wisp_bottom_nav.dart';
 import 'chat_page.dart';
 
 /// 会话是否命中搜索词：别名、未发出的草稿、会话内任意消息正文、任意附件名都算。
@@ -637,13 +638,13 @@ class _MessagesPageState extends State<MessagesPage> {
                     ),
                     child: Stack(
                       children: <Widget>[
-                        const Positioned(
+                        Positioned(
                           left: 12,
                           top: 13,
                           child: Icon(
                             WispIcons.magnifyingGlass,
                             size: 10,
-                            color: Color(0xFF676767),
+                            color: WispColors.secondaryText(context),
                           ),
                         ),
                         Positioned.fill(
@@ -1312,8 +1313,9 @@ class _ConversationRowState extends State<ConversationRow> {
                               Padding(
                                 // 稿 `Frame 18`：14×14，压在第 21 行（时间 16 后 5）。
                                 padding: const EdgeInsets.only(top: 5),
-                                child: _UnreadDot(
+                                child: WispBadge(
                                   count: widget.conversation.unread,
+                                  dense: true,
                                 ),
                               )
                             else if (last != null && last.isOutgoing)
@@ -1353,37 +1355,6 @@ class _ConversationRowState extends State<ConversationRow> {
 ///
 /// 位数两位以上时横向撑成胶囊：14 的圆只装得下一个字，
 /// 「12」会被压成两行或溢出；封顶也按聊天软件惯例放到 99+。
-class _UnreadDot extends StatelessWidget {
-  const _UnreadDot({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 14,
-      constraints: const BoxConstraints(minWidth: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: WispColors.accent(context),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        count > 99 ? '99+' : '$count',
-        maxLines: 1,
-        softWrap: false,
-        style: TextStyle(
-          color: WispColors.onAccent(context),
-          fontSize: 10,
-          height: 1,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
-
 /// 「最近搜索」里的一行。
 ///
 /// 平时就是一行字，鼠标停上来或者键盘落上来才露出右侧的 ×：

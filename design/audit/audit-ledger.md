@@ -1218,3 +1218,29 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-24 | 2.12.5 界面收口 | `win32_window.cpp/.h` 子视图过程替换与 NCHITTEST 转发；`settings_page.dart` 分组过滤导航；分隔线/卡片阴影按合同归一；移除 `cardShadow` 令牌；护栏测试 + 契约用例更新；重录 8 张基准图、删除 1 张过时快照；CI 四平台 + Release 通过，Windows 包哈希 MATCH，装机命中读回 PASS |
+
+## 2.12.6 · 未读角标 / 分段控件 / 品牌与遮罩令牌归一（2026-12-24）
+
+### 范围
+
+2.12.5 已发版后，按 UFA 合同口径继续做界面一致性收口：未读角标两套语法、分段控件两套规格、品牌实心底字色与遮罩深浅各写一处，本轮逐族归一并补齐分段基准覆盖；进位 patch 发版 2.12.6+106。
+
+### 结论
+
+- **未读角标归一**：导航轨 / 底栏 / 会话行未读数统一走共享 `WispBadge`，强调色 `accent` 底 + `onAccent` 字 + 药丸 `r999`；新增 `dense` 开关（行内小胶囊 14，导航悬浮角标 16）。会话行私有 `_UnreadDot` 删除，复用共享组件。危险红 `dangerOf` 只留给错误 / 危险操作，不再承载未读语义。
+- **分段控件归一**：抽出共享 `lib/ui/widgets/wisp_segmented.dart`（`WispSegmented<T>` + `WispSegmentItem<T>`）：track 为 `surfaceAlt` 底 `r8`，选中项 `surface` 白块 + 黑 6% / blur8 / dy2 软投影，12 号字（选中 w600 accent / 未选 w500 secondaryText），可选尾部计数。文件页历史筛选（全部 / 发送 / 接收）与设置页发现方式、主题、列表密度三处选择器全部改走该组件，圆角、选中块、间距口径一致。
+- **令牌归一**：会话页搜索放大镜硬编码 `Color(0xFF676767)` 改为 `secondaryText(context)`；新增 `WispColors.onBrand`（压品牌青绿实心底的字 / 图标，两主题固定纯白，不走 onAccent 翻墨口径；白压 teal `#0E7C86` 对比度约 5.0，过 AA 小字 4.5）；新增 `WispColors.scrim()`（黑 0.45 零参，不随主题翻色），`home_shell` 两处 + `chat_page` 资料抽屉一处 `barrierColor` 统一取这里。
+- **基准覆盖与抽屉投影复核**：新增 `37-settings-appearance-1440.png`（主题跟随系统 / 浅色 / 深色 + 密度舒适 / 紧凑两档分段选中态）。聊天页右侧资料抽屉仍是 Material `elevation 20` + 黑 0.22 阴影：复核判定它是贴右边的整高侧栏（`Align centerRight` + 高度 `double.infinity`，无圆角无边框），不是居中浮卡；框架 elevation 是侧栏惯用语法，与已被基准收下的接收底弹层、右键菜单同路径，`floatShadow` 三层投影只留给居中浮卡（发送弹层）。故抽屉投影保持现状，未并入 floatShadow。
+
+### 复验记录
+
+- 发版前：`flutter analyze lib test` 0 问题；非 golden **613 过 / 0 败**；golden **28 过**；更新日志单测 **6 过**；`check_balance.py` 0 问题；`check_imports.py` 14 处既有待确认基线；契约探针 P0 0 / P1 0 / P2 67（既有卫生基线）。
+- 基准图：新增 `37-settings-appearance-1440.png`；新增 2.12.6 条目后重录 `15-release-notes.png`（新图「当前 v2.12.6」、badge v2.12.6、三条新 bullet，下方 v2.12.5）；23 张既有基准随角标 / 分段栅格变化重录。
+- 本地 `flutter build windows --release` 编译通过；`window_geometry_check.py` 几何门 PASS：boot + 两档 resize（2400×1500、2000×1300）outer == client == child 全等，退出 0。
+- 探针快照 `design/render-audit/2.5.27/ui-audit-probe.json` 提交前已 `git checkout` 还原。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-24 | 2.12.6 界面一致性收口 | 新增共享 `wisp_segmented.dart`；`WispBadge` 改 accent 药丸 + dense 开关，删会话行私有 `_UnreadDot`；历史筛选 / 设置三处选择器改走共享分段；搜索图标走 secondaryText；新增 `onBrand` / `scrim()` 令牌；新增 37 基准、重录 15 与 23 张既有基准；版本 / 清单同步 2.12.6+106；本地 release 编译 + 几何 smoke PASS |

@@ -60,7 +60,7 @@ class _RadarViewState extends State<RadarView> with SingleTickerProviderStateMix
                     ),
                   ],
                 ),
-                child: const Icon(WispIcons.wifiHigh, color: Colors.white, size: 32),
+                child: const Icon(WispIcons.wifiHigh, color: WispColors.onBrand, size: 32),
               ),
             ),
           ),

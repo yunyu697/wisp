@@ -24,6 +24,7 @@ import '../ant_metrics.dart';
 import '../widgets/device_tile.dart';
 import '../widgets/update_sheet.dart';
 import '../widgets/wisp_card.dart';
+import '../widgets/wisp_segmented.dart';
 
 /// 设置页：分组克制，每一项都能一眼看懂"改了会发生什么"。
 class SettingsPage extends StatefulWidget {
@@ -2230,62 +2231,20 @@ class _DiscoveryModeSelector extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: WispColors.surfaceAlt(context),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: <Widget>[
-                for (final DiscoveryMode option in DiscoveryMode.values)
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        state.setDiscoveryMode(option);
-                      },
-                      child: AnimatedContainer(
-                        duration: WispMotion.base,
-                        curve: WispMotion.enter,
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        decoration: BoxDecoration(
-                          color: mode == option
-                              ? WispColors.surface(context)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: mode == option
-                              ? <BoxShadow>[
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.06),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Text(
-                          switch (option) {
-                            DiscoveryMode.auto => '自动',
-                            DiscoveryMode.multicast => '组播',
-                            DiscoveryMode.scan => '扫描',
-                          },
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: mode == option
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: mode == option
-                                ? WispColors.accent(context)
-                                : WispColors.secondaryText(context),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          WispSegmented<DiscoveryMode>(
+            items: <WispSegmentItem<DiscoveryMode>>[
+              for (final DiscoveryMode option in DiscoveryMode.values)
+                WispSegmentItem(
+                  value: option,
+                  label: switch (option) {
+                    DiscoveryMode.auto => '自动',
+                    DiscoveryMode.multicast => '组播',
+                    DiscoveryMode.scan => '扫描',
+                  },
+                ),
+            ],
+            value: mode,
+            onChanged: (DiscoveryMode v) => state.setDiscoveryMode(v),
           ),
         ],
       ),
@@ -2320,62 +2279,17 @@ class _DensitySelector extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: WispColors.surfaceAlt(context),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: <Widget>[
-                for (final MapEntry<String, WispDensity> entry
-                    in const <String, WispDensity>{
-                  '舒适': WispDensity.comfortable,
-                  '紧凑': WispDensity.compact,
-                }.entries)
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        state.setDensity(entry.value);
-                      },
-                      child: AnimatedContainer(
-                        duration: WispMotion.base,
-                        curve: WispMotion.enter,
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        decoration: BoxDecoration(
-                          color: density == entry.value
-                              ? WispColors.surface(context)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: density == entry.value
-                              ? <BoxShadow>[
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.06),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Text(
-                          entry.key,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: density == entry.value
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: density == entry.value
-                                ? WispColors.accent(context)
-                                : WispColors.secondaryText(context),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          WispSegmented<WispDensity>(
+            items: <WispSegmentItem<WispDensity>>[
+              for (final MapEntry<String, WispDensity> entry
+                  in const <String, WispDensity>{
+                '舒适': WispDensity.comfortable,
+                '紧凑': WispDensity.compact,
+              }.entries)
+                WispSegmentItem(value: entry.value, label: entry.key),
+            ],
+            value: density,
+            onChanged: (WispDensity v) => state.setDensity(v),
           ),
         ],
       ),
@@ -2405,63 +2319,18 @@ class _ThemeSelector extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: WispColors.surfaceAlt(context),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: <Widget>[
-                for (final MapEntry<String, ThemeMode> entry
-                    in const <String, ThemeMode>{
-                  '跟随系统': ThemeMode.system,
-                  '浅色': ThemeMode.light,
-                  '深色': ThemeMode.dark,
-                }.entries)
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        state.setThemeMode(entry.value);
-                      },
-                      child: AnimatedContainer(
-                        duration: WispMotion.base,
-                        curve: WispMotion.enter,
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        decoration: BoxDecoration(
-                          color: mode == entry.value
-                              ? WispColors.surface(context)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: mode == entry.value
-                              ? <BoxShadow>[
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.06),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Text(
-                          entry.key,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: mode == entry.value
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: mode == entry.value
-                                ? WispColors.accent(context)
-                                : WispColors.secondaryText(context),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          WispSegmented<ThemeMode>(
+            items: <WispSegmentItem<ThemeMode>>[
+              for (final MapEntry<String, ThemeMode> entry
+                  in const <String, ThemeMode>{
+                '跟随系统': ThemeMode.system,
+                '浅色': ThemeMode.light,
+                '深色': ThemeMode.dark,
+              }.entries)
+                WispSegmentItem(value: entry.value, label: entry.key),
+            ],
+            value: mode,
+            onChanged: (ThemeMode v) => state.setThemeMode(v),
           ),
         ],
       ),
@@ -2651,7 +2520,7 @@ class _ReleaseEntryTile extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.2,
                     color: current
-                        ? Colors.white
+                        ? WispColors.onBrand
                         : WispColors.secondaryText(context),
                   ),
                 ),

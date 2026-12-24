@@ -45,11 +45,17 @@ class WispColors {
   static const Color onAccentLight = Color(0xFFFFFFFF);
   static const Color onAccentDark = Color(0xFF101010);
 
-  // ---- 应用图标资产色（不在界面里使用）----
+  // ---- 品牌标识色：雷达 / 进度环 / 身份卡 / 横幅等品牌氛围处使用 ----
+  // 与上方强调绿（选中项、未读徽标、在线态）是两套角色色；这里的青绿只做
+  // 品牌点缀与渐变，不承载选中/未读等交互语义。
   static const Color teal = Color(0xFF0E7C86);
   static const Color tealLight = Color(0xFF3AC8CB);
   static const Color mint = Color(0xFF2FBF9A);
   static const Color coral = Color(0xFFFF7A59);
+
+  /// 压品牌实心底（[teal] / [brandGradient]）上的字与图标。品牌青绿两主题
+  /// 不变，压上去的墨色也固定纯白，不走 [onAccent] 那套按主题翻墨的口径。
+  static const Color onBrand = Color(0xFFFFFFFF);
 
   static const LinearGradient brandGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -266,6 +272,10 @@ class WispColors {
   static Color hover(BuildContext context) => _dark(context)
       ? Colors.white.withValues(alpha: 0.06)
       : Colors.black.withValues(alpha: 0.03);
+
+  /// 弹层遮罩：所有浮层（发送 / 来电 / 联系人资料抽屉）共用的黑压 45%，
+  /// 不随主题翻色。三处 barrier 统一取这里，避免某一层遮罩深浅飘掉。
+  static Color scrim() => Colors.black.withValues(alpha: 0.45);
 
   /// 选中底：稿 `Rectangle 11` 337×54 #EEEEEE，平铺、无圆角、无左侧竖标。
   static Color selection(BuildContext context) => field(context);

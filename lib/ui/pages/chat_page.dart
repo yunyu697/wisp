@@ -1017,7 +1017,7 @@ _settleAfterSend();
       context: context,
       barrierDismissible: true,
       barrierLabel: '关闭联系人资料',
-      barrierColor: Colors.black.withValues(alpha: 0.45),
+      barrierColor: WispColors.scrim(),
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (BuildContext dialogContext, _, __) => Align(
         alignment: Alignment.centerRight,

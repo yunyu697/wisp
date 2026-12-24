@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.12.5';
+  static const String currentVersion = '2.12.6';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.12.6', changes: <String>[
+      '未读角标统一成强调色药丸：导航轨、底栏和会话行的未读数用同一套颜色与形状，不再用危险红——红色只留给错误和危险操作。',
+      '分段选择器收成同一套组件：文件页「全部 / 发送 / 接收」和设置页的发现方式、主题、列表密度，圆角、选中块和间距口径一致，不再每页各写一套。',
+      '搜索图标颜色跟随次级文字；品牌青绿实心底上的字与图标、各弹层遮罩深浅收进统一令牌，不再一处一个写法。',
+    ]),
     WispReleaseEntry(version: '2.12.5', changes: <String>[
       '修好窗口拖边缩放：引擎子视图铺满客户区把边缘命中测试收走，导致只能最大化、不能拖边调尺寸；现在四边四角可正常缩放，最小仍锁在 900×600 的不变形下限。',
       '设置页改成左侧分组导航：右侧只显示当前分组内容，不再把所有分组摊成一长条；点分类直接切换对应分组。',

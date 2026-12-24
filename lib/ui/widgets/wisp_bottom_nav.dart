@@ -144,33 +144,34 @@ class _TabCell extends StatelessWidget {
 }
 
 /// 未读角标。超过 99 显示 99+，否则数字会撑宽到盖住旁边的图标。
+///
+/// 全应用同一套语法：强调色底 + 反白字 + 药丸圆角，不再用危险红（红只留给
+/// 错误/危险操作）。[dense] 给会话行内的小胶囊；导航悬浮角标用常规尺寸。
 class WispBadge extends StatelessWidget {
-  const WispBadge({super.key, required this.count, this.inline = false});
+  const WispBadge({super.key, required this.count, this.dense = false});
 
   final int count;
 
-  /// 行内样式：用于菜单行、列表行末尾，不压在图标的右上角。
-  final bool inline;
+  /// 列表行内小胶囊（14）；导航/底栏悬浮角标为常规（16）。
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final String label = count > 99 ? '99+' : '$count';
+    final double height = dense ? 14 : 16;
     return Container(
-      constraints: const BoxConstraints(minWidth: 16),
-      height: 16,
-      padding: const EdgeInsets.symmetric(horizontal: 5),
+      constraints: BoxConstraints(minWidth: height),
+      height: height,
+      padding: EdgeInsets.symmetric(horizontal: dense ? 3 : 5),
       decoration: BoxDecoration(
-        color: WispColors.dangerOf(context),
-        borderRadius: BorderRadius.circular(8),
-        border: inline
-            ? null
-            : Border.all(color: WispColors.surface(context), width: 1.5),
+        color: WispColors.accent(context),
+        borderRadius: BorderRadius.circular(999),
       ),
       alignment: Alignment.center,
       child: Text(
         label,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: WispColors.onAccent(context),
           fontSize: 10,
           height: 1,
           fontWeight: FontWeight.w600,

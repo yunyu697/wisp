@@ -1,11 +1,11 @@
 {
-  "version": "2.12.5",
-  "notes": "修好窗口拖边缩放：引擎子视图铺满客户区把边缘命中测试收走，导致只能最大化、不能拖边调尺寸；现在四边四角可正常缩放，最小仍锁在 900×600 的不变形下限。设置页改成左侧分组导航，右侧只显示当前分组内容；分隔线统一到同一套 1px 中性线；卡片按合同统一为扁平描边，浮层与弹层保留投影。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.5/wisp-windows-x64-2.12.5-setup.exe",
+  "version": "2.12.6",
+  "notes": "未读角标统一成强调色药丸，危险红只留给错误/危险操作；文件页筛选与设置页发现方式、主题、密度的分段选择器收成同一套组件，圆角与选中块口径一致；搜索图标、品牌实心底字色与弹层遮罩收进统一令牌。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-windows-x64-2.12.6-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.5/wisp-windows-x64-2.12.5-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.5/wisp-macos-2.12.5.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.5/wisp-linux-x64-2.12.5.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.5/wisp-android-2.12.5.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-windows-x64-2.12.6-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-macos-2.12.6.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-linux-x64-2.12.6.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-android-2.12.6.apk"
   }
 }
