@@ -1247,3 +1247,29 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-24 | 2.12.6 界面一致性收口 | 提交 `ec76100`；tag `v2.12.6`；新增共享 `wisp_segmented.dart`；`WispBadge` 改 accent 药丸 + dense 开关，删会话行私有 `_UnreadDot`；历史筛选 / 设置三处选择器改走共享分段；搜索图标走 secondaryText；新增 `onBrand` / `scrim()` 令牌；新增 37 基准、重录 15 与 23 张既有基准；版本 / 清单同步 2.12.6+106；本地 release 编译 + 几何 smoke PASS；CI 四平台 + Release 通过，Windows 包哈希 MATCH，装机读回 2.12.6+106 |
+
+## 2.12.7 · 批次1：抽屉/分段基准补齐 + 导入探针卫生收口（2026-12-25）
+
+### 范围
+
+2.12.6 发版后批次 1（P1，纯测试/门禁/基准补齐，产品界面零变化）：资料抽屉两种落地形态与发现方式分段补像素基准；设置内值编辑对话框覆盖矩阵对账；14 处导入启发式逐条核对；进位 patch 发版 2.12.7+107。
+
+### 结论
+
+- **三张基准**：`38-inspector-overlay-900`（900 宽右浮层）、`39-inspector-drawer-420`（420 窄抽屉整高侧栏）、`40-discovery-mode-1440`（网络组发现方式 自动/组播/扫描 分段）。资料抽屉此前只有矩形/存在性/tooltip 断言与探针采样，没有像素看门狗，后续抽屉样式回归不会被基准拦住。
+- **设置对话框覆盖对账**：四个带 TextField 的 AlertDialog（设备名称 / 识别用户名 / 监听端口 / PIN）均已被探针覆盖；更新频率走单选 sheet（`sheet-update-cadence`）、周期扫描走 `sheet-scan-interval`；「保存位置」走原生 FilePicker（平台通道，测试不可达），「超限回落确认」是静态信息行、无独立表面。无新增可探针场景。
+- **导入启发式 14 处全误报（0 真漏）**：脚本两处缺陷——`showDeviceSheet` 映射指向不存在的 `nearby_page.dart`（真身 `device_sheets.dart`）；dartdoc `[符号]` 与行内注释里的符号被当成代码引用。已更正映射、扫描前剥离注释；另删除 `app_theme.dart` 末尾重复定义、成员零调用的 orphan `WispMotion` 旧类（`fast/mid/slow/easeOut/easeInOut` 无调用点，在用的是 `app_motion.dart` 那一份）。
+
+### 复验记录
+
+- `flutter analyze lib test` 0 问题；非 golden **613 过**（`inbound_identity_test` 冒充用例偶发瞬时网络抖动，单跑 7 过，非回归）；golden **31 过**；更新日志单测 **6 过**；`check_balance.py` 0；`check_imports.py` 0 处；契约探针 P0 0 / P1 0 / P2 67（既有卫生基线）。
+- 基准图：新增 38/39/40；版本进位后重录 `15-release-notes.png`（当前 v2.12.7、badge v2.12.7、两条 bullet，下方 v2.12.6）。
+- 本地 `flutter build windows --release` 编译通过；`window_geometry_check.py` 几何 smoke PASS：boot + 两档（2400×1500、2000×1300）outer == client == child 全等。
+- 探针快照提交前已 `git checkout` 还原。
+- 取证限制同前：本会话取交互式合成帧为黑帧（Impeller GPU 面 + CU 工具不可用），抽屉 / 分段选中块目视截图留待用户唤出窗口后确认；以基准图、几何门、探针为佐证。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-25 | 2.12.7 批次1 基准/卫生 | 新增 38/39/40 三张 golden；`check_imports.py` 更正 showDeviceSheet 映射并剥离注释；删 orphan `WispMotion` 旧类；版本 / 清单同步 2.12.7+107；本地 release 编译 + 几何 smoke PASS；CI 与装机复核待补 |

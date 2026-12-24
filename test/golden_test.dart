@@ -1028,6 +1028,58 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  // 资料抽屉此前只有矩形/存在性断言，没有像素看门狗：右浮层（900）与
+  // 窄抽屉（420）两种落地形态各补一张，后续抽屉样式回归会被基准拦住。
+  shadowTest('golden: 资料浮层 900', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(const HomeShell(), stateOverride: p1State()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客厅的 Mac mini').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('关闭资料'), findsOneWidget);
+    // 浮层是路由 overlay，不在 HomeShell 渲染边界里，必须截整棵 MaterialApp。
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/38-inspector-overlay-900.png'));
+  });
+
+  shadowTest('golden: 资料抽屉 420', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
+    addTearDown(() => DesktopService.debugSetDesktopPlatform(null));
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(const HomeShell(), stateOverride: p1State()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客厅的 Mac mini').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('关闭资料'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/39-inspector-drawer-420.png'));
+  });
+
+  // 网络组「发现方式」分段（自动/组播/扫描）此前没有独立基准：共享分段的
+  // 主题选项已由 37 覆盖，这里补该场景在网络分组下的真实渲染图。
+  shadowTest('golden: 网络·发现方式分段 1440', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(host(const SettingsPage()));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.tap(find.byKey(const ValueKey<String>('settings-cat-1')));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(SettingsPage),
+        matchesGoldenFile('goldens/40-discovery-mode-1440.png'));
+  });
+
   // 最小窗口看门狗：桌面窗口最低 900×600，必须保持侧栏两栏，
   // 不能再落回 420 宽的手机底栏。高度 600 下列表可滚，只守不溢出。
   shadowTest('golden: 桌面最小窗口 900x600', (WidgetTester tester) async {

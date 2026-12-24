@@ -1,11 +1,11 @@
 {
-  "version": "2.12.6",
-  "notes": "未读角标统一成强调色药丸，危险红只留给错误/危险操作；文件页筛选与设置页发现方式、主题、密度的分段选择器收成同一套组件，圆角与选中块口径一致；搜索图标、品牌实心底字色与弹层遮罩收进统一令牌。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-windows-x64-2.12.6-setup.exe",
+  "version": "2.12.7",
+  "notes": "资料抽屉与发现方式选择器补上界面基准：右侧资料浮层、窄窗口抽屉和网络组发现方式选择器各有一张真实渲染图把关，后续改动走样会被自动检出；另清理一处遗留的重复动效定义。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-windows-x64-2.12.7-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-windows-x64-2.12.6-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-macos-2.12.6.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-linux-x64-2.12.6.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.6/wisp-android-2.12.6.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-windows-x64-2.12.7-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-macos-2.12.7.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-linux-x64-2.12.7.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.7/wisp-android-2.12.7.apk"
   }
 }

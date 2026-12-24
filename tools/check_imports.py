@@ -48,7 +48,7 @@ DEFS = {
     'HomeShell': 'ui/shell/home_shell.dart',
     'TransferPage': 'ui/pages/transfer_page.dart',
     'startSendFlow': 'ui/flows/send_flow.dart',
-    'showDeviceSheet': 'ui/pages/nearby_page.dart',
+    'showDeviceSheet': 'ui/widgets/device_sheets.dart',
     'WispApp': 'app.dart',
 }
 
@@ -56,7 +56,11 @@ problems = []
 for path in sorted(ROOT.rglob('*.dart')):
     rel = path.relative_to(ROOT).as_posix()
     src = path.read_text(encoding='utf-8')
-    body = '\n'.join(l for l in src.splitlines() if not l.strip().startswith('import '))
+    # 剥掉注释：dartdoc `///`、行内 `//` 与块注释里的符号不是代码引用，
+    # 留着会把文档说明误判成缺 import。
+    code = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
+    code = re.sub(r'//[^\n]*', '', code)
+    body = '\n'.join(l for l in code.splitlines() if not l.strip().startswith('import '))
     imports = re.findall(r"import\s+'([^']+)'", src)
     imported_names = {Path(i).name for i in imports}
     for symbol, target in DEFS.items():

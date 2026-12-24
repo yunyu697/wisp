@@ -286,17 +286,6 @@ class WispTheme {
   }
 }
 
-/// Ant 的动效时长：fast 0.1s / mid 0.2s / slow 0.3s，缓动 ease-out。
-class WispMotion {
-  const WispMotion._();
-
-  static const Duration fast = Duration(milliseconds: 100);
-  static const Duration mid = Duration(milliseconds: 200);
-  static const Duration slow = Duration(milliseconds: 300);
-  static const Curve easeOut = Cubic(0.215, 0.61, 0.355, 1);
-  static const Curve easeInOut = Cubic(0.645, 0.045, 0.355, 1);
-}
-
 /// 「只压底色、不描边」的输入框。
 ///
 /// 主题里的 `inputDecorationTheme` 给所有输入框配了 Ant 那套 1px 描边
