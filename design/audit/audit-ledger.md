@@ -1131,3 +1131,29 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-24 | 几何门 + 令牌归并轮 | 新增 `tools/window_geometry_check.py`；`release.yml` windows 矩阵加 Geometry smoke 步骤；`chat_page` 3 处 / `messages_page` 1 处 91→999；`messages_page:1481` 13→12；`send_page:517` 14→12；重录 `34-recent-search-1440.png`；`contacts_page:722` 10.5 保留（标签档）；不进位版本；CI 几何门待下次 build 线上复核 |
+
+## 2.12.3 · 界面细节对齐标准档位 + 真实窗口几何自检（2026-12-24）
+
+### 范围
+
+承接上两轮（原生几何护栏、CI 几何门 + 离档令牌归并）落地代码，进位发版 2.12.3+103：把归并后的字号 / 圆角与新增的真实窗口几何自检随正式包发布；发版前全量门禁回归，tag 触发 CI 四平台构建并复核产物与清单。
+
+### 结论
+
+- **版本进位（patch，无新功能）**：`pubspec.yaml`、`lib/core/release_notes.dart`（`currentVersion` + 列表首条）、`update.json` 三处同步到 2.12.3；历史版本条目保留不动。
+- **几何门线上复核成立**：CI hosted Windows runner 可拉起真实 GUI 窗口并从外部读到矩形；三帧（boot + 两档 resize）outer == client == child 全等，相等性断言通过。观察项：runner 桌面较小，两档 resize 被钳到同一尺寸（1044×788），尚未测到两次真实不同缩放；相等性断言不受影响，runner 侧档位是否需要调整留后续。
+- **首次 CI 编码崩溃（已根治）**：几何读数本身通过，崩溃在最后一行打印中文 PASS 串时——runner Python 3.12.10 stdout 默认 cp1252，`UnicodeEncodeError: 'charmap' codec can't encode`，把脚本打成退出 1。修复：`window_geometry_check.py` 启动段对 stdout/stderr `reconfigure(encoding="utf-8", errors="replace")`（带 AttributeError/ValueError 兜底）；`release.yml` 几何步骤补 `env: PYTHONIOENCODING: utf-8` 双保险。本地强制 cp1252 下中文串可正常打印，对已装官方产物复跑三帧全等、退出 0。
+- **macOS 分配取消**：首跑 macOS arm64 作业因容量约束排队 15 分钟被取消，Release 作业被跳过；`gh run rerun --failed` 重跑 macOS 成功后，Release 作业自动重跑并发版（与 2.12.2 同口径）。
+
+### 复验记录
+
+- 发版前：`flutter analyze lib test` 0 问题；非 golden **611 过**；golden **28 过**；更新日志单测 **6 过**；契约探针 P0 0 / P1 0（P2 67 既有基线）；`check_imports.py` 退出 0。
+- 重录 `test/goldens/15-release-notes.png`：旧基准停在 102 版本 / v2.12.1，新版本下栅格差 12.87%；备份旧图至 TEMP 后全量上下文 `--update-goldens` 重录，新图为「共 104 个版本，当前 v2.12.3」、badge v2.12.3、两条新 bullet、下方 v2.12.2，其余界面零变化。
+- CI 第二次运行 `51522908540`：Analyze & test、windows / linux / android / macOS 全部 success；Publish GitHub Release success。Release `v2.12.3` 含四平台产物 + `update.json`；清单 version 2.12.3、四平台下载地址与四枚 sha256 齐全。Windows 安装包下载后本地 SHA256 与清单 `f63be87a…d43d54a3` **MATCH**。
+- 探针快照提交前已 `git checkout` 还原；工作树干净，无未推送提交。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-24 | 2.12.3 发版 | 提交 `1f42523`（版本进位）、`384b8b4`（update.json + 重录 15 基准图）、`1c366de`（几何门编码修复）；tag `v2.12.3` 指向 `1c366de`；四平台产物与清单 sha256 复核一致，Windows 包哈希 MATCH |
