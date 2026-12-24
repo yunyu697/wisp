@@ -135,6 +135,27 @@ void main() {
         reason: '最大化与正常态各应有一次 DefWindowProc');
   });
 
+  test('引擎视图必须把 WM_NCHITTEST 转发给顶层窗口（边缘缩放热区回归）', () {
+    // 铺满客户区的 FLUTTERVIEW 子视图会把系统命中测试收走，其原过程一律
+    // 返回 HTCLIENT；若不转发，顶层窗口的边缘缩放热区永远收不到，窗口只能
+    // 最大化、拖边调不动。护栏钉死子视图过程替换 + 转发这条链。
+    final File winCpp = File('windows/runner/win32_window.cpp');
+    final File winHeader = File('windows/runner/win32_window.h');
+    final String winCppText = winCpp.readAsStringSync();
+    final String winHeaderText = winHeader.readAsStringSync();
+
+    expect(winCppText, contains('ChildViewProc'),
+        reason: '必须存在引擎视图过程替换函数');
+    expect(winHeaderText, contains('ChildViewProc'),
+        reason: '头文件必须声明 ChildViewProc');
+    expect(winCppText, contains('SetWindowLongPtr('),
+        reason: 'SetChildContent 必须替换子视图窗口过程');
+    expect(winCppText, contains('SendMessage(parent, message, wparam, lparam)'),
+        reason: 'NCHITTEST 必须先交顶层窗口判定边缘热区');
+    expect(winCppText, contains('CallWindowProc(that->original_child_proc_'),
+        reason: '内部区域必须退回引擎视图原过程，不能吞掉正常鼠标输入');
+  });
+
   test('去 caption 的自绘标题栏必须显式要求窗口外框圆角（2.12.0 回归）', () {
     // 2.12.0 自绘标题栏去掉 WS_CAPTION 后，窗口变为非标准边框，DWM 不再按
     // 默认给外框圆角；必须在主窗口上显式设 DWMWCP_ROUND，恢复改之前的外框形状。

@@ -113,19 +113,10 @@ void main() {
     shadowTest('点「更新日志」弹出全部版本，当前版本有高亮', (WidgetTester tester) async {
       await tester.pumpWidget(host());
 
-      // 「关于」分组在页面底部，先滚到可见再点。必须用设置页的竖向滚动容器：
-      // 窄窗下分类条也是一个 Scrollable，取 first 会滚错轴。
-      final Finder settingsScroll = find
-          .descendant(
-            of: find.byType(CustomScrollView),
-            matching: find.byType(Scrollable),
-          )
-          .first;
-      await tester.scrollUntilVisible(
-        find.text('更新日志'),
-        300,
-        scrollable: settingsScroll,
-      );
+      // 右侧按分组过滤：先点到「关于」分类，更新日志入口才会挂载出来。
+      await tester.tap(
+          find.byKey(const ValueKey<String>('settings-cat-5')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('更新日志'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('更新日志'));
@@ -176,17 +167,10 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(host());
-      // 先反复 drag 滚到最大偏移（滚不动为止），再 ensureVisible 找回入口行。
-      // 旧的盲拖 -4000 在设置页变长后会把行滚出屏，tap 落空，
-      // 基准图悄悄退化成设置页底部——版本号再变这张图也不红。
-      for (int i = 0; i < 40; i++) {
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -800));
-        await tester.pumpAndSettle();
-      }
-      await tester.ensureVisible(find.text('更新日志'));
+      // 右侧按分组过滤：先点到「关于」分类，更新日志入口才会挂载出来。
+      await tester.tap(find.byKey(const ValueKey<String>('settings-cat-5')));
       await tester.pumpAndSettle();
-      // 把行往屏幕中间拖一点，保证 tap 能命中（贴边时命中判定会失败）。
-      await tester.drag(find.text('更新日志'), const Offset(0, 200));
+      await tester.ensureVisible(find.text('更新日志'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('更新日志'));
       await tester.pumpAndSettle();

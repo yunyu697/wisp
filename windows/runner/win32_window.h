@@ -87,6 +87,13 @@ class Win32Window {
   // Retrieves a class instance pointer for |window|
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
 
+  // 引擎视图（铺满客户区的子窗口）的过程替换：把 WM_NCHITTEST 转发给
+  // 顶层窗口，否则边缘缩放热区被子视图的 HTCLIENT 吃掉。
+  static LRESULT CALLBACK ChildViewProc(HWND const child,
+                                        UINT const message,
+                                        WPARAM const wparam,
+                                        LPARAM const lparam) noexcept;
+
   // Update the window frame's theme to match the system theme.
   static void UpdateTheme(HWND const window);
 
@@ -97,6 +104,9 @@ class Win32Window {
 
   // window handle for hosted content.
   HWND child_content_ = nullptr;
+
+  // 被替换前的引擎视图原始窗口过程，销毁时还原。
+  WNDPROC original_child_proc_ = nullptr;
 };
 
 #endif  // RUNNER_WIN32_WINDOW_H_

@@ -9,10 +9,16 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.12.4';
+  static const String currentVersion = '2.12.5';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.12.5', changes: <String>[
+      '修好窗口拖边缩放：引擎子视图铺满客户区把边缘命中测试收走，导致只能最大化、不能拖边调尺寸；现在四边四角可正常缩放，最小仍锁在 900×600 的不变形下限。',
+      '设置页改成左侧分组导航：右侧只显示当前分组内容，不再把所有分组摊成一长条；点分类直接切换对应分组。',
+      '分隔线统一到同一套 1px 中性线，去掉个别透明度衰减变浅、半宽 0.5 细线的离档画法。',
+      '卡片按合同统一为扁平描边，不再部分卡片带投影、部分不带；浮层与弹层保留投影。',
+    ]),
     WispReleaseEntry(version: '2.12.4', changes: <String>[
       '恢复 Windows 窗口外框圆角。自绘标题栏去掉系统标题条后，窗口变成非标准边框，DWM 不再按默认给外框切角；现在在主窗口上显式要求圆角，悬浮在桌面上的窗口四角回到改自绘标题栏之前的形状。窗口最大化时系统仍会自动去掉圆角，行为不变',
     ]),

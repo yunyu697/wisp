@@ -29,13 +29,18 @@ void main() {
         child: MaterialApp(home: Scaffold(body: child)),
       );
 
-  Future<void> pumpSettings(WidgetTester tester) async {
-    // 设置页很长，矮视口下"系统"分组不会被构建出来，断言会假阴性。
+  Future<void> pumpSettings(WidgetTester tester, {int category = 0}) async {
+    // 设置页按分组过滤渲染，矮视口下不在当前分组的行不会被挂载。
     tester.view.physicalSize = const Size(900, 3200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(host(const SettingsPage()));
     await tester.pump();
+    if (category != 0) {
+      await tester.tap(
+          find.byKey(ValueKey<String>('settings-cat-$category')));
+      await tester.pumpAndSettle();
+    }
   }
 
   /// 悬浮球的两个设置开关已退役：任何平台都不该再出现。
@@ -62,13 +67,18 @@ void main() {
 
   testWidgets('不支持原生桌面能力的平台：这些开关一个都不显示', (WidgetTester tester) async {
     DesktopService.debugSetDesktopCapabilities(false);
-    await pumpSettings(tester);
+    // 先看「系统」分组：原生能力开关一律不挂载。
+    await pumpSettings(tester, category: 4);
 
     for (final String title in windowsOnlyRows) {
       expect(find.text(title), findsNothing, reason: '「$title」在这个平台没有实现，不该显示');
     }
     expectFloatingBallRetired();
-    // 纯 Dart 侧的设置必须还在——别把整组一起藏了。
+
+    // 再切到「接收」分组：纯 Dart 侧的设置必须还在——别把整组一起藏了。
+    await tester.tap(
+        find.byKey(const ValueKey<String>('settings-cat-2')));
+    await tester.pumpAndSettle();
     expect(find.text('自动接收'), findsOneWidget);
     expect(find.text('保存位置'), findsOneWidget);
     // 新增的接收策略三态与白名单区块也是纯 Dart UI，必须还在。
@@ -78,7 +88,7 @@ void main() {
 
   testWidgets('Windows：原生桌面能力的开关照常显示', (WidgetTester tester) async {
     DesktopService.debugSetDesktopCapabilities(true);
-    await pumpSettings(tester);
+    await pumpSettings(tester, category: 4);
 
     for (final String title in windowsOnlyRows) {
       expect(find.text(title), findsOneWidget, reason: '「$title」在 Windows 上是实现了的');
@@ -88,7 +98,7 @@ void main() {
 
   testWidgets('macOS：没有托盘/静默启动/服务守护，也没有悬浮球', (WidgetTester tester) async {
     DesktopService.debugSetDesktopPlatform(DesktopPlatform.macos);
-    await pumpSettings(tester);
+    await pumpSettings(tester, category: 4);
 
     expectFloatingBallRetired();
     for (final String title in windowsOnlyRows) {
@@ -123,6 +133,9 @@ void main() {
       await tester.pumpWidget(
           host(const SettingsPage(), value: AppState()));
       await tester.pump();
+      await tester.tap(
+          find.byKey(const ValueKey<String>('settings-cat-4')));
+      await tester.pumpAndSettle();
       expect(find.text('开机启动'), findsOneWidget,
           reason: '$target 已实现登录自启，开关必须显示');
     }
@@ -130,6 +143,9 @@ void main() {
     DesktopService.debugSetDesktopPlatform(DesktopPlatform.mobile);
     await tester.pumpWidget(host(const SettingsPage(), value: AppState()));
     await tester.pump();
+    await tester.tap(
+        find.byKey(const ValueKey<String>('settings-cat-4')));
+    await tester.pumpAndSettle();
     expect(find.text('开机启动'), findsNothing,
         reason: '移动端没有"登录"这个概念，不该出现点了没反应的开关');
   });

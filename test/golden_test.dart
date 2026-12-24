@@ -913,19 +913,6 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  shadowTest('golden: 设置滚动后分类高亮 900', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(900, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(host(const SettingsPage()));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1400));
-    await tester.pumpAndSettle();
-    await expectLater(find.byType(SettingsPage),
-        matchesGoldenFile('goldens/25-settings-scrolled-900.png'));
-  });
-
   // 2.6.5：多附件消息的二级弹层（消息菜单 →「附件操作」→ 逐条文件）。
   // 造数刻意做成「一个文件在、两个不在」：一张图里同时给出「本机可打开」
   // （复制 / 打开 / 定位三个钮）与「文件已不在本机」（只剩复制）两种行态。

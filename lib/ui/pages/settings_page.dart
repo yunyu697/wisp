@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -47,12 +45,13 @@ class SettingsPage extends StatefulWidget {
     BuildContext context,
     AppState state,
     int selected,
-    ValueChanged<int> onPick,
-    List<GlobalKey> keys, {
+    ValueChanged<int> onPick, {
     required ScrollController scrollController,
     required GlobalKey scrollKey,
   }) {
     final List<Widget> groups = _buildGroups(context, state);
+    final int active =
+        selected >= 0 && selected < groups.length ? selected : 0;
     final bool wide = isWideLayout(context);
     final double head =
         wide ? AntMetrics.listHead : AntMetrics.mobileHead;
@@ -104,15 +103,11 @@ class SettingsPage extends StatefulWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                for (int i = 0; i < groups.length; i++) ...<Widget>[
-                  KeyedSubtree(
-                    key: i < keys.length ? keys[i] : null,
-                    child: groups[i],
-                  ),
-                  // 「当前生效范围 / 状态如何判定」解释的是接收策略，
-                  // 必须紧跟在「接收」分组后面；放在全部设置末尾会离题。
-                  if (i == 2) _sideColumn(context, state),
-                ],
+                // 右侧只显示当前选中分组的内容，不再把所有分组摊成一长条。
+                groups[active],
+                // 「当前生效范围 / 状态如何判定」解释的是接收策略，
+                // 紧跟在「接收」分组后面。
+                if (active == 2) _sideColumn(context, state),
               ],
             ),
           ),
@@ -310,89 +305,19 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   int _selected = 0;
-  bool _followScroll = true;
-  bool _syncScheduled = false;
-  Timer? _resumeFollow;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _scrollKey = GlobalKey();
-  final List<GlobalKey> _keys = List<GlobalKey>.generate(
-      SettingsPage.categories.length, (_) => GlobalKey());
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_syncSelected);
-  }
 
   @override
   void dispose() {
-    _resumeFollow?.cancel();
-    _scrollController
-      ..removeListener(_syncSelected)
-      ..dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
+  /// 点分类直接切换右侧分组，不再做跨分组滚动定位 / 滚动回写高亮。
   void _pick(int index) {
-    _resumeFollow?.cancel();
-    setState(() {
-      _selected = index;
-      _followScroll = false;
-    });
-    final BuildContext? target = _keys[index].currentContext;
-    final Future<void> scroll = target == null
-        ? Future<void>.value()
-        : Scrollable.ensureVisible(
-            target,
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            alignment: 0.02,
-          );
-    scroll.whenComplete(() {
-      _resumeFollow?.cancel();
-      _resumeFollow = Timer(const Duration(milliseconds: 160), () {
-        if (mounted) setState(() => _followScroll = true);
-      });
-    });
-  }
-
-  /// 手动滚动时按分组位置回写分类高亮。阈值 32 让分组标题刚贴到内容区
-  /// 顶部就选中；滚到底时直接选最后一项，避免底部留白导致最后一项永远
-  /// 高亮不到。
-  void _syncSelected() {
-    if (!_followScroll || !_scrollController.hasClients || _syncScheduled) {
-      return;
-    }
-    _syncScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _syncScheduled = false;
-      if (!mounted || !_followScroll || !_scrollController.hasClients) return;
-      _applySelection();
-    });
-  }
-
-  void _applySelection() {
-    final ScrollPosition position = _scrollController.position;
-    final RenderBox? viewport =
-        _scrollKey.currentContext?.findRenderObject() as RenderBox?;
-    if (viewport == null || !viewport.attached) return;
-
-    int next = 0;
-    if (position.maxScrollExtent > 0 &&
-        position.pixels >= position.maxScrollExtent - 2) {
-      next = _keys.length - 1;
-    } else {
-      final double top = viewport.localToGlobal(Offset.zero).dy;
-      for (int i = 0; i < _keys.length; i++) {
-        final BuildContext? target = _keys[i].currentContext;
-        if (target == null) continue;
-        final RenderBox? box = target.findRenderObject() as RenderBox?;
-        if (box == null || !box.attached) continue;
-        final double y = box.localToGlobal(Offset.zero).dy - top;
-        if (y <= 32) next = i;
-      }
-    }
-    if (next != _selected) setState(() => _selected = next);
+    if (index == _selected) return;
+    setState(() => _selected = index);
   }
 
   @override
@@ -403,7 +328,6 @@ class _SettingsPageState extends State<SettingsPage> {
       state,
       _selected,
       _pick,
-      _keys,
       scrollController: _scrollController,
       scrollKey: _scrollKey,
     );
@@ -1730,7 +1654,6 @@ Widget _policyOption(
               : WispColors.line(context),
           width: selected ? 1.2 : 1,
         ),
-        boxShadow: selected ? WispColors.cardShadow(context) : null,
       ),
       child: Stack(
         children: <Widget>[
@@ -2576,7 +2499,6 @@ class _Group extends StatelessWidget {
               color: WispColors.surface(context),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: WispColors.line(context)),
-              boxShadow: WispColors.cardShadow(context),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -2588,7 +2510,7 @@ class _Group extends StatelessWidget {
                       height: 1,
                       thickness: 1,
                       indent: 56,
-                      color: WispColors.line(context).withValues(alpha: 0.7),
+                      color: WispColors.line(context),
                     ),
                 ],
               ],

@@ -160,7 +160,7 @@ class _ContactsPageState extends State<ContactsPage> {
               color: WispColors.surface(context),
               border: Border(
                 right: BorderSide(
-                  color: WispColors.line(context).withValues(alpha: 0.8),
+                  color: WispColors.line(context),
                 ),
               ),
             ),
@@ -413,7 +413,7 @@ class _ContactsPageState extends State<ContactsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: WispColors.line(context), width: 0.5),
+            bottom: BorderSide(color: WispColors.line(context)),
           ),
         ),
         child: Row(
@@ -638,7 +638,7 @@ class _ContactsPageState extends State<ContactsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           border: Border(
-            top: BorderSide(color: WispColors.line(context), width: 0.5),
+            top: BorderSide(color: WispColors.line(context)),
           ),
         ),
         child: Row(
@@ -1222,7 +1222,6 @@ class _ContactsPageState extends State<ContactsPage> {
         color: WispColors.surface(context),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: WispColors.line(context)),
-        boxShadow: WispColors.cardShadow(context),
       ),
       child: child,
     );
@@ -1241,7 +1240,7 @@ class _ContactsPageState extends State<ContactsPage> {
             ? null
             : Border(
                 bottom: BorderSide(
-                  color: WispColors.line(context).withValues(alpha: 0.7),
+                  color: WispColors.line(context),
                 ),
               ),
       ),

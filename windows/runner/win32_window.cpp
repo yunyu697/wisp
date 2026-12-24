@@ -232,6 +232,12 @@ Win32Window::MessageHandler(HWND hwnd,
 void Win32Window::Destroy() {
   OnDestroy();
 
+  if (child_content_ != nullptr && original_child_proc_ != nullptr) {
+    SetWindowLongPtr(child_content_, GWLP_WNDPROC,
+                     reinterpret_cast<LONG_PTR>(original_child_proc_));
+    original_child_proc_ = nullptr;
+  }
+
   if (window_handle_) {
     DestroyWindow(window_handle_);
     window_handle_ = nullptr;
@@ -249,12 +255,41 @@ Win32Window* Win32Window::GetThisFromHandle(HWND const window) noexcept {
 void Win32Window::SetChildContent(HWND content) {
   child_content_ = content;
   SetParent(content, window_handle_);
+
+  // 引擎视图铺满客户区，系统命中测试把 WM_NCHITTEST 发给子视图，子视图的
+  // 原过程一律返回 HTCLIENT，顶层窗口的边缘缩放热区因此永远收不到。这里把
+  // 子视图过程替换掉：NCHITTEST 先交顶层窗口判定，内部区域再退回原过程。
+  original_child_proc_ = reinterpret_cast<WNDPROC>(SetWindowLongPtr(
+      content, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(ChildViewProc)));
+
   RECT frame = GetClientArea();
 
   MoveWindow(content, frame.left, frame.top, frame.right - frame.left,
              frame.bottom - frame.top, true);
 
   SetFocus(child_content_);
+}
+
+// static
+LRESULT CALLBACK Win32Window::ChildViewProc(HWND const child,
+                                            UINT const message,
+                                            WPARAM const wparam,
+                                            LPARAM const lparam) noexcept {
+  if (message == WM_NCHITTEST) {
+    HWND const parent = GetParent(child);
+    if (parent != nullptr) {
+      const LRESULT hit = SendMessage(parent, message, wparam, lparam);
+      if (hit != HTCLIENT) {
+        return hit;
+      }
+    }
+  }
+  Win32Window* that = GetThisFromHandle(GetParent(child));
+  if (that != nullptr && that->original_child_proc_ != nullptr) {
+    return CallWindowProc(that->original_child_proc_, child, message, wparam,
+                          lparam);
+  }
+  return DefWindowProc(child, message, wparam, lparam);
 }
 
 RECT Win32Window::GetClientArea() {

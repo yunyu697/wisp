@@ -45,11 +45,9 @@ void main() {
 
   Future<void> openCadenceSheet(WidgetTester tester, AppState state) async {
     await tester.pumpWidget(host(state));
-    await tester.scrollUntilVisible(
-      find.text('自动检查更新'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    // 右侧按分组过滤：先切到「关于」，更新相关行才挂载出来。
+    await tester.tap(
+        find.byKey(const ValueKey<String>('settings-cat-5')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('自动检查更新'));
     await tester.pumpAndSettle();
@@ -92,11 +90,8 @@ void main() {
       state.pendingUpdate = const WispUpdateInfo(latestVersion: '9.9.9');
       await tester.pumpWidget(host(state));
 
-      await tester.scrollUntilVisible(
-        find.text('检查更新'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.tap(
+          find.byKey(const ValueKey<String>('settings-cat-5')));
       await tester.pumpAndSettle();
 
       expect(find.text('新版本 v9.9.9'), findsOneWidget);

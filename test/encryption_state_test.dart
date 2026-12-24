@@ -71,17 +71,21 @@ void main() {
     expect(find.textContaining('不联网'), findsNothing);
   });
 
-  testWidgets('状态说明右栏紧跟接收组，不再落到关于之后', (WidgetTester tester) async {
+  testWidgets('状态说明右栏只在接收分组出现', (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(1440, 4000);
+    tester.view.physicalSize = const Size(1440, 900);
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(host(AppState()));
     await tester.pumpAndSettle();
 
-    final double scopeTop = tester.getTopLeft(find.text('当前生效范围')).dy;
-    final double appearanceTop = tester.getTopLeft(find.text('外观').last).dy;
-    expect(scopeTop, lessThan(appearanceTop),
-        reason: '「当前生效范围」应紧跟接收组，不能跑到外观/关于后面');
+    // 默认在「本机」分组：状态说明右栏不该挂载。
+    expect(find.text('当前生效范围'), findsNothing);
+
+    await tester.tap(
+        find.byKey(const ValueKey<String>('settings-cat-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('当前生效范围'), findsOneWidget,
+        reason: '切到「接收」分组后状态说明右栏必须出现');
   });
 }

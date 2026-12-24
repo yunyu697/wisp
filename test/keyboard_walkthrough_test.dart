@@ -17,7 +17,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
   });
 
-  Future<AppState> pumpSettings(WidgetTester tester) async {
+  Future<AppState> pumpSettings(WidgetTester tester, {int category = 0}) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(900, 900);
     addTearDown(tester.view.reset);
@@ -33,6 +33,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // 右侧按分组导航过滤：要断言哪一组就先点到对应分类。
+    if (category != 0) {
+      await tester.tap(
+          find.byKey(ValueKey<String>('settings-cat-$category')));
+      await tester.pumpAndSettle();
+    }
     return state;
   }
 
@@ -131,7 +137,7 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null));
 
-    final AppState state = await pumpSettings(tester);
+    final AppState state = await pumpSettings(tester, category: 5);
     await tester.ensureVisible(find.text('键盘走查'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('键盘走查'));
@@ -153,14 +159,14 @@ void main() {
   });
 
   testWidgets('「关于」里有「键盘走查」入口，值显示的是进度', (WidgetTester tester) async {
-    await pumpSettings(tester);
+    await pumpSettings(tester, category: 5);
 
     expect(find.text('键盘走查'), findsOneWidget);
     expect(find.text('0 / ${wispKeyboardWalkthrough.length}'), findsOneWidget);
   });
 
   testWidgets('点开能看全每一条：编号、在哪儿、该看到什么', (WidgetTester tester) async {
-    await pumpSettings(tester);
+    await pumpSettings(tester, category: 5);
 
     // 「关于」在设置页靠下，先滚到入口可见再点（off-screen 的点会被判成
     // 撞到别的控件，报的是"没有响应"而不是位置问题）。
@@ -177,7 +183,7 @@ void main() {
 
   testWidgets('勾一条就记一条：弹层里的进度、设置里的位、行上的值都跟着走',
       (WidgetTester tester) async {
-    final AppState state = await pumpSettings(tester);
+    final AppState state = await pumpSettings(tester, category: 5);
 
     await tester.ensureVisible(find.text('键盘走查'));
     await tester.pumpAndSettle();

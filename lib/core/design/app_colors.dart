@@ -229,18 +229,6 @@ class WispColors {
   static Color accentSoft(BuildContext context) =>
       _dark(context) ? WispColors.darkAccentSoft : WispColors.lightAccentSoft;
 
-  /// 独立卡片投影（设置分组、资料卡、文件卡）。列表行与气泡不用它——
-  /// 稿里这两处是平的，靠 #EEEEEE / #F4F4F7 与圆角 12 读层级。
-  static List<BoxShadow> cardShadow(BuildContext context) => _dark(context)
-      ? const <BoxShadow>[
-          BoxShadow(color: Color(0x80000000), blurRadius: 10, offset: Offset(0, 3)),
-          BoxShadow(color: Color(0x40000000), blurRadius: 3, offset: Offset(0, 1)),
-        ]
-      : const <BoxShadow>[
-          BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 3)),
-          BoxShadow(color: Color(0x0F000000), blurRadius: 3, offset: Offset(0, 1)),
-        ];
-
   /// 导航轨的底（稿 `Rectangle 7` #FAFAFA，和聊天画布同色）。
   static Color chrome(BuildContext context) =>
       _dark(context) ? WispColors.darkChrome : WispColors.lightChrome;
