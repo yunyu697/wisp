@@ -1157,3 +1157,30 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-24 | 2.12.3 发版 | 提交 `1f42523`（版本进位）、`384b8b4`（update.json + 重录 15 基准图）、`1c366de`（几何门编码修复）；tag `v2.12.3` 指向 `1c366de`；四平台产物与清单 sha256 复核一致，Windows 包哈希 MATCH |
+
+## 2.12.4 · 恢复 Windows 窗口外框圆角（2026-12-24）
+
+### 范围
+
+2.12.3 装机验收后用户指出：窗口外框圆角在出问题之前是有的，是后续界面改动过程中被改没的。根因定位到 `466e39f`（2.12.0 自绘标题栏）：`OnCreate` 移除 `WS_CAPTION` 后窗口变为非标准边框，DWM 不再按默认给外框切角；本次在主窗口上显式请求圆角偏好，恢复改自绘标题栏之前的外框形状。
+
+### 结论
+
+- **根因**：去 caption 的自绘标题栏改动后，窗口样式只剩 thickframe / sysmenu / min / max，DWM 对该非标准边框不再默认圆角；运行时读 `DWMWA_WINDOW_CORNER_PREFERENCE(33)` 回 `0`（default），浮窗外角呈直角。
+- **修复**：`windows/runner/flutter_window.cpp` 主窗口 `OnCreate` 去 caption 之后，`DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE=33, DWMWCP_ROUND=2, 4)` 显式要求圆角；`dwmapi.lib` 已在 CMake 链接，无需新增库。最大化态 DWM 本身仍自动去圆角，行为不变。
+- **护栏**：`windows_native_guard_test.dart` 补一条源码级断言，钉死自绘标题栏必须显式设圆角偏好，防止后续标题栏改动再次把圆角改没。
+- **运行时取证**：在运行中的装机窗口上临时设 `DWMWCP_ROUND=2`，悬浮露出壁纸的窗口左上角外角回到圆弧（临时属性重启即失效，不影响装机产物）；本修复把同一设置固化进 `OnCreate`。
+- **版本进位**：patch，无新功能；`pubspec.yaml`、`release_notes.dart`、`update.json` 三处同步 2.12.4+104。
+
+### 复验记录
+
+- 发版前：`flutter analyze lib test` 0 问题；非 golden **612 过**（含新增圆角护栏 1 条）；golden **28 过**；更新日志单测 **6 过**；契约探针 P0 0 / P1 0（P2 67 既有基线）；`check_imports.py` 退出 0。
+- 重录 `test/goldens/15-release-notes.png`：新增 2.12.4 首条后栅格变化，备份旧图到 TEMP 后 `--update-goldens` 重录；新图「当前 v2.12.4」、badge v2.12.4、圆角恢复首条，下方 v2.12.3，其余界面零变化。
+- 本地 `flutter build windows --release` 编译通过，runner 初始化正常（GDI+ 启动日志、进程响应）。
+- 探针快照 `design/render-audit/2.5.27/ui-audit-probe.json` 提交前已 `git checkout` 还原。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-24 | 2.12.4 圆角回归 | `flutter_window.cpp` OnCreate 显式 `DWMWCP_ROUND`；护栏测试补圆角偏好断言；版本/清单/基准图同步；本地 release 编译通过 |
