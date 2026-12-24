@@ -10,6 +10,15 @@
 #include <string>
 #include <vector>
 #include <windowsx.h>
+#include <dwmapi.h>
+
+// 窗口外框圆角偏好（Win11 DWM）。SDK 低于 10.0.22000 时本地补定义。
+#ifndef DWMWA_WINDOW_CORNER_PREFERENCE
+#define DWMWA_WINDOW_CORNER_PREFERENCE 33
+#endif
+#ifndef DWMWCP_ROUND
+#define DWMWCP_ROUND 2
+#endif
 
 #include "flutter/generated_plugin_registrant.h"
 #include "keepalive_service.h"
@@ -758,6 +767,13 @@ bool FlutterWindow::OnCreate() {
     SetWindowLongPtr(hwnd, GWL_STYLE, style);
     SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
                  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
+
+    // 去掉 caption 后窗口变成非标准边框，DWM 不再按默认给外框圆角（2.12.0
+    // 自绘标题栏引入的回归）。显式要求圆角，恢复改自绘标题栏之前的外框形状；
+    // 最大化时 DWM 本身会自动去掉圆角，这里只表达偏好、不影响该行为。
+    const DWORD corner_preference = DWMWCP_ROUND;
+    DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE,
+                          &corner_preference, sizeof(corner_preference));
   }
 
   // 先把窗口摆到该在的位置（记忆的位置 / 首次启动的竖屏居中），

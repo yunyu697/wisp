@@ -9,10 +9,13 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.12.3';
+  static const String currentVersion = '2.12.4';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.12.4', changes: <String>[
+      '恢复 Windows 窗口外框圆角。自绘标题栏去掉系统标题条后，窗口变成非标准边框，DWM 不再按默认给外框切角；现在在主窗口上显式要求圆角，悬浮在桌面上的窗口四角回到改自绘标题栏之前的形状。窗口最大化时系统仍会自动去掉圆角，行为不变',
+    ]),
     WispReleaseEntry(version: '2.12.3', changes: <String>[
       '界面细节对齐到统一规格。最近搜索词、草稿列表卡片，以及新消息浮条、未读徽标两处胶囊的字号与圆角，收回到设计合同的标准档位；与同类次级文字、卡片面和胶囊形状口径一致，不再有个别离档数值',
       '发布前多一道真实窗口自检：起安装包后自动核对窗口外框、客户区和应用视图三者尺寸一致，跨两档缩放都对齐。这类原生窗口错位此前只靠装机人工看，现在编译检查之外补了运行时几何断言',

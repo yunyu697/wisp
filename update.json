@@ -1,11 +1,11 @@
 {
-  "version": "2.12.3",
-  "notes": "界面细节对齐到统一规格：最近搜索词、草稿卡片和两处胶囊的字号与圆角收回到标准档位；发布前新增真实窗口几何自检，装机自动核对外框、客户区与应用视图一致，跨缩放不再错位。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-windows-x64-2.12.3-setup.exe",
+  "version": "2.12.4",
+  "notes": "恢复 Windows 窗口外框圆角：自绘标题栏去掉系统标题条后 DWM 不再默认切角，现在主窗口显式要求圆角，悬浮窗口四角回到改之前的形状；最大化时系统仍自动去掉圆角。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.4/wisp-windows-x64-2.12.4-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-windows-x64-2.12.3-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-macos-2.12.3.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-linux-x64-2.12.3.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.3/wisp-android-2.12.3.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.4/wisp-windows-x64-2.12.4-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.4/wisp-macos-2.12.4.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.4/wisp-linux-x64-2.12.4.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.4/wisp-android-2.12.4.apk"
   }
 }

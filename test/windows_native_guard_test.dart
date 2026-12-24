@@ -134,4 +134,17 @@ void main() {
     expect(procCount, greaterThanOrEqualTo(2),
         reason: '最大化与正常态各应有一次 DefWindowProc');
   });
+
+  test('去 caption 的自绘标题栏必须显式要求窗口外框圆角（2.12.0 回归）', () {
+    // 2.12.0 自绘标题栏去掉 WS_CAPTION 后，窗口变为非标准边框，DWM 不再按
+    // 默认给外框圆角；必须在主窗口上显式设 DWMWCP_ROUND，恢复改之前的外框形状。
+    expect(cppText, contains('DWMWA_WINDOW_CORNER_PREFERENCE'),
+        reason: '必须引入窗口圆角偏好属性（33）');
+    expect(cppText, contains('DWMWCP_ROUND'),
+        reason: '圆角偏好须取 DWMWCP_ROUND（2）');
+    expect(
+      cppText,
+      contains('DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE'),
+      reason: '必须在主窗口上设置圆角偏好属性，否则未来标题栏改动会再次把圆角改没');
+  });
 }
