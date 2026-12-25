@@ -1529,3 +1529,34 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 - **防御性子视图重对齐**：新增 `SyncChildToClient()`——按当前客户区 `MoveWindow` 子视图并补发一次 WM_SIZE，逼引擎表面按当前客户区重排；已是同尺寸则为 no-op，不产生新偏移。挂到三处隐藏→露面 / 回焦路径：`MaybeShowOnStartup` 露面后、`RestoreWindow` 托盘恢复后、`WM_ACTIVATE` 回焦时。依据：隐藏态期间父窗矩形不变，露面不发 WM_SIZE，子视图交换链可能仍停在隐藏态布局；这是八轮列的候选②，本轮落地。
 - **本地隔离会话实测（640×480 虚拟屏）**：GEO 读数 oncreate / first-frame `outer==client==child=(0,0,900,600)`，本会话链路无偏移；窗口按托盘启动保持 `vis=0`，不触发 after-show/activate。`flutter analyze lib test` No issues；非 golden 627 过；原生护栏 9/9 过；本地 release 构建成功。
 - **仍 open（不变）**：①缺陷 A 在真实桌面某条过渡路径触发的表面未铺满，待官方 CLI 产物装机后用 GEO 日志 + 可见合成图定位；②松手残影是否被连扫彻底清掉，真机复核；③右角热区转发真机复核；④WA-55 两条身份/发现用例并行抖动，根因未复现（禁止加盲重试）。
+
+#### 2026-12-25 · 十轮：2.12.10 发版收口（界面小修 + runner 硬化，缺陷 A/B/C 仍 open）
+
+**本轮改动**
+
+- WA-52 分段选择器外层容器加高（桌面 34 / 触屏 40），内格触屏 ≥32、桌面 ≥24；WA-53 禁用按钮改 0.45 不透明度，不再压 Material 灰底；WA-56 长名称/长路径单行省略号，值列包 Flexible，防硬切与溢出。
+- runner：子视图把非客户区按下/松开转发主窗，四边四角起系统缩放循环；拖放/缩放松手后补绘连清扫旧帧；露面/托盘恢复/回焦按当前客户区 `SyncChildToClient` 重对齐；新增只读 GEO 几何遥测。
+
+**门禁（本机）**
+
+- `flutter analyze lib test` No issues；非 golden **627 过**；含 golden 全量 **666 过 / 0 败**；原生护栏 **9/9**；本地 `flutter build windows --release` 编译链接干净。
+- 重录 `15-release-notes.png`（当前 v2.12.10、共 111 版）+ 前序 6 张 golden；探针快照提交前已 `git checkout` 还原。
+
+**发版事实（CI / 产物 / 装机）**
+
+- CI run `51773223510`（tag v2.12.10，headSha `c4f985a`），最终 **success**：Analyze & test ✓；windows / linux / android / macos ✓；Publish GitHub Release ✓。首跑 `51769267184` 的 macOS 作业在 `macos-latest`（已迁 macOS 26 池）排队约 15 分钟拿不到 runner 被取消、发布作业跳过；工作流把 macOS 显式钉到 `macos-15` 独立池，移动标签到新提交后重跑，macOS 立刻分到 runner 编译打包。
+- Release `v2.12.10`：11 个产物 + `update.json`。Windows setup.exe 15,182,883、msi 15,814,656、便携 zip 18,599,815；macos dmg 29,448,225 / zip 26,145,475；linux AppImage 25,963,000 / deb 16,109,924 / rpm 16,101,529 / tar.gz 16,163,237；android apk 32,784,546。
+- 本地下载 Windows setup.exe 复核：15,182,883 字节，SHA256 `446f31855f1aac1fdf01882d98ac818a44cb1c1665daa5e15b271f4a0b29e002`，与 `update.json` windows 条目 **MATCH**。
+- 清单四枚 sha256：windows `446f3185…29e002`；macos `0b0bbd9e…08d3c7`；linux `e0e50998…35dce73`；android `ff57fe78…6e8f3e`。
+- 装机官方包后，`C:\Program Files\Wisp\wisp.exe` 读回 **2.12.10+110**（ProductVersion / FileVersion 一致）。
+- GEO 日志已在真机落盘：`wmsize` 过渡态可见 child 相对 client 偏移，`activate` 回焦后 outer==client==child 三对齐；缺陷 A 仍需可见合成图 + 明确复现路径定位，**未声称已修复**。
+
+**仍 open（不变）**
+
+- 缺陷 A（未覆盖客户区透出壁纸）、B（松手残影）、C（右角热区）真机目视复核；WA-55 两条身份/发现用例并行抖动根因未复现。
+
+**变更记录**
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-25 | 2.12.10 界面小修 + runner 硬化 | WA-52 分段触控高度、WA-53 禁用态 0.45 透明度、WA-56 长文本省略；runner 非客户区消息转发、松手补绘连扫、露面/回焦子视图重对齐、GEO 遥测；版本/清单/基准同步 2.12.10+110；门禁全绿；CI run `51773223510` 四平台 + Release success；macOS 钉到 macos-15 池绕开 26 池排队；Windows 包哈希 MATCH；装机读回 2.12.10+110 |
