@@ -90,7 +90,9 @@ jobs:
         include:
           - os: windows-latest
             target: windows
-          - os: macos-latest
+          # macos-latest 已迁到 macOS 26 池；该池调度拥塞时作业长时间排队后被取消。
+          # 钉到独立的 macOS 15 arm64 池，绕开 26 池分配。
+          - os: macos-15
             target: macos
           - os: ubuntu-latest
             target: linux
