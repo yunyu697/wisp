@@ -1337,8 +1337,16 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 - 探针快照提交前已 `git checkout` 还原。
 - 取证限制同前：交互式合成帧黑帧，以基准图、探针、门禁为佐证。
 
+### 发版事实
+
+- CI run `51699373532`（tag v2.12.9），最终 **success**：Analyze & test ✓；windows / android / linux / macos ✓；Publish GitHub Release ✓。macos 排队后由 runner 正常接手，无 cancelled 重跑。
+- Release `v2.12.9`：11 个产物 + `update.json`。Windows setup.exe 15,182,156、msi 15,814,656、便携 zip 18,598,239；macos dmg 29,326,838 / zip 26,032,213；linux AppImage 25,963,000 / deb 16,109,448 / rpm 16,101,122 / tar.gz 16,162,615；android apk 32,782,398。
+- 本地下载 Windows setup.exe 复核：15,182,156 字节，SHA256 `969a8c44726c65533ad1914b1c4ba6b3b4e18515962a09d8ed5292606fa37308`，与 `update.json` windows 条目 **MATCH**。
+- 清单四枚 sha256：windows `969a8c44…37308`；macos `50eb7300…3173`；linux `995b7a96…0883`；android `d48fd3ab…3385`。
+- 官方安装包静默装机，已装 `C:\Program Files\Wisp\wisp.exe` 读回 **2.12.9+109**（FileVersion / ProductVersion 一致）。
+
 ### 变更记录
 
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
-| 2026-12-25 | 2.12.9 批次3 基准/口径 | 新增 41–48 八张深色 golden；探针 J5 加 `j5Subjects` 命中计数；J3/J9 分流复核无改动；版本 / 清单同步 2.12.9+109；重录 15 基准；门禁全绿（CI 与装机事实待回填） |
+| 2026-12-25 | 2.12.9 批次3 基准/口径 | 新增 41–48 八张深色 golden；探针 J5 加 `j5Subjects` 命中计数；J3/J9 分流复核无改动；版本 / 清单同步 2.12.9+109；重录 15 基准；门禁全绿；CI run `51699373532` 四平台 + Release success；Windows 安装包哈希 MATCH；装机读回 2.12.9+109 |
