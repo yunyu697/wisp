@@ -1511,6 +1511,9 @@ void census(
   final List<String> exemptIcon = <String>[];
   final List<String> exemptGraphic = <String>[];
   final List<String> centerOff = <String>[];
+  // J5 命中的纯图标按钮数（与居中偏差分开记）：只报 centerOff=0 看不出判据
+  // 到底扫到了几个图标钮，正例样本为 0 会被误读成「居中全合格」。
+  int j5Subjects = 0;
   final List<String> gapZero = <String>[];
   // J4 豁免过哪些「岛」：按「族名|首尾标签|岛内兄弟数」去重，报告里的豁免数量
   // 必须能和分族判据一一对上，否则「豁免」就成了藏红的地方。
@@ -1695,6 +1698,7 @@ void census(
             e.visitChildElements(findGlyph);
             final RenderParagraph? g = glyph;
             if (g != null && g.hasSize) {
+              j5Subjects++;
               final Rect gr = g.localToGlobal(Offset.zero) & g.size;
               final double dx = gr.center.dx - rect.center.dx;
               final double dy = gr.center.dy - rect.center.dy;
@@ -1900,7 +1904,7 @@ void census(
       '|interactive=$interactive|covered=$covered|tapSmall=${smallTap.length}'
       '|fontSmall=${smallFont.length}|trunc=$trunc|clipHard=${clipHard.length}'
       '|unlabeled=${unlabeled.length}'
-      '|centerOff=${centerOff.length}|gapZero=${gapZero.length}'
+      '|centerOff=${centerOff.length}|j5=$j5Subjects|gapZero=${gapZero.length}'
       '|gapExempt=${exemptGap.length}'
       '|decor=$decor|icons=$icons|orphan=${orphans.length}');
   for (final String o in orphans) {
@@ -1954,6 +1958,7 @@ void census(
     'clipHard': clipHard.length,
     'unlabeled': unlabeled.length,
     'centerOff': centerOff.length,
+    'j5Subjects': j5Subjects,
     'gapZero': gapZero.length,
     'decor': decor,
     'icons': icons,

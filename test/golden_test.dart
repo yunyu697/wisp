@@ -151,6 +151,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
     await expectLater(find.byType(ContactsPage), matchesGoldenFile('goldens/18-contacts.png'));
 
+    // 同一造数复采深色：联系人分组标题 / 保留与未保留两态在深色下的明度关系。
+    await tester.pumpWidget(host(const ContactsPage(), mode: ThemeMode.dark));
+    await tester.pump(const Duration(milliseconds: 900));
+    await expectLater(find.byType(ContactsPage), matchesGoldenFile('goldens/41-contacts-dark.png'));
+
     // 共用同一个 state，用完清空，避免影响后续用例。
     state.contacts.clear();
     state.devices.clear();
@@ -193,6 +198,15 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(ContactsPage),
         matchesGoldenFile('goldens/27-contacts-desktop.png'));
+
+    // 深色复采：宽栏联系人行与右侧资料面板的深色层次。
+    await tester.pumpWidget(host(const ContactsPage(),
+        stateOverride: desktop, mode: ThemeMode.dark));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('客厅的 Mac mini').first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(ContactsPage),
+        matchesGoldenFile('goldens/42-contacts-desktop-dark.png'));
     desktop.contacts.clear();
     desktop.devices.clear();
   });
@@ -240,6 +254,13 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(HistoryPage),
         matchesGoldenFile('goldens/28-history-desktop.png'));
+
+    // 深色复采：记录行收发方向色标与文件名单在深色下的对照。
+    await tester.pumpWidget(host(const HistoryPage(),
+        stateOverride: desktop, mode: ThemeMode.dark));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(HistoryPage),
+        matchesGoldenFile('goldens/43-history-desktop-dark.png'));
     desktop.history.clear();
   });
 
@@ -275,6 +296,13 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(HistoryPage),
         matchesGoldenFile('goldens/29-history-phone.png'));
+
+    // 深色复采：手机档记录行深色对照。
+    await tester.pumpWidget(host(const HistoryPage(),
+        stateOverride: phone, mode: ThemeMode.dark));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(HistoryPage),
+        matchesGoldenFile('goldens/44-history-phone-dark.png'));
     phone.history.clear();
   });
 
@@ -286,6 +314,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
     await expectLater(find.byType(SettingsPage),
         matchesGoldenFile('goldens/30-settings-desktop.png'));
+
+    // 深色复采：左分组导航与右内容行在深色下的底色 / 分隔线对照。
+    await tester.pumpWidget(host(const SettingsPage(), mode: ThemeMode.dark));
+    await tester.pump(const Duration(milliseconds: 900));
+    await expectLater(find.byType(SettingsPage),
+        matchesGoldenFile('goldens/45-settings-desktop-dark.png'));
   });
 
   // 「外观」分组挂着主题 / 密度两个共享分段控件；此前基准只停在「本机」，
@@ -300,6 +334,14 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(SettingsPage),
         matchesGoldenFile('goldens/37-settings-appearance-1440.png'));
+
+    // 深色复采：主题 / 密度共享分段在深色 track 底与选中白块下的对照。
+    await tester.pumpWidget(host(const SettingsPage(), mode: ThemeMode.dark));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.tap(find.text('外观').first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(SettingsPage),
+        matchesGoldenFile('goldens/46-settings-appearance-dark.png'));
   });
 
   shadowTest('golden: 发送', (WidgetTester tester) async {
@@ -472,6 +514,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await expectLater(find.byType(MessagesPage), matchesGoldenFile('goldens/16-messages.png'));
 
+    // 深色复采：会话行未读角标 / 在线点 / 摘要文字在深色下的对照。
+    await tester.pumpWidget(host(const MessagesPage(), mode: ThemeMode.dark));
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(find.byType(MessagesPage), matchesGoldenFile('goldens/47-messages-dark.png'));
+
     // 共用一个 state，用完清空，避免污染后面的用例。
     state.conversations.clear();
     state.devices.clear();
@@ -582,6 +630,15 @@ void main() {
         reason: '三栏截图里应该能看到默认折叠的附件卡');
     await expectLater(find.byType(MessagesPage),
         matchesGoldenFile('goldens/17-three-column.png'));
+
+    // 深色三栏消息页（不含侧轨）：气泡 / 附件卡 / 身份卡的深色明度对照。
+    await tester.pumpWidget(host(const MessagesPage(),
+        stateOverride: three, mode: ThemeMode.dark));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tyler 的 iPhone').first);
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MessagesPage),
+        matchesGoldenFile('goldens/48-three-column-dark.png'));
 
     // 微信化 1440 还要求左侧 56 纯图标轨在场，单截 MessagesPage 看不到它。
     await tester.pumpWidget(host(const HomeShell(), stateOverride: three));

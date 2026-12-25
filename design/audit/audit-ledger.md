@@ -1317,3 +1317,28 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-25 | 2.12.8 批次2 SWALLOW 收口 | 13 个源文件 67 处 catch 逐条补 `noqa: SWALLOW` 豁免理由（通道 / 读回退 / 删除重试三类）；版本 / 清单同步 2.12.8+108；重录 15 基准；门禁全绿，探针 P2 清零；CI run `51687111694` 四平台 + Release success（macos 两次 runner 取消后重跑通过）；Windows 安装包哈希 MATCH；装机读回 2.12.8+108 |
+
+## 2.12.9 · 批次3：暗色基准补齐 + 探针 J5/J3 口径复核（2026-12-25）
+
+### 范围
+
+2.12.8 发版后批次 3（P3 测试 / 门禁 / 基准，产品界面零变化）：为联系人 / 历史 / 设置 / 会话补深色 golden 对照；复核探针 J5 纯图标按钮匹配面与 J3/J9 截断分流。进位 patch 发版 2.12.9+109。
+
+### 结论
+
+- **8 张深色基准**：`41-contacts-dark`（手机）、`42-contacts-desktop-dark`（1440）、`43-history-desktop-dark`、`44-history-phone-dark`、`45-settings-desktop-dark`、`46-settings-appearance-dark`、`47-messages-dark`（手机）、`48-three-column-dark`（1440）。复用既有浅色造数，`host(mode: ThemeMode.dark)` 同态复采；既有浅色基准零位移。
+- **J5 匹配面复核**：旧台账记「纯图标按钮独立正例仅导航轨 3 枚」，实证已过时。普查为 J5 新增命中计数 `j5Subjects`（与居中偏差 `centerOff` 分离）：实测每场景命中纯图标钮 messages 8 / chat 12 / contacts 8 / history 7 / settings 7，`centerOff` 全 0；matcher 已覆盖 SoftIconButton 与 IconButton 两族，无需放宽尺寸区间或文字前置。
+- **J3/J9 分流复核**：J3 截断保持只统计——`didExceedMaxLines` 入 TRUNC 日志留证 overflow 方式；仅 `TextOverflow.clip`（硬切）进 J9-clipHard 判红，ellipsis 省略号是设计内选择、不算缺陷。普查 `clipHard` 恒 0、TRUNC 全 ellipsis，两者无交叉，未把 ellipsis 转判红。
+
+### 复验记录
+
+- `flutter analyze lib test` 0 问题；非 golden **613 过**；golden **31 过**；更新日志 **6 过**；`check_balance.py` 0；`check_imports.py` 0；契约探针 **P0 0 / P1 0 / P2 0**。
+- 重录 `15-release-notes.png`（当前 v2.12.9、共 110 版）；新增 41–48 八张深色基准。
+- 探针快照提交前已 `git checkout` 还原。
+- 取证限制同前：交互式合成帧黑帧，以基准图、探针、门禁为佐证。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-25 | 2.12.9 批次3 基准/口径 | 新增 41–48 八张深色 golden；探针 J5 加 `j5Subjects` 命中计数；J3/J9 分流复核无改动；版本 / 清单同步 2.12.9+109；重录 15 基准；门禁全绿（CI 与装机事实待回填） |
