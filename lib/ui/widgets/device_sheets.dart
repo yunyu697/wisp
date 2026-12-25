@@ -144,10 +144,14 @@ Future<void> showDeviceSheet(BuildContext context, AppState state, WispDevice de
             DeviceAvatar(kind: device.kind, size: 58, name: device.alias),
             const SizedBox(height: 12),
             Text(device.alias,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(sheetContext).textTheme.headlineMedium),
             const SizedBox(height: 4),
             Text(
               '${device.modelLabel} · ${device.ip}:${device.port}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(sheetContext).textTheme.bodySmall,
             ),
             const SizedBox(height: 18),
@@ -203,7 +207,12 @@ class _DetailRow extends StatelessWidget {
       children: <Widget>[
         Text(label, style: Theme.of(context).textTheme.bodySmall),
         const Spacer(),
-        Text(value, style: Theme.of(context).textTheme.bodyMedium),
+        Flexible(
+          child: Text(value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium),
+        ),
       ],
     );
   }

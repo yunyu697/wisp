@@ -1350,3 +1350,182 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-25 | 2.12.9 批次3 基准/口径 | 新增 41–48 八张深色 golden；探针 J5 加 `j5Subjects` 命中计数；J3/J9 分流复核无改动；版本 / 清单同步 2.12.9+109；重录 15 基准；门禁全绿；CI run `51699373532` 四平台 + Release success；Windows 安装包哈希 MATCH；装机读回 2.12.9+109 |
+
+## 2.12.9 · 界面全量排查（只读轮，2026-12-25）
+
+### 范围
+
+2.12.9 发版收口后，按用户会走到的全部操作路径做只读排查：功能对账（声明→入口→展示三角）+ 逐页/逐弹层 PACES 走读 + 探针全量复跑。**本轮未改任何产品代码**；下列条目按「产品缺陷 / 测试侧缺口」分开归类，修法方向留待拍板。
+
+### 门禁基线（本轮新鲜复跑）
+
+- `flutter analyze lib test`：0 问题。
+- `flutter test --exclude-tags golden`：611 过 / 2 败；两条隔离复跑全过，判为并行负载瞬时抖动（见 WA-55），非回归。
+- golden `test/golden_test.dart`：31 过；更新日志 `test/release_notes_test.dart`：6 过。
+- `check_balance.py` 0；`check_imports.py` 0；`audit.py --all` P0 0 / P1 0 / P2 0。
+- 探针 `ui_audit_probe_test.dart` 复跑全绿（ISSUE 仅 debugPrint 留证、不判红）：J2-tapSmall 30、J6-unlabeled 336、probe-miss 36、scene-empty 40、scene-failed 4。
+- 取证限制同前：交互式合成帧黑帧，以基准图、探针、门禁、原生属性读回为佐证。
+
+### 新增条目
+
+#### WA-52 · 历史页手机档筛选分段内格命中高 28（P3，fixed，产品·触控）
+
+- **范围**：历史页「全部 / 发送 / 接收」筛选分段，手机档（420p）。
+- **结论**：内格命中高 28.0，低于产品自有触屏下限 32。桌面档阈值 24 不受影响；设置页三处同类分段无外层 SizedBox 包裹，内格约 34，达标。
+- **根因**：`wisp_segmented.dart:34` 外层 `Container(padding: all(4))`；`history_page.dart:131` 手机档外层 SizedBox 高 36，内格 = 36 − 4 − 4 = 28。注释 `:129-130` 的算法按「32 − 4」估，实际上下各扣 4，注释算式有误。
+- **证据**：探针 `J2-tapSmall history-long/many/failed@420p` 全部/发送/接收，GestureDetector 129.3×28.0；`history_page.dart:127-132`；`wisp_segmented.dart:33-45`。
+- **修法（采用①）**：历史页外层 SizedBox 桌面 32→34、手机档 36→40（内格 = 外层高 − 8；触屏内格 ≥32、桌面留余量 ≥24）；共享 widget 的 4px 内边距未动，设置页三处不受影响。
+- **复验**：探针复跑 400 场景 `tapSmall=0`（历史手机档内格 32）；golden `28/29/43/44` 随行高 +2/+4 重录，复跑稳定绿。
+
+#### WA-53 · 发送弹层 busy 态瓦片无禁用视觉（P3，fixed，产品·禁用态一致性）
+
+- **范围**：发送弹层拖放区与「文件 / 文件夹 / 文字」三枚瓦片，busy 态。
+- **结论**：`onTap` 置 `null` 后外观仍与可点态相同（图标 accent、文字 secondaryText 不变），无 Opacity 弱化、无置灰；与历史页 `_ActionRow` 禁用态 Opacity 0.45 的口径不一致。
+- **证据**：`send_page.dart:364`（拖放区 `onTap: busy ? null`）、`:408/:416/:424`（三枚 `_PickAction`）、`:447`（`_PickAction` 内 `onTap: onTap`，未读 null 套用禁用样式）；对照 `history_page.dart` `_ActionRow` 禁用 Opacity 0.45。
+- **修法**：拖放区按 `busy`、`_PickAction` 按 `onTap == null` 套 `Opacity(0.45)`，与历史行 0.45 口径对齐；onTap 仍置 null，不可点。
+- **复验**：探针空闲态外观不变；golden `13/23` 仅 Opacity 包裹层抗锯齿噪声（0.01%/42px、0.00%/2px），已重录，复跑稳定绿。
+
+#### WA-54 · 设置分组导航重构后，9 个弹层/对话框场景探针断链（P3，fixed，测试·覆盖缺口）
+
+- **范围**：设置页「网络 / 接收 / 关于」分组下的弹层与确认/输入对话框。
+- **结论**：分组导航重构（#168）后，右栏只渲染当前分组；普查探针 `tapRow` 默认停在「本机」分组，找不到其它分组下的行 → probe-miss 且弹层未开出（scene-empty）。产品行源码均存在，非产品漏项；但普查通道在重构后断链，这些表面的 J 族判据本轮未真正跑到。
+- **证据（probe-miss，9 场景 × 4 轮）**：`sheet-update`（检查更新，settings:599）、`sheet-release-notes`（更新日志，:574）、`sheet-walkthrough`（键盘走查，:582）、`sheet-nic` / `sheet-nic-8`（网络接口，:433）、`sheet-update-cadence`（自动检查更新，:590）、`sheet-scan-interval`（周期扫描，:448）、`dlg-edit-port`（监听端口，:440）、`dlg-resume-clear`（续传缓存，:884 条件行）。探针 `tapRow` 定义 `ui_audit_probe_test.dart:929-943`。
+- **条件态另记**：`dlg-trust-pick` 候选需「有稳定标识且不在名单」，造数不满足时 `Bad state: No element`（scene-failed），属测试数据条件不满足，非缺陷；该断链同源分组导航，切组后候选行可定位。
+- **修法**：探针新增 `tapSettingGroup(tester,index,scene)`（点 Key `settings-cat-$index`），网络=1、接收=2、关于=5 场景先切组再点行；分组序号同 `SettingsPage.categories`（0 本机/1 网络/2 接收/3 外观/4 系统/5 关于）。
+- **复验**：探针复跑 400 场景，`scene-empty=0`、`probe-miss=0`，上述 9 弹层全部开出；`dlg-trust-pick` 切组后不再 `Bad state`。
+
+#### WA-55 · 两条身份/发现用例并行负载下偶发抖动（P3，open，测试·抗抖动）
+
+- **范围**：`discovery_pinning_test.dart`、`inbound_identity_test.dart`。
+- **结论**：并行负载下偶发红，隔离单跑全过，缺抗抖动护栏钉住，易在 CI 误报回归。
+- **证据**：`discovery_pinning_test.dart`「对端报的是 32 位设备 ID（Wisp 现状）时，不应判成证书不一致」；`inbound_identity_test.dart`「回连判定为冒充：prepare 直接 403，一条会话都不建」。
+- **复验**：本轮隔离复跑两文件共 10 条全过；并行负载偶发红根因未在本轮复现定位，未加盲重试（避免掩盖真实回归）。
+- **修法方向**：复核这两条是否存在时序/共享状态竞争，补确定性等待或隔离夹具，钉死不抖动。
+
+#### WA-56 · 长别名 / IP / 指纹文本缺 Flexible/ellipsis 防御（P3，fixed，产品·长文本）
+
+- **范围**：设备详情弹层、传输页对端头部。
+- **结论**：Column 内居中的长别名换行属可接受；但 Row + Spacer 的值文本缺 `Flexible` 包裹，是真实溢出风险。已有 `sheet-device-long` 长别名基准，极端长串是否换行/裁切需在实机复核。
+- **证据**：`device_sheets.dart:146`（别名 headlineMedium）、`:150`（`modelLabel · ip:port`）、`:206`（`_DetailRow` value，Row + Spacer 无 Flexible）；`transfer_page.dart:198`（`peerAlias`）、`:209`（`peerIp`）。
+- **修法**：别名、`modelLabel · ip:port`、`peerAlias`、`peerIp` 加 `maxLines:1 + ellipsis`；`_DetailRow` value 包 `Flexible` + ellipsis（Row+Spacer 无 Flexible 是真实溢出点）。
+- **复验**：探针长别名/长 IP 场景无 `clipHard`、无溢出报错；golden 相关表面未出像素位移。
+
+#### WA-57 · 标题栏窗口拖曳区被 J6 误判为哑按钮（P3，fixed，测试·探针豁免缺口）
+
+- **范围**：自绘标题栏全局拖曳区。
+- **结论**：336 条 J6-unlabeled 全部为同一族——`wisp_title_bar.dart:74-80` 的 `Expanded` + `GestureDetector`（`onPanStart` 拖窗、`onDoubleTap` 最大化），它是拖曳区、不是动作按钮，无文字属正常，产品无缺陷。探针 J6 把「可点、无文字、无 tooltip」的拖曳区误报成哑控件。
+- **证据**：探针 J6-unlabeled 路径 `Expanded←Row←…←WispTitleBar←Column←KeyedSubtree←_BodyBuilder`，唯一路径族；`wisp_title_bar.dart:73-80`。
+- **修法**：探针新增 `inTitleBarDrag(e)`（沿祖先找 Key `title-bar`），J6 判定时把拖曳区移入 `exemptUnlabeled`，批量打印 `EXEMPT|J6-titleBarDrag|…`；Caption 三钮自带 tooltip、标签非空，不受豁免影响。
+- **复验**：探针复跑 J6 `unlabeled=0`，336 条全部进豁免列表。
+
+#### WA-58 · 弹层「未开出层」只留证不判红，覆盖率假绿（P2，fixed，测试·覆盖门禁）
+
+- **范围**：探针普查 `scene-empty` / `probe-miss` 通道。
+- **结论**：触发点落空后，探针照常挂一份主界面读数，`_issue()` 只 `debugPrint` 留证、不进断言；`scene-empty`（该开出层却 `layers==0`）与 `probe-miss`（入口行找不到）都不会让测试变红。普查看着全绿，实际弹层根本没上屏——这是本轮「方法完善很久、实测问题仍漏」的主因之一。
+- **修法**：新增 `_overlayMiss` 收集器，census 判定 `expectsLayer && layers==0` 时记入；三个弹层测试（`overlays` / `overlaysDeep` / `overlaysPhone`）末尾 `expectOverlayOpened()` 硬判空。夹具内联造数的条件场景（固定指纹 / 信任候选 / 附件 / 续传缓存）按确定性对待，不另设豁免白名单——夹具没造出所需数据属夹具回归，同样要红。
+- **复验**：探针复跑 27 组全过，当前基线 400 场景无 `scene-empty` / `probe-miss`；analyze 清零。
+
+### 延后项复核（本轮未复测，保持 deferred）
+
+- **WA-08**：桌面档已不成立；手机档触控偏小并入 WA-52 跟踪。
+- **WA-09**：1440 设置页居中留白 202px 是否收窄列宽，待产品确认，本轮未复测。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-25 | 2.12.9 界面全量排查（只读） | 归集 WA-52（历史手机档分段 28）、WA-53（发送 busy 禁用态视觉）、WA-54（探针分组断链 9 场景）、WA-55（两条身份用例抖动）、WA-56（长文本防御）、WA-57（标题栏拖曳区 J6 误报）；未改产品代码；门禁基线全绿，探针快照提交前已还原 |
+| 2026-12-25 | WA-52/53/54/56/57 修复 | 52 分段外层抬高（桌面 34/手机 40）；53 禁用态 Opacity 0.45；54 探针切分组再点行；56 长文本 ellipsis+Flexible；57 标题栏拖曳区豁免。复跑探针 400 场景 tapSmall/unlabeled/scene-empty/probe-miss 全 0；analyze/balance/imports/audit/非golden 613/golden 31/更新日志 6 全绿；6 张 golden 随行高与层 AA 重录。WA-55 保持 open（隔离全过、并行抖动根因未复现，未加盲重试） |
+| 2026-12-25 | WA-58 覆盖门禁加固 | 弹层未开出层由 debugPrint 留证升级为收集器 + 测试末尾硬判空（`_overlayMiss`/`expectOverlayOpened`），条件场景不设白名单；探针 27 组复跑全过、analyze 清零 |
+| 2026-12-25 | 实机 / 界面核对（release 包） | 工作树代码 `flutter build windows --release` 出包；几何门 `window_geometry_check.py` PASS（boot 900×600，外框==客户区==子视图，两档缩放三者一致）；自测 `--wisp-selftest` 11 步 10 过：loopback 98304 字节逐字节一致、通知卡可见/首绘/上屏/真实入站/失焦/托盘唤回/任务栏点亮均过。唯一未过项 `main_not_black_activate` 与已装机基线包（2.12.9+109）报告逐位相同（mean 58.69、dark 0.436，activate 阈值 dark>0.4），判为基线既有自测阈值/环境读回事项，非本轮改动回归；本轮 diff 未触碰任何原生 runner / 激活 / 背景路径。窗口枚举：主窗口 `FLUTTER_RUNNER_WIN32_WINDOW` 900×600、通知卡 `WISP_TOAST` 372×164，启动可见性与基线一致。PrintWindow 亮度 0 为 Impeller/DirectComposition 黑帧读回限制，不作黑屏判据 |
+
+### 实机核对 · 遗留观察（未建新号，不阻塞本轮）
+
+- **自测 activate 黑屏阈值偏严**：`selftest.dart:685` activate 用 `dark > 0.4`，而同组 tray（`:536`）/ taskbar（`:566`）用 `dark > 0.6`；本机读回 dark 0.436 落在两者之间，activate 红、另两条过。基线包同样红，非本轮回归。后续若在 CI/实机稳定复现黑屏误报，应先统一三档 dark 阈值口径，再评估是否放宽；当前不盲改自测门。
+- **启动后主窗口 IsWindowVisible=false**：基线包与工作树包一致；`minimize_to_tray_` 只在 WM_CLOSE 生效，启动隐藏路径不在本轮 diff 内，留待真机人工确认是否为预期托盘启动。
+
+### 2026-12-25 · 启动灰框闪现 / 缩放问题勘查（未钉死，open，待真机取证）
+
+真机反馈两条：①刚启动时窗口阴影先闪成一个灰色实心框；②拖拽缩放窗口时出现各种几何/布局问题。本轮先做静态走查与可复现取证，未改产品代码。
+
+- **启动可见性时序（已核）**：`main.cpp:101-107` 只 `Create`，全程不主动 `Show`；窗口藏到 `MaybeShowOnStartup`（`flutter_window.cpp:1139-1154`）——首帧回调 `first_frame_ready_`、Dart 表态 `startup_decided_/startup_visible_` 都齐了才 `Show()`。`OnCreate`（`:756-795`）先剥 `WS_CAPTION`、设 `DWMWCP_ROUND`、`ApplyWindowPlacement` 摆位，再建引擎视图。主窗口非分层，`hbrBackground=0`（空擦除刷）；首帧壳 `_LaunchView` 是不透明 `Scaffold` 底色。
+- **灰框候选方向**：`NextFrameCallback` 在首帧**构建**完成时回调，DWM 合成上屏可能晚一个合成帧；`Show()` 到 Impeller 表面真正出图之间，DWM 可能把未绘内容连同圆角阴影合成成一个占位灰框。静态读不出「哪个合成帧在空帧上出图」，需真机抓启动前 1~2 秒录像/逐帧截图才能钉死。
+- **缩放静态走查（已核）**：`WM_GETMINMAXINFO`（`:1887-1894`）只钳 `ptMinTrackSize=900×600`（按 DPI 缩放），未误设 `ptMaxTrackSize`；`WM_NCCALCSIZE`（`:1900-1915`）正常态存提议外框→`DefWindowProc`→回填→`WVR_REDRAW`，最大化交还系统；`WM_NCHITTEST`（`:1920-1941`）边缘热区按 `max(frame, 8px)` 返回；`WM_SIZE` 子视图 `MoveWindow` 跟随。
+- **Dart 布局缩放矩阵（新增门禁，已过）**：新增 `test/resize_matrix_test.dart`，按宽 900/1000/1100/1200/1440/1920 × 高 600/720 共 12 档泵主壳、切遍四导航页并打开一次会话，无 `FlutterError`/溢出，12/12 过；非 golden 全量 625 过、analyze 清零。既有基准只覆盖 900/1200/1440 等离散点，中间过渡宽档此前未泵。
+- **本机取证限制（重申）**：本会话无头虚拟显示，窗口放大被钳回 900×600（`SetWindowPos` 1000/1200/1440/1920 均不生效，属环境钳制，非产品缺陷）；PrintWindow 为 Impeller/DirectComposition 黑帧读回。缩放过程中的表面跟随/错位、启动占位灰框都属于运行时合成层现象，本会话无法肉眼或截图复核。
+- **待真机信号**：①启动前 1~2 秒逐帧录像（看灰框是客户区底色还是外框阴影、持续几帧）；②拖拽缩放时具体症状（列宽错位 / 表面留缝 / 溢出裁切 / 边缘抓不住），最好附一次缩放录像。拿到信号前不动原生 runner，避免再次在自绘标题栏/圆角路径上引入回归。
+
+#### 2026-12-25 · 二轮复核（取证环境已量化，仍 open）
+
+- **虚拟屏实测**：`SystemInformation.VirtualScreen` 仅 640×480（工作区 640×432），单屏 `DISPLAY1`；显卡含 GameViewer Virtual Display Adapter 3840×2160，但本会话 GDI 桌面只绑到 640×480 合成面。窗口任何 `SetWindowPos` 到 >640 宽都被环境钳回 900×600，缩放过程无法在本会话复现。
+- **几何门本地读数（注意：PASS 在此为真空通过）**：`window_geometry_check.py` boot 帧 outer/client/child 三者均 900×600 一致；两档 `resize-1-2400×1500`、`resize-2-2000×1300` 实际仍停在 900×600（被虚拟屏钳回）。本轮已给脚本补「请求 vs 实际」钳制告警：被钳回的帧单独打 `GEOMETRY|WARN`，PASS 文案标注「N 帧被环境钳回，post-resize 跟随未实测」，不再把真空通过读成实测过缩放；退出码仍 0，不影响 CI 真实显示器上的判定。
+- **门禁基线（本轮复跑全绿）**：`flutter analyze` No issues；非 golden `flutter test --exclude-tags golden` 625 过；golden `flutter test --tags golden` 39 过。`.shots/` 三张 shell 本地基线（1112×690 亮/暗、1440×900）重录后 0.12~0.17% 仅抗锯齿边缘漂移，新候选与旧基线目检一致，未改布局；`.shots/` 不入库。
+- **截图通道逐项复核（仍不可用）**：`CopyFromScreen`/窗口 DC `BitBlt`/`PrintWindow` 0·1·2·3 均只回壁纸透穿或黑帧；`omni_device_use`（gcu）在准备阶段即返回 `CU_PREPARATION_FAILED: computerUse.isPipSystemEnvironmentInitialized`，PIP 桌面未初始化，`switchDesktop('main')` 同样被拦；本机无其它落盘录屏通道。启动灰框与缩放跟随都属合成层运行时现象，本会话拿不到可核对的帧。
+- **结论**：在拿到真实桌面会话或用户录像前，WA-52 同类的原生 runner 改动不落地；当前仅保留 Dart 缩放矩阵门禁与本地基线，不升版本、不提交原生改动。
+
+#### 2026-12-25 · 三轮：7B18 真实控制台一次性取证（空态几何已实测干净，帧级现象仍 open）
+
+经用户许可在 MS-7B18 取一次证（仅此一次）；装机包 `C:\Program Files\Wisp\wisp.exe` 读回 **2.12.9+109**，与 7B54 基线同版。取证结束后临时实例与全部抓图/脚本已不可逆删除，未在 7B18 落盘任何产物。
+
+- **截图通道结论修正**：7B54 隔离私有窗口站里 PrintWindow/CopyFromScreen/BitBlt 全黑帧是**该会话特有**；在 7B18 真实控制台（1920×1080 真实桌面，非 640×480 虚拟屏）上 `PrintWindow(flag=3)` 可正常镜像 Impeller 表面，首帧、各导航页、最大化/还原均可读到客户区像素。此前「PrintWindow 一律黑帧」的口径不适用于真实控制台，台账其余条目里的黑帧限制仍以 7B54 隔离站为准。
+- **原生几何实测（空态，已核）**：窗口类 `FLUTTER_RUNNER_WIN32_WINDOW`；`hbrBackground=0`（空擦除刷）；GWL_STYLE `0x140F0000`（thickframe + sysmenu + 最小/最大化框 + 可见/剪枝兄弟），`WS_CAPTION` 已在 `OnCreate` 剥除。`WM_GETMINMAXINFO` 最小尺寸 **900×600** 钳制生效：请求 800×560、760×560 均被钳回 900×600；≥最小档 outer 矩形 == client 矩形（自绘标题栏铺满整窗，无原生边框）。逐档实测 1000×600 / 1200×720 / 1440×820 / 1920×1000 / 900×720，空态表面跟随，未见留缝、黑边、裁切或列错位；最大化/还原 AX 态切换正常，无留缝。
+- **启动灰框仍取不到**：shell 仅能经 `Process.MainWindowHandle` 触达 HWND，句柄在进程拉起后约 2055ms 才暴露；首帧可达采样（约 3203ms）客户区已完整出图（`_LaunchView` 底色 + 图标 + 文案）。灰框发生在 HWND 暴露之前的 DWM 帧/阴影层：PrintWindow 只裁剪客户区、不含外框圆角与投影，gcu 通道也无法强制拉起全新进程首帧。故「占位灰框是客户区初始底色还是 DWM 空窗投影、持续几帧」仍无法由本侧钉死。
+- **本轮仍未覆盖的现场**：①有数据现场（会话列表 / 联系人 / 传输记录、长文本、多附件）下的缩放重排；②连续拖拽 live 合成帧——gcu 无 resize/矩形 API、PIP 表面固定，静态 `SetWindowPos` 分步改尺寸不等于松手前的连续合成；③暗色主题首帧。
+- **处置**：本轮未改任何产品代码、未升版本、未提交原生改动。原生钳制、外框一致性、空态重排在真实控制台已实测干净；缺陷 A（启动占位灰框帧级根因）与缺陷 B（有数据现场缩放症状）仍需真机启动前 1~2 秒逐帧录像 + 一段有数据现场的拖拽缩放录像才能对到具体帧。
+
+#### 2026-12-25 · 四轮：残影定性 + 缩放退出补漏（部分落地，帧级根因仍 open）
+
+用户上传一张 1800×1200 截图：沿左上到右下逐级变实的一串 Wisp 窗口副本（标题/轨图标/三钮/底部齿轮重复约 5 组，最右活窗口为设置·关于 2.12.9+109）。本轮在 7B54 对代码与运行 HWND 做了对照复核，并落地一处保守补漏（不动 NCCALCSIZE/NCHITTEST/样式）。
+
+- **排除多窗口叠放（枚举实测）**：EnumWindows 全量枚举当前会话顶层窗口，Wisp 相关仅 1 个主窗 `FLUTTER_RUNNER_WIN32_WINDOW`（pid 6456）+ 1 个通知卡 `WISP_TOAST`（372×164），无第二主窗。单实例 `Local\Wisp.Desktop.SingleInstance` 守卫在 `main.cpp:67-73`，第二启动 `ActivateExistingWindow` 后置前退出。截图里的逐级副本是**移动/缩放后旧位置像素未擦除的重绘残影（afterimage）**，不是多个真实窗口叠放；月牙状齿轮是旧位置被窗口边缘裁切的残留形态。
+- **父窗命中判定对称（探针实测）**：对隐藏默认态主窗直接 `SendMessage(WM_NCHITTEST)` 扫四边扫描线，左/右/上/下热区各 8px 对称命中（`HTLEFT/RIGHT/TOP/BOTTOM`，四角 `HTTOPLEFT/TR/BL/BR`），内部返回 `HTCLIENT`；`WM_GETMINMAXINFO` 只钳 900×600、未误设最大尺寸。父窗 `WM_NCHITTEST` 分支（`flutter_window.cpp:1920-1941`）与子视图转发链（`win32_window.cpp:274-293`）读码对称，未见左右偏置。
+- **与上游 stock 模板对照**：本机 `flutter/packages/flutter_tools/templates/app/windows.tmpl/runner/win32_window.cpp` 与 `flutter_window.cpp` 逐段比对——类注册 `CS_HREDRAW|CS_VREDRAW`、`hbrBackground=0`、`WS_OVERLAPPEDWINDOW`、`WM_SIZE` 子视图 `MoveWindow(...,TRUE)` 均与 stock 一致。Wisp 相对 stock 的自绘偏离仅：①`OnCreate` 剥 `WS_CAPTION` + 设 `DWMWCP_ROUND`；②`WM_NCCALCSIZE` 正常态把客户区铺满整个外框（非客户区归零）；③自定义 `WM_NCHITTEST` 边缘热区；④`SetChildContent` 替换引擎子视图过程做 NCHITTEST 转发；⑤独立分层通知卡。
+- **既有补绘链路未覆盖缩放/移动退出**：`ForceMainWindowRepaint()`（置顶→落回 + ForceRedraw + RedrawWindow）与 `ScheduleRestoreRedraws()`（60/120/240/480/960ms 六步连扫）目前只在「收起置顶通知卡后激活主窗」「从隐藏态恢复」两条路径触发；`WM_EXITSIZEMOVE`（拖拽/缩放松手）只落盘位置（`:1952-1955`），不触发补绘。Impeller 交换链重建异步，松手后若旧帧残留，现有连扫不会覆盖这条路径。
+- **本轮落地（保守补漏，非根因定论）**：`WM_EXITSIZEMOVE` 松手落盘后，补调 `ForceMainWindowRepaint()` + `ScheduleRestoreRedraws()`——把既有恢复路径用的补绘连扫接到拖拽/缩放退出路径，覆盖 Impeller 交换链重建异步留下的旧帧残留；两个补绘方法内部已判可见/非最小化，隐藏态不空跑。`windows_native_guard_test.dart` 加一条源码护栏钉死这条触发路径（落盘 + 单次强绘 + 异步连扫三者齐全）。未改 NCCALCSIZE 几何、NCHITTEST 判定、背景刷、窗口样式。
+- **本地门禁（本轮）**：`flutter analyze lib test` No issues；非 golden 626 过、golden 39 过；原生护栏 8/8 过。C++ 本机无 MSVC 工具链，编译链接以 CI / 官方 CLI release 出包为准；残影是否在松手后被连扫彻底清掉、右侧两角抓不住的偏置，仍需真实桌面会话的连续拖拽帧复核。
+- **未钉死项**：残影究竟来自交换链旧帧未清、空背景刷擦除、还是 NCCALCSIZE 非客户区归零后右/下边缘表面与客户区差 1px，静态读不出帧级证据；「右侧两角抓不住、左侧可抓」在父窗探针里对称，偏置若存在更可能落在子视图覆盖边界或标题栏右三钮遮挡。启动灰框（缺陷 A）仍在首帧前 DWM 帧层，未在本轮触碰。
+
+#### 2026-12-25 · 五轮：缩放热区起循环链路补齐（非客户按下/松开转发落地）
+
+针对「右侧两角抓不住、左侧可抓」那条 open 项，本轮不再等连续拖拽帧，回到代码链路定位并落地。
+
+- **复核排除项**：父窗 `WM_NCHITTEST` 判定对称（`:1920-1941`，左/右/上/下与四角分支一一对应）；运行 HWND 实测 outer==client==子视图、四边零间隙（96DPI 隐藏默认态）；Dart 侧标题栏三钮/手势只吃 Dart 指针事件，拦不住原生非客户区命中与消息。父窗探针此前直连父窗、绕开了引擎子视图这一跳，所以对称读数掩盖了子视图这一层的缺口。
+- **根因（代码层）**：`WM_NCLBUTTONDOWN` 按 MSDN「发给光标所在的窗口」，即铺满客户区的引擎子视图；`DefWindowProc` 只对收到该消息的窗口起缩放/移动循环，子视图收到后既不转发、也起不了父窗的系统循环。2.12.5 的子视图过程替换只转发了 `WM_NCHITTEST`（只决定光标形态），非客户区的按下/松开留在子视图被吞——热区光标是对的，但点下去起不了循环。左/上侧若残留 DWM 边框细缝（子视图未覆盖的真实非客户区）仍能直连父窗起循环，右/下侧被子视图覆盖后被吞，与「右两角死、左侧活」的实测现象一致。
+- **本轮落地**：`win32_window.cpp` `ChildViewProc` 在 `WM_NCLBUTTONDOWN`/`WM_NCLBUTTONUP` 且父窗 `WM_NCHITTEST` 命中非客户区时，先 `ReleaseCapture()`，再 `PostMessage(parent, message, wparam, lparam)` 异步投递给顶层窗，由父窗 `DefWindowProc` 跑系统循环；客户区仍退回引擎原过程，不吞正常鼠标输入。触发方式对齐既有标题栏拖拽（`windowStartDrag`：ReleaseCapture + PostMessage(WM_NCLBUTTONDOWN, HTCAPTION)），不在子视图过程里嵌套进模态循环。未改 NCCALCSIZE 几何、NCHITTEST 判定、背景刷、窗口样式。
+- **源码护栏**：`windows_native_guard_test.dart` 新增一条，钉死子视图拦截 `WM_NCLBUTTONDOWN`/`WM_NCLBUTTONUP`、`ReleaseCapture()`、`PostMessage(parent, message, wparam, lparam)` 三者齐全，防止以后又被改回只转发 NCHITTEST。
+- **本地门禁**：`flutter analyze lib test` No issues；`flutter test` 全量 **666 过**（含既有 golden 基准）；原生护栏 9/9 过。C++ 本机无 MSVC，编译链接以 CI / 官方 CLI release 出包为准；八边/四角缩放循环是否在真机全部起得来，仍需官方产物装机后真实桌面复核。
+- **仍 open**：①启动占位灰框（缺陷 A）在首帧前 DWM 帧层，本轮未触碰；②松手残影是否被四轮连扫彻底清掉，待真机复核；③WA-55 两条身份/发现用例并行抖动，根因未复现。
+
+#### 2026-12-25 · 六轮：WA-09 收口（760 阅读列宽，按设计保留）
+
+产品确认：设置页 1440 下居中留白**不收窄列宽**，保留 `kReadingContentWidth = 760`。
+
+- **口径**：760 是会话 / 联系人 / 文件 / 设置共用的阅读型正文列宽，宽窗两侧留白为有意的阅读边距，与会话/历史/联系人同口径，非挤迫或错位缺陷；设置行（标签 + 开关/取值）在 760 下不局促。
+- **处置**：WA-09 置 closed（by-design），本轮不改任何布局代码、不动列宽令牌。1440 下设置内容列两侧约 213px 留白属预期。
+- **复核基线**：探针 27 组全过，tapSmall/unlabeled/clipHard/gapZero/centerOff 全 0；balance 0、imports 0、audit P0/P1/P2 0；analyze 清零。
+- **仍 open（不变）**：启动占位灰框（缺陷 A）、松手残影真机复核、WA-55 并行抖动；右角热区转发与残影补绘待官方 CLI 产物装机复核。
+
+#### 2026-12-25 · 七轮：缺陷 A 形态纠正——空白外框是未覆盖客户区透出壁纸（非阴影）
+
+用户上传 1933×1303 截图并纠正此前描述：出现的不是「阴影变成灰框」，而是主窗一块未被引擎表面覆盖的客户区，透出桌面壁纸（失焦时停留、正常启动时一闪而过）。
+
+- **像素取证（截图）**：外层浅蓝区与窗外天空壁纸同色（外 `#C1D5E0` ≈ 内 `#C2D6DF`），左侧未覆盖区透出岩石壁纸；内层为引擎已绘制的白色界面。即主窗客户区存在一块透明/未绘制区域，引擎表面矩形比主窗客户区小、偏向右下。
+- **代码排除**：runner 仅主窗（`FLUTTER_RUNNER_WIN32_WINDOW`）+ 通知卡（`WISP_TOAST`，`WS_EX_LAYERED`）两个顶层窗；主窗未设 layered/透明扩展样式，无 acrylic/window 类插件（pubspec 仅 provider/shared_preferences/file_picker/crypto/lpinyin/basic_utils/ffi）。子视图挂接与 `WM_SIZE` 跟随与 Flutter stock 模板逐行一致（`SetChildContent` 挂父窗 + `MoveWindow` 到客户区；`WM_SIZE` 再 `MoveWindow` 子视图）。
+- **本机过渡实测（隔离会话，640×480 虚拟屏）**：正常态主窗 `FLUTTERVIEW` 矩形与主窗完全一致；最大化态仅 7px 标准非客户边距；最小化/还原/取消最小化后两者仍对齐。本会话复现不出截图里的偏右下大矩形内缩，且 PrintWindow 为 Impeller/DirectComposition 黑帧读回，取不到真实合成帧。
+- **未钉死项**：引擎表面在真实桌面某条过渡路径（启动首帧 / 隐藏→恢复 / 缩放移动）后未铺满客户区的触发条件，本隔离会话无法复现；不盲改自绘标题栏/NCCALCSIZE/边框几何（2.12.1、2.12.2、2.12.5 已三次几何回归）。
+- **下一步候选（待官方 CLI 产物在真实桌面装机）**：①自测通道补主窗 vs `FLUTTERVIEW` 矩形对照读数，真机上直接给出是否内缩及差值；②显示/激活/移动路径对子视图再做一次对齐客户区的防御性 `MoveWindow`（同 stock 矩形，不改几何）；③首帧上屏前客户区底色与引擎表面收口。
+
+#### 2026-12-25 · 八轮：几何门过渡态覆盖 + stock 对照结论（缺陷 A 仍 open）
+
+- **几何门补齐过渡态**：`tools/window_geometry_check.py` 在 boot/两档静态缩放之外，接入 maximize→restore-after-max、minimize→restore-after-min 两段隐藏→露面路径；最大化态只要求 client==child 且不越出外框（保留系统边框），正常态仍 outer==client==child。隔离会话实测装机包 2.12.9+109：boot/restore-after-max/restore-after-min 三对齐 900×600；maximize outer(-7,-7,893,593)、client/child(0,0,886,586) 为 7px 标准边距；两档缩放被虚拟屏钳回并打 WARN，PASS 文案标注未实测。`py_compile` 过、脚本退出码 0。
+- **stock 对照结论（代码层）**：与引擎仓库 `dev/benchmarks/complex_layout` 模板逐段比对，父/子窗管理与 stock 一致：类注册 `hbrBackground=0`、`WM_SIZE`/`WM_DPICHANGED`/`WM_ACTIVATE` 子视图 `MoveWindow`/`SetFocus`、`SetChildContent` 挂父窗、`FlutterWindow::MessageHandler` 末尾 `return Win32Window::MessageHandler` 把子视图跟随交回基类。Wisp 相对 stock 的原生偏离仅在 `flutter_window.cpp`：剥 `WS_CAPTION`+圆角偏好、`WM_NCCALCSIZE` 客户区铺满、`WM_NCHITTEST` 边缘热区、位置记忆恢复、补绘连扫。父/子 HWND 树上找不到偏右下内缩的来源。
+- **未钉死项（不变）**：截图里未覆盖客户区偏右下、透出壁纸；若子视图 HWND 已铺满客户区（隔离会话探针三对齐），差值落在引擎交换链/合成层内部，runner 侧 HWND 矩形读不到。仍需真实桌面官方产物上的几何门读数 + 一帧可见合成图，才能区分「子视图 HWND 内缩」与「表面内部偏移」。不盲改 NCCALCSIZE/边框几何（已有三次几何回归前科）。
+- **本地门禁**：`flutter analyze lib test` No issues；原生护栏 9/9 过。C++ 本机无 MSVC，编译链接以 CI/官方 CLI 产物为准。
+
+#### 2026-12-25 · 九轮：露面/恢复路径子视图防御性重对齐 + 几何遥测（缺陷 A 仍 open）
+
+- **本地编译环境纠正**：旧台账「本机无 MSVC」已过时。实测本机装有 MSVC `14.52.37025` + VS 自带 CMake/Ninja，`flutter build windows --release` 本地编译链接干净（约 20~40s 出 `build\windows\x64\runner\Release\wisp.exe`）。本地编译产物仅作兜底与自检，**不作验收产物**，实机验收口径仍只认官方 CLI 打包产物。
+- **几何遥测（只读，不改几何）**：`flutter_window.cpp` 新增 `LogGeometry(tag)`，把主窗外框 / 客户区 / 子视图 HWND 矩形与可见/最小化/最大化态写进 `wisp_native_debug.log`，挂在 oncreate、first-frame、after-show、wmsize、showwindow、activate 六个节点。真机复现后读该日志即可区分「子视图 HWND 内缩」与「表面内部偏移」，不依赖连续帧录像。
+- **防御性子视图重对齐**：新增 `SyncChildToClient()`——按当前客户区 `MoveWindow` 子视图并补发一次 WM_SIZE，逼引擎表面按当前客户区重排；已是同尺寸则为 no-op，不产生新偏移。挂到三处隐藏→露面 / 回焦路径：`MaybeShowOnStartup` 露面后、`RestoreWindow` 托盘恢复后、`WM_ACTIVATE` 回焦时。依据：隐藏态期间父窗矩形不变，露面不发 WM_SIZE，子视图交换链可能仍停在隐藏态布局；这是八轮列的候选②，本轮落地。
+- **本地隔离会话实测（640×480 虚拟屏）**：GEO 读数 oncreate / first-frame `outer==client==child=(0,0,900,600)`，本会话链路无偏移；窗口按托盘启动保持 `vis=0`，不触发 after-show/activate。`flutter analyze lib test` No issues；非 golden 627 过；原生护栏 9/9 过；本地 release 构建成功。
+- **仍 open（不变）**：①缺陷 A 在真实桌面某条过渡路径触发的表面未铺满，待官方 CLI 产物装机后用 GEO 日志 + 可见合成图定位；②松手残影是否被连扫彻底清掉，真机复核；③右角热区转发真机复核；④WA-55 两条身份/发现用例并行抖动，根因未复现（禁止加盲重试）。

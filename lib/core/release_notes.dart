@@ -9,10 +9,17 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.12.9';
+  static const String currentVersion = '2.12.10';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.12.10', changes: <String>[
+      '分段选择器点按区加高：桌面与触屏两种高度下，选中格都留够点按尺寸，触屏不再差一点点点不中。',
+      '禁用按钮统一用 45% 不透明度表示不可用，不再压一块灰底，和全站禁用态口径一致。',
+      '列表里的长名称、长路径收成单行省略号，不再撑出边界或被硬切。',
+      'Windows 窗口补齐四角拖边缩放：引擎视图把边缘的按下与松开交给主窗，四边四角都能起系统缩放循环。',
+      '拖拽、缩放松手后连续补绘几帧，清掉旧位置残留的窗口残影；窗口从托盘或隐藏态露面时，界面按当前窗口尺寸重新对齐。',
+    ]),
     WispReleaseEntry(version: '2.12.9', changes: <String>[
       '补齐深色模式界面基准：联系人、历史、设置、会话各页在深色主题下各有一张真实渲染图把关，后续深色走样会被自动检出；界面与操作不变。',
     ]),

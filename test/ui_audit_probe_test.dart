@@ -182,6 +182,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    _overlayMiss.clear();
   });
 
   /// 每个场景用独立 key 重挂整棵树。
@@ -652,6 +653,12 @@ void main() {
     census(tester, scene, width, theme);
   }
 
+  /// 弹层普查收尾：该开出一层的场景一个都不能落空（见 [_overlayMiss]）。
+  void expectOverlayOpened() {
+    expect(_overlayMiss, isEmpty,
+        reason: '弹层场景未开出层：${_overlayMiss.join('、')}');
+  }
+
   /// 触发场景；找不到目标时把树里现有 tooltip 打出来，避免「静默没进去」。
   /// 手机档底栏没有 tooltip，按可见标签文字兜底。
   Future<void> tapTip(WidgetTester tester, String tip, String scene) async {
@@ -942,6 +949,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// 设置分组导航：右栏只渲染当前分组，点行前必须先切到所在分组，否则
+  /// 行不在树上（probe-miss），弹层根本没开出（WA-54）。分组序号同
+  /// `SettingsPage.categories`：0 本机 / 1 网络 / 2 接收 / 3 外观 / 4 系统 / 5 关于。
+  Future<void> tapSettingGroup(
+      WidgetTester tester, int index, String scene) async {
+    final Finder f = find.byKey(ValueKey<String>('settings-cat-$index'));
+    if (f.evaluate().isEmpty) {
+      _issue('probe-miss', scene, 'settings group $index 缺失');
+      return;
+    }
+    await tester.tap(f.first);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> actOverlayDeep(
       WidgetTester tester, String scene, AppState state) async {
     switch (scene) {
@@ -1012,24 +1033,30 @@ void main() {
         ];
         state.notifyListeners();
         await tester.pumpAndSettle();
+        await tapSettingGroup(tester, 1, scene);
         await tapRow(tester, '网络接口', scene);
       case 'sheet-manual-connect':
         await tapTip(tester, '新消息', scene);
         await tapText(tester, '手动输入 IP 连接', scene);
       case 'sheet-update':
         await tapTip(tester, '设置', scene);
+        await tapSettingGroup(tester, 5, scene);
         await tapRow(tester, '检查更新', scene);
       case 'sheet-release-notes':
         await tapTip(tester, '设置', scene);
+        await tapSettingGroup(tester, 5, scene);
         await tapRow(tester, '更新日志', scene);
       case 'sheet-walkthrough':
         await tapTip(tester, '设置', scene);
+        await tapSettingGroup(tester, 5, scene);
         await tapRow(tester, '键盘走查', scene);
       case 'sheet-update-cadence':
         await tapTip(tester, '设置', scene);
+        await tapSettingGroup(tester, 5, scene);
         await tapRow(tester, '自动检查更新', scene);
       case 'sheet-scan-interval':
         await tapTip(tester, '设置', scene);
+        await tapSettingGroup(tester, 1, scene);
         await tapRow(tester, '周期扫描', scene);
       case 'sheet-text-compose':
         // 发送弹层里的「文字」：走的是同一个 `_TextSheet`，但它是唯一一个
@@ -1052,6 +1079,7 @@ void main() {
         ];
         state.notifyListeners();
         await tester.pumpAndSettle();
+        await tapSettingGroup(tester, 1, scene);
         await tapRow(tester, '网络接口', scene);
       // ---- 确认类 ----
       case 'dlg-conv-delete':
@@ -1089,6 +1117,7 @@ void main() {
         await tapRow(tester, '识别用户名', scene);
       case 'dlg-edit-port':
         await tapTip(tester, '设置', scene);
+        await tapSettingGroup(tester, 1, scene);
         await tapRow(tester, '监听端口', scene);
       case 'dlg-pin':
         // 这一行没有 onTap，开关自己带动作；「已设过 PIN」与「第一次设」
@@ -1125,6 +1154,7 @@ void main() {
         // 白名单添加：候选只认「有稳定标识且还没在名单里」，一条都没有时
         // 会退化成提示。seeded 的三台设备正好都是候选，采的是列表那张脸。
         await tapTip(tester, '设置', scene);
+        await tapSettingGroup(tester, 2, scene);
         final Finder addTrusted = find.text('＋ 添加设备');
         await tester.ensureVisible(addTrusted.first);
         await tester.pumpAndSettle();
@@ -1134,6 +1164,7 @@ void main() {
         // 条件行 + 危险确认，两步都得走真界面：容量数字是 `Format.bytes`
         // 现算的，正文长短随它变，窄窗最容易在这里露出第三行。
         await tapTip(tester, '设置', scene);
+        await tapSettingGroup(tester, 2, scene);
         await tapRow(tester, '续传缓存', scene);
       case 'sheet-attachment-actions':
         // 多附件消息的二级入口：消息菜单里的「附件操作」点开才是这一层。
@@ -1233,6 +1264,7 @@ void main() {
             await shot(tester, scene, widthName, theme, seeded(),
                 (AppState state) => actOverlay(tester, scene, state));
           }
+          expectOverlayOpened();
         } finally {
           DesktopService.debugSetDesktopPlatform(null);
           tester.view.reset();
@@ -1261,6 +1293,7 @@ void main() {
             await shot(tester, scene, widthName, theme, stateFor(scene),
                 (AppState state) => actOverlayDeep(tester, scene, state));
           }
+          expectOverlayOpened();
         } finally {
           DesktopService.debugSetDesktopPlatform(null);
           tester.view.reset();
@@ -1279,6 +1312,7 @@ void main() {
           await shot(tester, scene, '420p', theme, seeded(),
               (AppState state) => actOverlayDeep(tester, scene, state));
         }
+        expectOverlayOpened();
       } finally {
         DesktopService.debugSetDesktopPlatform(null);
         tester.view.reset();
@@ -1461,6 +1495,14 @@ final Map<String, dynamic> _report = <String, dynamic>{
   'runs': <Map<String, Object?>>[],
 };
 
+/// 弹层普查里「该开出一层却没开出」的场景（scene@width/theme）。
+///
+/// 早先这类缺口只 `debugPrint` 留证、不判红：触发点落空后普查照常输出一份
+/// 主界面读数，数字全绿而弹层根本没上屏（WA-54）。现在收进收集器，在弹层
+/// 测试末尾硬判空；夹具内联造数的条件场景（固定指纹 / 信任候选 / 附件）也按
+/// 确定性对待——夹具没造出所需数据属于夹具回归，同样要红。
+final List<String> _overlayMiss = <String>[];
+
 List<Map<String, Object?>> get _runs =>
     _report['runs'] as List<Map<String, Object?>>;
 
@@ -1507,6 +1549,7 @@ void census(
   final List<String> smallFont = <String>[];
   final List<String> labelFont = <String>[];
   final List<String> unlabeled = <String>[];
+  final List<String> exemptUnlabeled = <String>[];
   final List<String> exemptTap = <String>[];
   final List<String> exemptIcon = <String>[];
   final List<String> exemptGraphic = <String>[];
@@ -1674,7 +1717,11 @@ void census(
           }
           final String label = labelOf(e);
           if (label.isEmpty) {
-            unlabeled.add('$type $size ← ${pathOf(e)}');
+            if (inTitleBarDrag(e)) {
+              exemptUnlabeled.add('$type $size ${_clip(labelOf(e))}');
+            } else {
+              unlabeled.add('$type $size ← ${pathOf(e)}');
+            }
           }
           // J5 只对「盒子里只有一个字形」的图标按钮成立：文字 + 尾部小箭头
           // （排序「最新 ▾」）本来就不是居中的图标，按字形中心判会永远偏 17.75。
@@ -1820,6 +1867,9 @@ void census(
   for (final String s in unlabeled) {
     _issue('J6-unlabeled', at, s);
   }
+  for (final String s in exemptUnlabeled) {
+    debugPrint('EXEMPT|J6-titleBarDrag|$at|$s');
+  }
   for (final String s in centerOff) {
     _issue('J5-centerOff', at, s);
   }
@@ -1943,6 +1993,7 @@ void census(
       scene.startsWith('menu-');
   if (expectsLayer && layers == 0) {
     _issue('scene-empty', scene, '弹层场景没有开出任何一层');
+    _overlayMiss.add('$scene@$width/$theme');
   }
   _runs.add(<String, Object?>{
     'scene': scene,
@@ -2196,6 +2247,24 @@ bool inIndexBar(Element e) {
     if (found) return false;
     final Key? k = a.widget.key;
     if (k is ValueKey<String> && k.value.startsWith('index-bar')) {
+      found = true;
+      return false;
+    }
+    return true;
+  }
+
+  e.visitAncestorElements(up);
+  return found;
+}
+
+/// 是不是自绘标题栏里的窗口拖曳区：它吃 pan/doubleTap 拖窗、最大化，
+/// 不是动作按钮，无文字属正常，不计 J6 哑控件（WA-57）。
+bool inTitleBarDrag(Element e) {
+  bool found = false;
+  bool up(Element a) {
+    if (found) return false;
+    final Key? k = a.widget.key;
+    if (k is ValueKey<String> && k.value == 'title-bar') {
       found = true;
       return false;
     }

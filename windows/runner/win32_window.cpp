@@ -275,8 +275,9 @@ LRESULT CALLBACK Win32Window::ChildViewProc(HWND const child,
                                             UINT const message,
                                             WPARAM const wparam,
                                             LPARAM const lparam) noexcept {
+  HWND const parent = GetParent(child);
+
   if (message == WM_NCHITTEST) {
-    HWND const parent = GetParent(child);
     if (parent != nullptr) {
       const LRESULT hit = SendMessage(parent, message, wparam, lparam);
       if (hit != HTCLIENT) {
@@ -284,7 +285,28 @@ LRESULT CALLBACK Win32Window::ChildViewProc(HWND const child,
       }
     }
   }
-  Win32Window* that = GetThisFromHandle(GetParent(child));
+
+  // 落在边缘缩放 / 标题非客户区的鼠标按下与松开，子视图原过程不会在顶层
+  // 窗口起缩放 / 移动循环：DefWindowProc 只对收到该消息的窗口生效，子视图
+  // 收到后既不转发、也起不了父窗的系统循环。这里在命中非客户区时把按下 /
+  // 松开一并转给顶层窗口，由父窗 DefWindowProc 跑系统循环；内部客户区仍
+  // 退回引擎原过程，不吞掉正常鼠标输入。
+  if (parent != nullptr &&
+      (message == WM_NCLBUTTONDOWN || message == WM_NCLBUTTONUP)) {
+    const LRESULT hit = SendMessage(parent, WM_NCHITTEST, wparam, lparam);
+    if (hit != HTCLIENT) {
+      if (message == WM_NCLBUTTONDOWN) {
+        ReleaseCapture();
+      }
+      // 与标题栏拖拽同一套触发：把非客户区动作投递给顶层窗，由父窗
+      // DefWindowProc 起系统循环；PostMessage 异步投递，不在子视图过程里
+      // 嵌套进模态循环。
+      PostMessage(parent, message, wparam, lparam);
+      return 0;
+    }
+  }
+
+  Win32Window* that = GetThisFromHandle(parent);
   if (that != nullptr && that->original_child_proc_ != nullptr) {
     return CallWindowProc(that->original_child_proc_, child, message, wparam,
                           lparam);

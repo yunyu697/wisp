@@ -197,6 +197,8 @@ class _PeerHeader extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           session.peerAlias,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -207,6 +209,8 @@ class _PeerHeader extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           outgoing ? '正在发送到 ${session.peerIp}' : '来自 ${session.peerIp}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

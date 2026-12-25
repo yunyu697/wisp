@@ -156,6 +156,41 @@ void main() {
         reason: '内部区域必须退回引擎视图原过程，不能吞掉正常鼠标输入');
   });
 
+  test('引擎视图必须把非客户区按下/松开转发给顶层窗（缩放热区起循环回归）', () {
+    // 仅转发 WM_NCHITTEST 只决定光标形态；落在边缘缩放/标题非客户区的
+    // WM_NCLBUTTONDOWN / WM_NCLBUTTONUP 若留在子视图，父窗 DefWindowProc
+    // 起不了缩放/移动循环。护栏钉死这条按下/松开转发链，避免热区只有光标、
+    // 拖不动。
+    final File winCpp = File('windows/runner/win32_window.cpp');
+    final String winCppText = winCpp.readAsStringSync();
+
+    expect(winCppText, contains('WM_NCLBUTTONDOWN'),
+        reason: '子视图过程必须拦截非客户区左键按下并转发顶层窗');
+    expect(winCppText, contains('WM_NCLBUTTONUP'),
+        reason: '子视图过程必须拦截非客户区左键松开并转发顶层窗');
+    expect(winCppText, contains('ReleaseCapture()'),
+        reason: '转发前必须先释放子视图上的鼠标捕获');
+    expect(winCppText, contains('PostMessage(parent, message, wparam, lparam)'),
+        reason: '非客户区动作须异步投递到顶层窗，由父窗 DefWindowProc 起循环');
+  });
+
+  test('WM_EXITSIZEMOVE 松手后必须补绘连扫（拖拽/缩放残影回归）', () {
+    // 拖拽 / 缩放松手后若不补绘，Impeller 交换链旧帧可能在旧位置留下一串
+    // 残影。复用既有 ForceMainWindowRepaint + ScheduleRestoreRedraws 连扫，
+    // 钉死这条触发路径，避免以后又被改回只落盘位置。
+    final RegExp ex = RegExp(r'message == WM_EXITSIZEMOVE\b');
+    final Match? exMatch = ex.firstMatch(cppText);
+    expect(exMatch, isNotNull, reason: '必须保留 WM_EXITSIZEMOVE 分支');
+    final int ifOpen = cppText.lastIndexOf('if (', exMatch!.start);
+    final String body = bodyOf(cppText, cppText.indexOf('{', ifOpen));
+    expect(body, contains('SaveWindowPlacement()'),
+        reason: '松手后仍要落盘窗口位置');
+    expect(body, contains('ForceMainWindowRepaint()'),
+        reason: '松手后必须先强制重绘一次');
+    expect(body, contains('ScheduleRestoreRedraws()'),
+        reason: '松手后必须启动异步连扫覆盖交换链重建空窗');
+  });
+
   test('去 caption 的自绘标题栏必须显式要求窗口外框圆角（2.12.0 回归）', () {
     // 2.12.0 自绘标题栏去掉 WS_CAPTION 后，窗口变为非标准边框，DWM 不再按
     // 默认给外框圆角；必须在主窗口上显式设 DWMWCP_ROUND，恢复改之前的外框形状。

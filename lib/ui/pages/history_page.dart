@@ -126,9 +126,9 @@ class _HistoryPageState extends State<HistoryPage> {
             alignment: Alignment.centerLeft,
             child: SizedBox(
               width: wide ? 296 : double.infinity,
-              // 容器 32 + 内边距 2×2 时里面只剩 28，触屏按不够 32；
-              // 触屏把外层抬到 36，内格正好 32（WA-25）。
-              height: wide ? 32 : 36,
+              // 分段外层容器上下各 4px 内边距，内格 = 外层高 − 8。
+              // 触屏内格须 ≥32 → 外层 40；桌面内格留余量 ≥24 → 外层 34（WA-52）。
+              height: wide ? 34 : 40,
               child: WispSegmented<_HistoryFilter>(
                 items: <WispSegmentItem<_HistoryFilter>>[
                   WispSegmentItem(

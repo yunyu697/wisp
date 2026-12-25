@@ -39,6 +39,9 @@ except OSError:
 GW_CHILD = 5
 SWP_NOMOVE = 0x0040
 SWP_NOACTIVATE = 0x0010
+SW_MAXIMIZE = 3
+SW_MINIMIZE = 6
+SW_RESTORE = 9
 
 # 两档都高于应用最小窗口（900×600 逻辑），避免被 WM_GETMINMAXINFO 钳回最小尺寸，
 # 保证测到的是一次真实缩放后的几何。
@@ -93,7 +96,8 @@ def measure(hwnd):
     return outer, client, child
 
 
-def report(tag, outer, client, child, problems):
+def report(tag, outer, client, child, problems, warnings=None,
+           requested=None, zoomed=False):
     ow, oh = outer[2] - outer[0], outer[3] - outer[1]
     cw, ch = client[2] - client[0], client[3] - client[1]
     cw_child = (child[2] - child[0]) if child else None
@@ -104,14 +108,32 @@ def report(tag, outer, client, child, problems):
         f"{ow}/{cw}/{cw_child} H={oh}/{ch}/{ch_child}"
     )
 
+    # 环境把窗口钳回最小/工作区尺寸时，请求的缩放根本没生效；此时三相等是
+    # 真空通过，必须单独告警，不能和真实 post-resize 几何混在一起。
+    if requested is not None:
+        rw, rh = requested
+        if abs(ow - rw) > 1 or abs(oh - rh) > 1:
+            print(
+                f"GEOMETRY|WARN|{tag}|窗口被钳回 {ow}×{oh}，"
+                f"未达到请求 {rw}×{rh}，本帧几何跟随未被实测"
+            )
+            if warnings is not None:
+                warnings.append(tag)
+
     if child is None:
         problems.append(f"[{tag}] 主窗口没有 Flutter 子视图")
         return
-    # 客户区必须铺满整个外框：原点与宽高都要一致，否则子视图被裁进陈旧客户区。
-    if outer != client:
-        problems.append(f"[{tag}] 外框与客户区不一致 outer={outer} client={client}")
+    # 子视图必须铺满客户区（这条在最大化态同样必须成立）。
     if client != child:
         problems.append(f"[{tag}] 客户区与子视图不一致 client={client} child={child}")
+    # 最大化态保留系统非客户边距，outer 与 client 本就相差标准边框，不要求相等；
+    # 正常态客户区铺满整个外框，原点与宽高都要一致。
+    if zoomed:
+        if not (client[0] >= outer[0] and client[1] >= outer[1]
+                and client[2] <= outer[2] and client[3] <= outer[3]):
+            problems.append(f"[{tag}] 最大化客户区越出外框 outer={outer} client={client}")
+    elif outer != client:
+        problems.append(f"[{tag}] 外框与客户区不一致 outer={outer} client={client}")
 
 
 def main():
@@ -146,12 +168,35 @@ def main():
     time.sleep(wait)
 
     problems = []
-    report("boot", *measure(hwnd), problems=problems)
+    warnings = []
+    report("boot", *measure(hwnd), problems=problems, warnings=warnings)
 
     for i, (w, h) in enumerate(RESIZE_SIZES, start=1):
         user32.SetWindowPos(hwnd, 0, 0, 0, w, h, SWP_NOMOVE | SWP_NOACTIVATE)
         time.sleep(1.0)
-        report(f"resize-{i}-{w}x{h}", *measure(hwnd), problems=problems)
+        report(f"resize-{i}-{w}x{h}", *measure(hwnd), problems=problems,
+               warnings=warnings, requested=(w, h))
+
+    # 最大化 → 还原：隐藏→露面这类过渡态是旧帧/陈旧子视图矩形最容易掉队的
+    # 路径，静态 SetWindowPos 两档覆盖不到。最大化态保留系统边框，outer 与
+    # client 不必相等；还原回正常态后必须三对齐。
+    user32.ShowWindow(hwnd, SW_MAXIMIZE)
+    time.sleep(1.0)
+    report("maximize", *measure(hwnd), problems=problems, warnings=warnings,
+           zoomed=True)
+    user32.ShowWindow(hwnd, SW_RESTORE)
+    time.sleep(1.0)
+    report("restore-after-max", *measure(hwnd), problems=problems,
+           warnings=warnings)
+
+    # 最小化 → 恢复：最小化窗口矩形落在 -32000 桌面外，不参与相等断言；
+    # 只测恢复到正常态后的对齐。
+    user32.ShowWindow(hwnd, SW_MINIMIZE)
+    time.sleep(0.8)
+    user32.ShowWindow(hwnd, SW_RESTORE)
+    time.sleep(1.0)
+    report("restore-after-min", *measure(hwnd), problems=problems,
+           warnings=warnings)
 
     proc.terminate()
     try:
@@ -162,7 +207,14 @@ def main():
     if problems:
         print("GEOMETRY|FAIL|" + "; ".join(problems))
         return 1
-    print("GEOMETRY|PASS|外框 == 客户区 == 子视图，跨两档尺寸一致")
+    if warnings:
+        print(
+            "GEOMETRY|PASS|外框 == 客户区 == 子视图；但 "
+            f"{len(warnings)} 帧被环境钳回，post-resize 跟随未实测："
+            + ", ".join(warnings)
+        )
+    else:
+        print("GEOMETRY|PASS|外框 == 客户区 == 子视图，跨两档尺寸一致")
     return 0
 
 

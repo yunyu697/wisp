@@ -139,6 +139,15 @@ class FlutterWindow : public Win32Window {
   void ScheduleRestoreRedraws();
   void RunRestoreRedrawStep();
 
+  // 隐藏→露面 / 托盘恢复时，父窗矩形没变就不会发 WM_SIZE，子视图交换链
+  // 可能还停在隐藏态的布局。这里按当前客户区重新定位子视图并给它发 WM_SIZE，
+  // 逼引擎表面按当前客户区重排；已是同尺寸则为 no-op，不产生额外偏移。
+  void SyncChildToClient();
+
+  // 沿消息链记录外框 / 客户区 / 子视图矩形，落到 wisp_native_debug.log，
+  // 用于真机上判定子视图 HWND 是否内缩（区别于引擎表面内部偏移）。只读不改几何。
+  void LogGeometry(const char* tag);
+
   // --- 打开外部链接 ---
   // 用 ShellExecuteW 把 http(s) 交给系统默认浏览器。
   // 不能用 `explorer.exe <url>`：从 Flutter 子进程里调它拉不起浏览器，

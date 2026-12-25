@@ -357,7 +357,9 @@ class _AddContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Material(
+        Opacity(
+          opacity: busy ? 0.45 : 1,
+          child: Material(
           color: WispColors.surfaceAlt(context),
           borderRadius: BorderRadius.circular(8),
           child: InkWell(
@@ -396,6 +398,7 @@ class _AddContent extends StatelessWidget {
                 ],
               ),
             ),
+          ),
           ),
         ),
         const SizedBox(height: 8),
@@ -440,7 +443,10 @@ class _PickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final bool disabled = onTap == null;
+    return Opacity(
+      opacity: disabled ? 0.45 : 1,
+      child: Material(
       color: WispColors.surface(context),
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
@@ -469,6 +475,7 @@ class _PickAction extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

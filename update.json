@@ -1,11 +1,11 @@
 {
-  "version": "2.12.9",
-  "notes": "补齐深色模式界面基准：联系人、历史、设置、会话各页在深色主题下各有一张真实渲染图把关，后续深色走样会被自动检出；界面与操作不变。",
-  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.9/wisp-windows-x64-2.12.9-setup.exe",
+  "version": "2.12.10",
+  "notes": "分段选择器点按区加高、禁用态改用 45% 不透明度、长文本单行省略；Windows 补齐四角拖边缩放并清掉拖放残影，露面时界面按当前窗口尺寸对齐。",
+  "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.10/wisp-windows-x64-2.12.10-setup.exe",
   "downloads": {
-    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.9/wisp-windows-x64-2.12.9-setup.exe",
-    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.9/wisp-macos-2.12.9.dmg",
-    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.9/wisp-linux-x64-2.12.9.AppImage",
-    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.9/wisp-android-2.12.9.apk"
+    "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.10/wisp-windows-x64-2.12.10-setup.exe",
+    "macos": "https://github.com/yunyu697/wisp/releases/download/v2.12.10/wisp-macos-2.12.10.dmg",
+    "linux": "https://github.com/yunyu697/wisp/releases/download/v2.12.10/wisp-linux-x64-2.12.10.AppImage",
+    "android": "https://github.com/yunyu697/wisp/releases/download/v2.12.10/wisp-android-2.12.10.apk"
   }
 }

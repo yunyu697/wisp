@@ -793,6 +793,7 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  LogGeometry("oncreate");
 
   channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
@@ -1093,6 +1094,7 @@ bool FlutterWindow::OnCreate() {
     // 首帧好了，但还不显示：等 Dart 读完设置说"这次要不要露面"。
     // 静默启动是 Dart 侧的用户设置，原生层先显示再隐藏会闪一下。
     first_frame_ready_ = true;
+    LogGeometry("first-frame");
     MaybeShowOnStartup();
   });
 
@@ -1150,6 +1152,8 @@ void FlutterWindow::MaybeShowOnStartup(bool force) {
   if (placement_maximized_) {
     ShowWindow(hwnd, SW_MAXIMIZE);
   }
+  SyncChildToClient();
+  LogGeometry("after-show");
   NotifyWindowVisibility();
 }
 
@@ -1781,6 +1785,39 @@ void FlutterWindow::InvokeDart(const std::string& method, flutter::EncodableMap 
                          std::make_unique<flutter::EncodableValue>(args));
 }
 
+void FlutterWindow::LogGeometry(const char* tag) {
+  HWND hwnd = GetHandle();
+  if (hwnd == nullptr) return;
+  RECT outer{}, client{}, child{};
+  GetWindowRect(hwnd, &outer);
+  GetClientRect(hwnd, &client);
+  HWND child_hwnd =
+      flutter_controller_ ? flutter_controller_->view()->GetNativeWindow()
+                          : nullptr;
+  const bool has_child =
+      child_hwnd != nullptr && GetWindowRect(child_hwnd, &child);
+  char buf[640];
+  snprintf(buf, sizeof(buf),
+           "GEO|%s|outer=(%ld,%ld,%ld,%ld) client=(%ld,%ld,%ld,%ld) "
+           "child=(%ld,%ld,%ld,%ld) vis=%d iconic=%d zoomed=%d",
+           tag, outer.left, outer.top, outer.right, outer.bottom,
+           client.left, client.top, client.right, client.bottom,
+           has_child ? child.left : -1, has_child ? child.top : -1,
+           has_child ? child.right : -1, has_child ? child.bottom : -1,
+           IsWindowVisible(hwnd), IsIconic(hwnd), IsZoomed(hwnd));
+  WispDbgLog(buf);
+}
+
+void FlutterWindow::SyncChildToClient() {
+  HWND hwnd = GetHandle();
+  if (hwnd == nullptr || !flutter_controller_) return;
+  HWND child = flutter_controller_->view()->GetNativeWindow();
+  if (child == nullptr) return;
+  RECT client = GetClientArea();
+  MoveWindow(child, client.left, client.top, client.right - client.left,
+             client.bottom - client.top, TRUE);
+}
+
 void FlutterWindow::ForceMainWindowRepaint() {
   HWND handle = GetHandle();
   if (handle == nullptr) return;
@@ -1844,6 +1881,7 @@ void FlutterWindow::RestoreWindow() {
   ShowWindow(handle, SW_RESTORE);
   BringWindowToTop(handle);
   SetForegroundWindow(handle);
+  SyncChildToClient();
   // 用户回到主窗口：桌面上的提醒全部退场，后续进度/完成也改由主窗口呈现，
   // Dart 侧收到 onWindowRestored 后会停止推进通知流程。
   // Impeller 从隐藏态恢复时交换链还停留在黑帧，必须强制重绘。
@@ -1952,6 +1990,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // 拖完/改完尺寸松手：这时候的位置和大小才是用户想要的，落盘。
   if (message == WM_EXITSIZEMOVE) {
     SaveWindowPlacement();
+    // 拖拽 / 缩放松手后，Impeller 交换链可能还留着旧帧（与恢复路径同类的
+    // 异步表面重建）；沿用既有补绘连扫，把旧位置残留影像刷掉，避免窗口旧位置
+    // 留下一串残影。两个补绘方法内部已判可见/非最小化，隐藏态不会空跑。
+    ForceMainWindowRepaint();
+    ScheduleRestoreRedraws();
   }
   // 托盘「退出」走的是 DestroyWindow，没有 WM_CLOSE，在这里补一次。
   if (message == WM_DESTROY) {
@@ -1968,6 +2011,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
 
   // 最大化态变化推给 Dart：自绘标题栏据此切换最大化 / 还原字形。
   if (message == WM_SIZE) {
+    LogGeometry("wmsize");
     const bool maximized = IsZoomed(hwnd) != 0;
     if (maximized != last_maximized_) {
       last_maximized_ = maximized;
@@ -1983,6 +2027,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == WM_SHOWWINDOW) {
     // 这条消息是"即将显示/隐藏"，此刻查 IsWindowVisible 还拿到旧值，
     // 必须按 wParam（TRUE=将要显示）表态。
+    LogGeometry("showwindow");
     NotifyWindowVisibility(false, wparam != 0 ? 1 : 0);
   } else if (message == WM_SIZE) {
     NotifyWindowVisibility();
@@ -1997,6 +2042,8 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   // 没机会点"接收"。
   if (message == WM_ACTIVATE && LOWORD(wparam) != WA_INACTIVE &&
       IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+    SyncChildToClient();
+    LogGeometry("activate");
     if (toast_window_ != nullptr && IsWindowVisible(toast_window_)) {
       WispDbgLog("WM_ACTIVATE: desktop surfaces retreat");
       SetTrayFlashing(false);
