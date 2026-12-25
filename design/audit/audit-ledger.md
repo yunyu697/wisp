@@ -1304,8 +1304,16 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 - 探针快照 `design/render-audit/2.5.27/ui-audit-probe.json` 提交前已 `git checkout` 还原。
 - 取证限制同前：本会话取交互式合成帧为黑帧（Impeller GPU 面 + CU 工具不可用），本轮无界面改动，以基准图、探针、门禁为佐证。
 
+### 发版事实（CI / 产物 / 装机）
+
+- CI run `51687111694`（tag v2.12.8），最终 **success**：Analyze & test ✓；windows / android / linux ✓；Publish Release ✓。macos 前两次被 runner 取消（conclusion `cancelled`，容量排队，与本轮 Dart 改动无关——质量门 ubuntu analyze 已过、改动不触及 macOS 原生层）；`gh run rerun --failed` 两次后第三次拿到 runner，4m35s 通过，Publish Release 随之成功。
+- Release `v2.12.8`：11 个产物 + `update.json`。Windows setup.exe 15,182,217、msi 15,806,464、便携 zip 18,598,061；macos dmg 29,326,504 / zip 26,031,881；linux AppImage 25,963,000 / deb 16,109,412 / rpm 16,101,067 / tar.gz 16,162,244；android apk 32,782,171。
+- 本地下载 Windows setup.exe 复核：15,182,217 字节，SHA256 `149ea0754adfd160529aa89211acdb7d75510b8732d74a12e9480f80e8105dc3`，与 `update.json` windows 条目 **MATCH**。
+- 清单四枚 sha256：windows `149ea075…105dc3`；macos `86b45bb3…ede82f`；linux `709e2df0…c2bdd7`；android `901f057a…8bc9`。
+- 官方安装包静默装机，已装 `C:\Program Files\Wisp\wisp.exe` 读回 **2.12.8+108**（FileVersion / ProductVersion 一致）。
+
 ### 变更记录
 
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
-| 2026-12-25 | 2.12.8 批次2 SWALLOW 收口 | 13 个源文件 67 处 catch 逐条补 `noqa: SWALLOW` 豁免理由（通道 / 读回退 / 删除重试三类）；版本 / 清单同步 2.12.8+108；重录 15 基准；门禁全绿，探针 P2 清零 |
+| 2026-12-25 | 2.12.8 批次2 SWALLOW 收口 | 13 个源文件 67 处 catch 逐条补 `noqa: SWALLOW` 豁免理由（通道 / 读回退 / 删除重试三类）；版本 / 清单同步 2.12.8+108；重录 15 基准；门禁全绿，探针 P2 清零；CI run `51687111694` 四平台 + Release success（macos 两次 runner 取消后重跑通过）；Windows 安装包哈希 MATCH；装机读回 2.12.8+108 |
