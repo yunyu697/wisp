@@ -71,7 +71,7 @@ void main() {
     await _pump(tester);
 
     expect(find.byTooltip('搜索这段对话'), findsOneWidget);
-    expect(find.byTooltip('联系人资料'), findsOneWidget);
+    expect(find.byTooltip('设备资料'), findsOneWidget);
     expect(find.byTooltip('更多'), findsOneWidget);
     expect(
       find.byIcon(WispIcons.trash),
@@ -115,7 +115,7 @@ void main() {
   testWidgets('联系人资料弹层：在线有发文件，离线没有', (WidgetTester tester) async {
     final AppState state = await _pump(tester);
 
-    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.tap(find.byTooltip('设备资料'));
     await tester.pumpAndSettle();
     expect(find.text('稳定标识'), findsOneWidget);
     expect(find.text('免确认接收'), findsOneWidget);
@@ -138,7 +138,7 @@ void main() {
 
     // 离线设备：只读历史，不给发送入口。
     final AppState offline = await _pump(tester, online: false);
-    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.tap(find.byTooltip('设备资料'));
     await tester.pumpAndSettle();
     expect(find.text('给 客厅的 Mac mini 发文件'), findsNothing);
     expect(offline.conversationOf(_peerKey), isNotNull);

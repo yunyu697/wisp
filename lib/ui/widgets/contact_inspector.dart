@@ -126,7 +126,7 @@ class ContactInspector extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => state.keepContact(contact.id),
               icon: const Icon(WispIcons.userPlus, size: 16),
-              label: const Text('保留为联系人', style: TextStyle(fontSize: 12)),
+              label: const Text('保留设备', style: TextStyle(fontSize: 12)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: WispColors.accent(context),
                 side: BorderSide(color: WispColors.line(context)),

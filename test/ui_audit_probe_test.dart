@@ -836,7 +836,7 @@ void main() {
         await tester.enterText(find.byType(TextField).first, 'backpack');
         break;
       case 'contacts':
-        await tapTip(tester, '联系人', scene);
+        await tapTip(tester, '设备', scene);
         break;
       case 'history':
         await tapTip(tester, '文件', scene);
@@ -848,7 +848,7 @@ void main() {
       case 'contacts-empty':
       case 'contacts-long':
       case 'contacts-many':
-        await tapTip(tester, '联系人', scene);
+        await tapTip(tester, '设备', scene);
         break;
       case 'history-empty':
       case 'history-long':
@@ -926,7 +926,7 @@ void main() {
         break;
       case 'inspector':
         await tapText(tester, 'Travis Barker', scene);
-        await tapTip(tester, '联系人资料', scene);
+        await tapTip(tester, '设备资料', scene);
         break;
     }
   }
@@ -982,7 +982,7 @@ void main() {
         await tapText(tester, 'Travis Barker', scene);
         await tapTip(tester, '发送文件或剪贴板', scene);
       case 'menu-contact-row':
-        await tapTip(tester, '联系人', scene);
+        await tapTip(tester, '设备', scene);
         await tester.longPress(find.text('Travis Barker').first);
         await tester.pumpAndSettle();
       case 'sheet-history-actions':
@@ -1100,7 +1100,7 @@ void main() {
         await tapRow(tester, '加密传输', scene);
       case 'dlg-contact-delete':
         await tapText(tester, 'Travis Barker', scene);
-        await tapTip(tester, '联系人资料', scene);
+        await tapTip(tester, '设备资料', scene);
         // 900×600 下资料浮层要滚动才够得着这个按钮，不先滚到可见就会点
         // 到屏幕外的坐标，界面毫无反应，普查却「通过」。
         final Finder deleteConv = find.text('删除这段对话');

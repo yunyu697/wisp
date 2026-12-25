@@ -1537,11 +1537,11 @@ Widget _rulesCard(BuildContext context) {
         const SizedBox(height: 10),
         _ruleRow(context, '进设置页', '回查系统状态'),
         _ruleRow(context, '每次切换', '回查 + 不一致回滚'),
-        _ruleRow(context, '标识来源', '联系人簿'),
+        _ruleRow(context, '标识来源', '设备簿'),
         _ruleRow(context, '匹配不认', 'IP / 别名'),
         const SizedBox(height: 12),
         Text(
-          '用户在系统里手动关掉登录项或删掉联系人时，开关不会假装还是「开」。',
+          '用户在系统里手动关掉登录项或删掉设备时，开关不会假装还是「开」。',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.6),
         ),
       ],

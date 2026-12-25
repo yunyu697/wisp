@@ -733,7 +733,7 @@ _settleAfterSend();
         ),
         _HeaderAction(
           icon: WispIcons.users,
-          tooltip: '联系人资料',
+          tooltip: '设备资料',
           onTap: () => _showInspector(state),
         ),
         _moreMenu(context, state, device),
@@ -1016,7 +1016,7 @@ _settleAfterSend();
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: '关闭联系人资料',
+      barrierLabel: '关闭设备资料',
       barrierColor: WispColors.scrim(),
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (BuildContext dialogContext, _, __) => Align(
@@ -1048,7 +1048,7 @@ _settleAfterSend();
                             children: <Widget>[
                               Expanded(
                                 child: Text(
-                                  '联系人资料',
+                                  '设备资料',
                                   style: Theme.of(dialogContext)
                                       .textTheme
                                       .titleMedium,

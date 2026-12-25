@@ -72,7 +72,7 @@ void main() {
           parentSpan: 1028,
           parentCross: 42,
           hasText: <bool>[false, false, false],
-          labels: <String>['搜索这段对话', '联系人资料', '更多'],
+          labels: <String>['搜索这段对话', '设备资料', '更多'],
         )),
         'icon-group',
       );

@@ -112,7 +112,7 @@ void main() {
       await tester.pumpWidget(host(const ContactsPage()));
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('联系人'), findsOneWidget);
+      expect(find.text('设备'), findsOneWidget);
       expect(find.text('附近没有设备'), findsOneWidget);
       expect(find.textContaining('UDP 53317'), findsOneWidget);
       expect(find.text('立即扫描网段'), findsOneWidget);

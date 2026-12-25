@@ -63,7 +63,7 @@ void main() {
     await tester.pumpWidget(host(state));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('联系人').last);
+    await tester.tap(find.text('设备').last);
     await tester.pumpAndSettle();
     expect(find.text('发消息'), findsOneWidget);
     expect(tester.widget<WispBottomNav>(find.byType(WispBottomNav)).index, 1);
@@ -101,7 +101,7 @@ void main() {
     await tester.pumpWidget(host(state));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('联系人').last);
+    await tester.tap(find.text('设备').last);
     await tester.pumpAndSettle();
     expect(find.text('发消息'), findsOneWidget);
 

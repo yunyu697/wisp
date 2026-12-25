@@ -1,6 +1,6 @@
 {
-  "version": "2.12.10",
-  "notes": "分段选择器点按区加高、禁用态改用 45% 不透明度、长文本单行省略；Windows 补齐四角拖边缩放并清掉拖放残影，露面时界面按当前窗口尺寸对齐。",
+  "version": "2.12.11",
+  "notes": "文件页分段选择器不再被裁切，选中项白块与文字完整显示；「联系人」相关标题、搜索、资料与菜单统一改为设备向措辞；附近设备组与列表之间留出 8px 间距。",
   "downloadUrl": "https://github.com/yunyu697/wisp/releases/download/v2.12.10/wisp-windows-x64-2.12.10-setup.exe",
   "downloads": {
     "windows": "https://github.com/yunyu697/wisp/releases/download/v2.12.10/wisp-windows-x64-2.12.10-setup.exe",

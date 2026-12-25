@@ -216,7 +216,7 @@ class _ContactsPageState extends State<ContactsPage> {
             child: Row(
               children: <Widget>[
                 Text(
-                  '联系人',
+                  '设备',
                   style: TextStyle(
                     fontSize: 23,
                     fontWeight: FontWeight.w600,
@@ -292,7 +292,7 @@ class _ContactsPageState extends State<ContactsPage> {
                 ),
                 prefixIconConstraints:
                     const BoxConstraints(minWidth: 34, minHeight: 34),
-                hintText: '搜索联系人',
+                hintText: '搜索设备',
                 hintStyle: TextStyle(
                   fontSize: 12,
                   color: WispColors.secondaryText(context),
@@ -321,7 +321,7 @@ class _ContactsPageState extends State<ContactsPage> {
               : noResult
                   ? Center(
                       child: Text(
-                        '没有匹配的联系人',
+                        '没有匹配的设备',
                         style: TextStyle(
                           fontSize: 12,
                           color: WispColors.secondaryText(context),
@@ -340,6 +340,9 @@ class _ContactsPageState extends State<ContactsPage> {
                           ),
                           children: <Widget>[
                             _nearbyEntry(context, state, nearby),
+                            // 附近设备是一组：入口行与下列设备之间留 8（稿 sp-2，
+                            // 组标题→首行同距），不再紧贴分隔线。
+                            if (nearby.isNotEmpty) const SizedBox(height: 8),
                             for (final WispDevice device in nearby)
                               _nearbyRow(
                                 context,
@@ -892,7 +895,7 @@ class _ContactsPageState extends State<ContactsPage> {
                       height: 44,
                       child: Builder(
                         builder: (BuildContext buttonContext) => IconButton(
-                          tooltip: '联系人操作',
+                          tooltip: '设备操作',
                           padding: EdgeInsets.zero,
                           iconSize: 17,
                           onPressed: () {
@@ -966,7 +969,7 @@ class _ContactsPageState extends State<ContactsPage> {
         item(
           'keep',
           kept ? WispIcons.userMinus : WispIcons.userPlus,
-          kept ? '取消保留' : '保留为联系人',
+          kept ? '取消保留' : '保留设备',
         ),
         item(
           'archive',
@@ -1025,7 +1028,7 @@ class _ContactsPageState extends State<ContactsPage> {
             ),
             const SizedBox(height: 10),
             Text(
-              '选择一个联系人',
+              '选择一台设备',
               style: TextStyle(
                 fontSize: 14,
                 color: WispColors.secondaryText(context),
@@ -1063,7 +1066,7 @@ class _ContactsPageState extends State<ContactsPage> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      '联系人资料',
+                      '设备资料',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -1194,7 +1197,7 @@ class _ContactsPageState extends State<ContactsPage> {
                             context,
                             '保存状态',
                             kept
-                                ? (contact.pinned ? '置顶联系人' : '已保留')
+                                ? (contact.pinned ? '置顶设备' : '已保留')
                                 : '未保留',
                           ),
                           _profileRow(context, '最近活跃',

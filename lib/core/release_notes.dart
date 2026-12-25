@@ -9,10 +9,15 @@ class WispReleaseNotes {
   const WispReleaseNotes._();
 
   /// 当前应用版本（与 pubspec.yaml 的 `version:` 保持一致）。
-  static const String currentVersion = '2.12.10';
+  static const String currentVersion = '2.12.11';
 
   /// 新版本在前，设置页按这个顺序展示。
   static const List<WispReleaseEntry> entries = <WispReleaseEntry>[
+    WispReleaseEntry(version: '2.12.11', changes: <String>[
+      '文件页顶部分段选择器不再被裁切：选中项白块与文字按自然高度撑开，完整显示，不再压在固定高度里。',
+      '设备相关措辞改为设备向：原「联系人」页标题、搜索、资料与保留菜单统一改为「设备」，贴合设备对设备互传的定位。',
+      '附近设备分组与下方设备列表之间留出 8px 间距，不再紧贴分隔线。',
+    ]),
     WispReleaseEntry(version: '2.12.10', changes: <String>[
       '分段选择器点按区加高：桌面与触屏两种高度下，选中格都留够点按尺寸，触屏不再差一点点点不中。',
       '禁用按钮统一用 45% 不透明度表示不可用，不再压一块灰底，和全站禁用态口径一致。',

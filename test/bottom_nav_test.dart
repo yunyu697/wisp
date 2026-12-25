@@ -85,7 +85,7 @@ void main() {
 
   shadowTest('每个标签页的内容都完整落在底栏内', (WidgetTester tester) async {
     usePhone(tester);
-    const List<String> labels = <String>['会话', '联系人', '文件', '设置'];
+    const List<String> labels = <String>['会话', '设备', '文件', '设置'];
 
     for (int i = 0; i < labels.length; i++) {
       await tester.pumpWidget(host(i));
@@ -121,7 +121,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(wispNavItems.map((WispNavItem i) => i.label).toList(),
-        <String>['会话', '联系人', '文件', '设置']);
+        <String>['会话', '设备', '文件', '设置']);
     expect(kMessagesNavIndex, 0, reason: '未读角标挂在「会话」上');
   });
 

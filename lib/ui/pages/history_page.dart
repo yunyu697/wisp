@@ -126,9 +126,10 @@ class _HistoryPageState extends State<HistoryPage> {
             alignment: Alignment.centerLeft,
             child: SizedBox(
               width: wide ? 296 : double.infinity,
-              // 分段外层容器上下各 4px 内边距，内格 = 外层高 − 8。
-              // 触屏内格须 ≥32 → 外层 40；桌面内格留余量 ≥24 → 外层 34（WA-52）。
-              height: wide ? 34 : 40,
+              // 分段按自然高度撑开：内格纵向内边距 9 + 12 号文字，外层 4px 轨道
+              // 内边距。这里不再写死外层高度——写死 34/40 会把轨道内格压到 26/32，
+              // 选中白块上下被切、未选中文字发虚（WA-52 当年为够触控高反而裁掉了内容）。
+              // 自然高度下内格 ≈34，触屏 ≥32、桌面 ≥24 仍达标，与设置页三处分段同规格。
               child: WispSegmented<_HistoryFilter>(
                 items: <WispSegmentItem<_HistoryFilter>>[
                   WispSegmentItem(

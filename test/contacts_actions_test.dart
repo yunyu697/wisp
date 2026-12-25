@@ -120,7 +120,7 @@ void main() {
     await tester.pumpWidget(host(seeded()));
     await tester.pumpAndSettle();
 
-    final Finder more = find.byTooltip('联系人操作');
+    final Finder more = find.byTooltip('设备操作');
     expect(more, findsOneWidget, reason: '联系人行缺 ⋯ 次级入口');
     await tester.tap(more);
     await tester.pumpAndSettle();

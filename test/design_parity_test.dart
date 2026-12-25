@@ -134,7 +134,7 @@ void main() {
     expectSize(tester, find.byType(WispTitleBar), 1440,
         WispTitleBar.kTitleBarHeight, reason: '标题栏');
 
-    await tester.tap(find.byTooltip('联系人'));
+    await tester.tap(find.byTooltip('设备'));
     await tester.pumpAndSettle();
 
     expectSize(tester, find.byType(WispNavRail), AntMetrics.rail,
@@ -150,7 +150,7 @@ void main() {
 
     // 轨内只剩四个导航项（会话 / 联系人 / 文件 / 设置）：品牌圆标与个人头像已删。
     expect(find.byTooltip('会话'), findsOneWidget);
-    expect(find.byTooltip('联系人'), findsOneWidget);
+    expect(find.byTooltip('设备'), findsOneWidget);
     expect(find.byTooltip('文件'), findsOneWidget);
     expect(find.byTooltip('设置'), findsOneWidget);
   });
@@ -215,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.tap(find.byTooltip('设备资料'));
     await tester.pumpAndSettle();
 
     final Rect panel = tester.getRect(find.byType(ContactInspector));
@@ -227,7 +227,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ContactInspector), findsNothing);
 
-    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.tap(find.byTooltip('设备资料'));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
@@ -245,7 +245,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.tap(find.byTooltip('设备资料'));
     await tester.pumpAndSettle();
 
     final Rect panel = tester.getRect(find.byType(ContactInspector));

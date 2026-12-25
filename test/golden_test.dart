@@ -1096,7 +1096,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.tap(find.byTooltip('设备资料'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('关闭资料'), findsOneWidget);
     // 浮层是路由 overlay，不在 HomeShell 渲染边界里，必须截整棵 MaterialApp。
@@ -1115,7 +1115,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('客厅的 Mac mini').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('联系人资料'));
+    await tester.tap(find.byTooltip('设备资料'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('关闭资料'), findsOneWidget);
     await expectLater(find.byType(MaterialApp),

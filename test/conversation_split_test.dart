@@ -93,7 +93,7 @@ void main() {
     expect(chatOf(tester).embedded, isTrue);
     expect(find.byIcon(WispIcons.arrowLeft), findsNothing);
     expect(find.byTooltip('搜索这段对话'), findsOneWidget);
-    expect(find.byTooltip('联系人资料'), findsOneWidget);
+    expect(find.byTooltip('设备资料'), findsOneWidget);
     expect(find.byTooltip('更多'), findsOneWidget);
     // 侧边导航 + 左栏搜索框都还在，身份卡栏让位给消息区。
     expect(find.byType(WispNavRail), findsOneWidget);
@@ -198,7 +198,7 @@ void main() {
     expect(find.byType(SettingsPage), findsOneWidget);
 
     // 设置 -> 联系人。
-    await tester.tap(find.byTooltip('联系人'));
+    await tester.tap(find.byTooltip('设备'));
     await tester.pumpAndSettle();
     expect(find.byType(ContactsPage), findsOneWidget);
 

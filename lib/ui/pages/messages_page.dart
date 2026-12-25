@@ -977,7 +977,7 @@ class _MessagesPageState extends State<MessagesPage> {
         ),
         PopupMenuItem<String>(
           value: 'keep',
-          child: Text(kept ? '取消保留' : '保留为联系人'),
+          child: Text(kept ? '取消保留' : '保留设备'),
         ),
         PopupMenuItem<String>(
           value: 'archive',

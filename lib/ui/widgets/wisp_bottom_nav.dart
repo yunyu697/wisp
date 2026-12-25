@@ -13,11 +13,12 @@ class WispNavItem {
 
 /// 四个导航项，底栏与侧栏共用，保证两套导航完全一致。
 ///
-/// 信息架构照设计稿：会话 / 联系人 / 文件 / 设置。设备发现收进
+/// 信息架构照设计稿：会话 / 设备 / 文件 / 设置。这里列出的是对等设备
+/// （有过往来或被保留）与局域网发现的设备，不是「联系人」。设备发现收进
 /// 「会话 → 新消息」，发文件走会话与传输流程，不再各占一个导航位。
 const List<WispNavItem> wispNavItems = <WispNavItem>[
   WispNavItem('会话', WispIcons.chat),
-  WispNavItem('联系人', WispIcons.users),
+  WispNavItem('设备', WispIcons.users),
   WispNavItem('文件', WispIcons.folderOpen),
   WispNavItem('设置', WispIcons.gearSix),
 ];
