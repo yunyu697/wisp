@@ -1560,3 +1560,38 @@ UI 层残留两处 `defaultTargetPlatform` 平台判定，与服务层 `DesktopS
 | 时间 | 任务 | 条目 |
 | --- | --- | --- |
 | 2026-12-25 | 2.12.10 界面小修 + runner 硬化 | WA-52 分段触控高度、WA-53 禁用态 0.45 透明度、WA-56 长文本省略；runner 非客户区消息转发、松手补绘连扫、露面/回焦子视图重对齐、GEO 遥测；版本/清单/基准同步 2.12.10+110；门禁全绿；CI run `51773223510` 四平台 + Release success；macOS 钉到 macos-15 池绕开 26 池排队；Windows 包哈希 MATCH；装机读回 2.12.10+110 |
+
+## 2.12.11 · 联系页间距 / 设备向措辞 + 文件页分段裁切（2026-12-25）
+
+### 范围
+
+装机后反馈三处界面问题：①联系页「附近设备」分区行与下方设备列表之间无间距；②「联系人」称谓不符合设备对设备互传定位；③文件页顶部分段（全部 / 发送 / 接收）被顶部裁切，遗留多版此前门禁未抓到。
+
+### 结论（三处修复）
+
+- **文件页分段裁切（根因）**：`history_page.dart` 把共享 `WispSegmented` 包在写死高度的 `SizedBox`（桌面 34 / 触屏 40）里；轨道 4px 内边距把内格压到 26 / 32，选中白块上下被切、未选中文字发虚。去掉外层写死高度，分段按自然高度撑开（与设置页三处同规格），保留宽度约束（桌面 296 / 触屏全宽）；自然高内格 ≈34，触屏 ≥32、桌面 ≥24 仍达标。
+- **附近组间距**：`contacts_page.dart` 仅当 nearby 非空时，在入口行与首台附近设备之间插 8px `SizedBox`（稿 sp-2）；附近为空不产生多余间距。
+- **措辞设备向**：可见 UI「联系人」相关标题 / 搜索 / 资料 / 保留菜单统一改为「设备」（导航标签、联系页标题 / 搜索 / 空结果 / 资料 / 菜单、聊天页资料按钮与抽屉、会话页保留菜单、设置页标识来源说明）；内部标识符与历史 release notes 条目不动。
+
+### 复验记录（本机）
+
+- `flutter analyze lib test` No issues；`check_balance.py` 0；`check_imports.py` 0；`audit.py --all` P0 / P1 / P2 0；全量 `flutter test` **666 过**。
+- 本地 `flutter build windows --release` 编译链接干净；几何门 boot / restore-after-max / restore-after-min 三对齐 900×600，两档缩放被 640×480 虚拟屏钳回打 WARN（同既有基线）。
+- 自测 10/11；唯一未过 `main_not_black_activate` 与装机基线包逐位相同（mean 58.69 / dark 0.436），判为既有阈值 / 环境读回事项，非本轮回归。
+- 基准重录：`15-release-notes`、联系页 / 历史页明暗与主壳受影响基准随文案与自然高重录；探针快照提交前已 `git checkout` 还原。
+
+### 发版事实（CI / 产物 / 装机）
+
+- CI run `51785912836`（tag v2.12.11，headSha `175ccb2`），最终 **success**：Analyze & test ✓；windows / linux / macos / android ✓；Publish GitHub Release ✓。
+- Release `v2.12.11`：11 个产物 + `update.json`。Windows setup.exe 15,181,934、msi 15,806,464、便携 zip 18,600,129；macos dmg 29,450,576 / zip 26,145,513；linux AppImage 25,963,000 / deb 16,109,958 / rpm 16,101,560 / tar.gz 16,163,477；android apk 32,784,826。
+- 本地下载 Windows setup.exe 复核：15,181,934 字节，SHA256 `84f53e9e7ff3bbb56234f03db2871d999b86f87be96551e07772f6b775e0485d`，与 `update.json` windows 条目 **MATCH**。
+- 清单四枚 sha256：windows `84f53e9e…e0485d`；macos `b9a37a20…165532`；linux `e961d0ad…8effc8`；android `53d56713…688b06`。
+- 官方安装包静默装机，`C:\Program Files\Wisp\wisp.exe` 读回 **2.12.11+111**（ProductVersion / FileVersion 一致）。
+- 取证限制同前：本会话取交互式合成帧为黑帧（Impeller GPU 面），三处修复的目视以重录基准图、门禁与装机读回为佐证；缺陷 A / B / C 真机目视复核与 WA-55 仍 open，未声称已修复。
+
+### 变更记录
+
+| 时间 | 任务 | 条目 |
+| --- | --- | --- |
+| 2026-12-25 | 2.12.11 界面收口 | 文件页分段去写死高度；附近设备组 8px 间距；「联系人」可见措辞统一改「设备」；版本 / 清单 / 基准同步 2.12.11+111；本机门禁全绿；CI run `51785912836` 四平台 + Release success；Windows 包哈希 MATCH；装机读回 2.12.11+111 |
+
